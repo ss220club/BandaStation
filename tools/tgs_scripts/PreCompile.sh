@@ -101,6 +101,20 @@ env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo build --ignore-rust-version --re
 cp -f target/i686-unknown-linux-gnu/release/libdreamluau.so "$1/libdreamluau.so"
 cd ..
 
+# deploy the pinned navmap-pathfinder release
+echo "Deploying navmap-pathfinder $NAVMAP_PATHFINDER_VERSION..."
+(
+	pathfinder_library="$1/libnavmap_pathfinder.so"
+	pathfinder_temp="$(mktemp "${pathfinder_library}.XXXXXX")"
+	trap 'rm -f -- "$pathfinder_temp"' EXIT
+
+	curl -fsSL --retry 3 -o "$pathfinder_temp" \
+		"https://github.com/CabinetOnFire/navmap-pathfinder/releases/download/v${NAVMAP_PATHFINDER_VERSION}/libnavmap_pathfinder.so"
+	printf '%s  %s\n' "$NAVMAP_PATHFINDER_SHA256" "$pathfinder_temp" | sha256sum -c
+	chmod 0644 "$pathfinder_temp"
+	mv -fT -- "$pathfinder_temp" "$pathfinder_library"
+)
+
 # compile tgui
 echo "Compiling tgui..."
 cd "$1"
