@@ -5,6 +5,7 @@
 #include "code/clothing/items.dm"
 
 #include "code/human/species/skills.dm"
+#include "code/human/species_type/felinid.dm"
 #include "code/human/species_type/moth.dm"
 #include "code/human/species_type/skrell.dm"
 #include "code/human/species_type/tajaran.dm"
