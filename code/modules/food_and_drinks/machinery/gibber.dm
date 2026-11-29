@@ -48,7 +48,7 @@
 /obj/machinery/gibber/examine(mob/user)
 	. = ..()
 	if(in_range(user, src) || isobserver(user))
-		. += span_notice("На дисплее состояния отображается: Вывод <b>[efficiency*100]</b> мясных кусков через <b>[gibtime*0.1]</b> секунд работы.")
+		. += span_notice("На дисплее состояния отображается: выход мяса — <b>[efficiency * 100]%</b> за <b>[gibtime / (1 SECONDS)]</b> с.")
 		for(var/datum/stock_part/servo/servo in component_parts)
 			if(servo.tier >= 2)
 				. += span_notice("Машина была модернизирована для обработки неорганических материалов.")
