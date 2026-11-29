@@ -39,6 +39,10 @@ GLOBAL_LIST_INIT(duplicate_forbidden_vars, list(
 	nameof(/mob/living/carbon::organs_slot),
 	nameof(/mob/living/carbon::overlays_standing),
 	nameof(/mob/living/carbon::real_bodypart_cache),
+	// BANDASTATION FIX START: fix strip menu contents
+	nameof(/mob/living/carbon::covered_slots),
+	nameof(/mob/living/carbon::obscured_slots),
+	// BANDASTATION FIX END: fix strip menu contents
 	nameof(/mob/living/simple_animal::AIStatus),
 	nameof(/mob/living::quirks),
 	nameof(/mob/living::status_effects),

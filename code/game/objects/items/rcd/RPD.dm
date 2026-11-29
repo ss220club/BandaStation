@@ -126,7 +126,7 @@
 	ui_interact(user)
 
 /obj/item/pipe_dispenser/suicide_act(mob/living/user)
-	user.visible_message(span_suicide("[user] points the end of the RPD down [user.p_their()] throat and presses a button! It looks like [user.p_theyre()] trying to commit suicide..."))
+	user.visible_message(span_suicide("[user] вставляет дуло РЦД себе в горло и нажимает на курок! Кажется, [user.ru_p_they()] пытается совершить самоубийство..."))
 	playsound(get_turf(user), /datum/sound_effect/tool_switch, 20, TRUE)
 	playsound(get_turf(user), RPD_USE_SOUND, 50, TRUE)
 	return BRUTELOSS

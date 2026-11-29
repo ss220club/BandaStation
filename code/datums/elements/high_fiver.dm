@@ -53,11 +53,11 @@
 	taker.add_mob_memory(/datum/memory/high_five, deuteragonist = offerer, high_five_type = descriptor, high_ten = high_ten)
 
 	if(high_ten)
-		to_chat(taker, span_nicegreen("You give [descriptor]ing [offerer] your all!"))
+		to_chat(taker, span_nicegreen("Вы даёте [descriptor] [offerer] всё, что у вас есть!"))
 		offerer.visible_message(
-			span_notice("[taker] enthusiastically [descriptor]s [offerer]!"),
-			span_nicegreen("Wow! You [descriptor] [taker]!"),
-			span_hear("You hear a sickening sound of flesh hitting flesh!"),
+			span_notice("[taker] с энтузиазмом [descriptor]s [offerer]!"),
+			span_nicegreen("Ух ты! Вы [descriptor] [taker]!"),
+			span_hear("Вы слышите противный звук удара плоти о плоть!"),
 			ignored_mobs = taker,
 		)
 
@@ -68,7 +68,7 @@
 		offerer.visible_message(
 			span_notice("[taker] high-fives [offerer]!"),
 			span_nicegreen("All right! You're high-fived by [taker]!"),
-			span_hear("You hear a sickening sound of flesh hitting flesh!"),
+			span_hear("Вы слышите противный звук удара плоти о плоть!"),
 			ignored_mobs = taker,
 		)
 

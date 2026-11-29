@@ -23,6 +23,7 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 	/datum/strippable_item/hand/upper_right,
 	/datum/strippable_item/mob_item_slot/handcuffs,
 	/datum/strippable_item/mob_item_slot/legcuffs,
+	/datum/strippable_item/headpocket,
 )))
 
 /mob/living/carbon/human/proc/should_strip(mob/user)
@@ -78,10 +79,10 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 			stack_trace("Unknown action key: [action_key] for [type]")
 
 /datum/strippable_item/mob_item_slot/jumpsuit/proc/do_adjust_jumpsuit(atom/source, mob/user, obj/item/clothing/under/jumpsuit)
-	to_chat(source, span_notice("[user] is trying to adjust your [jumpsuit]."))
+	to_chat(source, span_notice("[capitalize(user.declent_ru(NOMINATIVE))] пытается изменить стиль [jumpsuit.ru_p_yours(GENITIVE)] [jumpsuit.declent_ru(GENITIVE)]."))
 	if (!do_after(user, (jumpsuit.strip_delay * 0.5), source))
 		return
-	to_chat(source, span_notice("[user] successfully adjusted your [jumpsuit]."))
+	to_chat(source, span_notice("[capitalize(user.declent_ru(NOMINATIVE))] успешно меняет стиль [jumpsuit.ru_p_yours(GENITIVE)] [jumpsuit.declent_ru(GENITIVE)]."))
 	jumpsuit.toggle_jumpsuit_adjust()
 
 	if (!ismob(source))
@@ -96,35 +97,35 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 		return
 
 	var/static/list/sensor_mode_text_to_num = list(
-		"Off" = SENSOR_OFF,
-		"Living" = SENSOR_LIVING,
-		"Vitals" = SENSOR_VITALS,
-		"Tracking" = SENSOR_COORDS,
+		"Отключено" = SENSOR_OFF,
+		"\"Жив-мертв\"" = SENSOR_LIVING,
+		"Жизненные показатели" = SENSOR_VITALS,
+		"Слежение" = SENSOR_COORDS,
 	)
 	var/static/list/senor_mode_num_to_text = list( // keep this as the inverse of the above list
-		"[SENSOR_OFF]" = "Off",
-		"[SENSOR_LIVING]" = "Living",
-		"[SENSOR_VITALS]" = "Vitals",
-		"[SENSOR_COORDS]" = "Tracking",
+		"[SENSOR_OFF]" = "Отключено",
+		"[SENSOR_LIVING]" = "\"Жив-мертв\"",
+		"[SENSOR_VITALS]" = "Жизненные показатели",
+		"[SENSOR_COORDS]" = "Слежение",
 	)
 
-	var/new_mode_str = tgui_input_list(user, "Adjust suit sensors", "Adjust Sensors", sensor_mode_text_to_num, senor_mode_num_to_text["[jumpsuit.sensor_mode]"])
+	var/new_mode_str = tgui_input_list(user, "Переключение датчиков комбинезона", "Переключение датчиков", sensor_mode_text_to_num, senor_mode_num_to_text["[jumpsuit.sensor_mode]"])
 	var/new_mode = sensor_mode_text_to_num[new_mode_str]
 	if(isnull(new_mode)) // also catches returning null
 		return
 
 	if(!user.Adjacent(source))
-		source.balloon_alert(user, "can't reach!")
+		source.balloon_alert(user, "не можете достать!")
 		return
 
-	to_chat(source, span_notice("[user] is trying to adjust your [jumpsuit.name]'s sensor."))
+	to_chat(source, span_notice("[capitalize(user.declent_ru(NOMINATIVE))] пытается переключить датчики [jumpsuit.ru_p_yours(GENITIVE)] [jumpsuit.declent_ru(GENITIVE)]."))
 	if(!do_after(user, jumpsuit.strip_delay * 0.5, source) || !jumpsuit.set_sensor_mode(new_mode)) // takes the same amount of time as adjusting it
-		source.balloon_alert(user, "failed!")
+		source.balloon_alert(user, "не удалось!")
 		return
-	source.balloon_alert(user, "changed sensors")
-	to_chat(source, span_notice("[user] successfully adjusted your [jumpsuit.name]'s sensor."))
-	user.log_message("changed suit sensors of [key_name(source)] to [new_mode_str]", LOG_ATTACK, color="red")
-	source.log_message("suit sensors changed to [new_mode_str] by [key_name(user)]", LOG_VICTIM, color="orange", log_globally=FALSE)
+	source.balloon_alert(user, "датчики переключены")
+	to_chat(source, span_notice("[capitalize(user.declent_ru(NOMINATIVE))] успешно переключает датчики [jumpsuit.ru_p_yours(GENITIVE)] [jumpsuit.declent_ru(GENITIVE)]."))
+	user.log_message("изменил(а) режим датчиков костюма [key_name(source)] на [new_mode_str]", LOG_ATTACK, color="red")
+	source.log_message("режим датчиков костюма изменен на [new_mode_str] игроком [key_name(user)]", LOG_VICTIM, color="orange", log_globally=FALSE)
 
 /datum/strippable_item/mob_item_slot/jumpsuit/proc/do_strip_accessory(atom/source, mob/user, obj/item/clothing/under/jumpsuit)
 	var/list/accessory_choices = list()
@@ -228,7 +229,70 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 		return
 	if(action_key in get_strippable_alternate_action_internals(item, source))
 		strippable_alternate_action_internals(item, source, user)
+// BANDASTATION ADD BEGIN: Skrell Headpocket
+/datum/strippable_item/headpocket
+	key = STRIPPABLE_ITEM_HEADPOCKET
+/datum/strippable_item/headpocket/proc/get_storage(atom/source)
+	RETURN_TYPE(/datum/storage)
+	if(!ishuman(source))
+		return null
+	var/mob/living/carbon/human/human_source = source
+	return human_source.get_bodypart(BODY_ZONE_HEAD)?.atom_storage
 
+/datum/strippable_item/headpocket/should_show(atom/source, mob/user)
+	return get_storage(source)
+
+/datum/strippable_item/headpocket/get_item(atom/source)
+	RETURN_TYPE(/obj/item)
+	return locate(/obj/item) in get_storage(source)?.real_location
+
+/datum/strippable_item/headpocket/get_obscuring(atom/source)
+	if(!ishuman(source))
+		return STRIPPABLE_OBSCURING_NONE
+	var/mob/living/carbon/human/human_source = source
+	if (human_source.obscured_slots & HIDEHAIR)
+		return STRIPPABLE_OBSCURING_COMPLETELY
+	return isnull(get_item(source)) ? STRIPPABLE_OBSCURING_NONE : STRIPPABLE_OBSCURING_HIDDEN
+
+/datum/strippable_item/headpocket/try_equip(atom/source, obj/item/equipping, mob/user)
+	. = ..()
+	if (!.)
+		return
+
+	return get_storage(source)?.can_insert(equipping, user)
+
+/datum/strippable_item/headpocket/start_equip(atom/source, obj/item/equipping, mob/user)
+	. = ..()
+	if (!. || !do_after(user, POCKET_EQUIP_DELAY, source))
+		return FALSE
+
+	return user.temporarilyRemoveItemFromInventory(equipping)
+
+/datum/strippable_item/headpocket/finish_equip(atom/source, obj/item/equipping, mob/user)
+	if (!get_storage(source)?.attempt_insert(equipping, user, override = TRUE))
+		equipping.forceMove(user.drop_location())
+		return
+
+	finish_equip_mob(equipping, source, user)
+
+/datum/strippable_item/headpocket/start_unequip(atom/source, mob/user)
+	var/obj/item/item = get_item(source)
+	if (isnull(item))
+		return FALSE
+
+	source.visible_message(
+		span_warning("[capitalize(user.declent_ru(NOMINATIVE))] пытается опустошить полость в щупальцах у [source.declent_ru(GENITIVE)]."),
+		span_userdanger("[capitalize(user.declent_ru(NOMINATIVE))] пытается опустошить вашу полость в щупальцах!"),
+		blind_message = span_hear("Вы слышите шорох."),
+		ignored_mobs = user,
+	)
+
+	to_chat(user, span_notice("Вы пытаетесь опустошить полость в щупальцах [source.declent_ru(GENITIVE)]."))
+	return start_unequip_mob(item, source, user, strip_delay = POCKET_STRIP_DELAY, hidden = TRUE)
+
+/datum/strippable_item/headpocket/finish_unequip(atom/source, mob/user)
+	return get_item(source)?.forceMove(source.drop_location())
+// BANDASTATION ADD END: Skrell Headpocket
 /datum/strippable_item/mob_item_slot/pocket
 	/// Which pocket we're referencing. Used for visible text.
 	var/pocket_side
@@ -251,7 +315,7 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 	if (isnull(item))
 		return FALSE
 
-	to_chat(user, span_notice("You try to empty [source]'s [pocket_side] pocket."))
+	to_chat(user, span_notice("Вы пытаетесь опустошить [pocket_side] карман [source.declent_ru(GENITIVE)]."))
 
 	user.log_message("is pickpocketing [key_name(source)] of [item] ([pocket_side])", LOG_ATTACK, color="red")
 	source.log_message("is being pickpocketed of [item] by [key_name(user)] ([pocket_side])", LOG_VICTIM, color="orange", log_globally=FALSE)
@@ -265,17 +329,17 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 	return result
 
 /datum/strippable_item/mob_item_slot/pocket/proc/warn_owner(atom/owner)
-	to_chat(owner, span_warning("You feel your [pocket_side] pocket being fumbled with!"))
+	to_chat(owner, span_warning("Вы чувствуете, как ваш [pocket_side] карман трогают!"))
 
 /datum/strippable_item/mob_item_slot/pocket/left
 	key = STRIPPABLE_ITEM_LPOCKET
 	item_slot = ITEM_SLOT_LPOCKET
-	pocket_side = "left"
+	pocket_side = "левый"
 
 /datum/strippable_item/mob_item_slot/pocket/right
 	key = STRIPPABLE_ITEM_RPOCKET
 	item_slot = ITEM_SLOT_RPOCKET
-	pocket_side = "right"
+	pocket_side = "правый"
 
 /proc/get_strippable_alternate_action_internals(obj/item/item, atom/source)
 	if (!iscarbon(source))
@@ -301,12 +365,12 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 		return
 
 	carbon_source.visible_message(
-		span_danger("[user] tries to [(carbon_source.internal != item) ? "open" : "close"] the valve on [source]'s [item.name]."),
-		span_userdanger("[user] tries to [(carbon_source.internal != item) ? "open" : "close"] the valve on your [item.name]."),
+		span_danger("[capitalize(user.declent_ru(NOMINATIVE))] пытается [(carbon_source.internal != item) ? "открыть" : "перекрыть"] клапан на [item.declent_ru(PREPOSITIONAL)] у [source.declent_ru(GENITIVE)]."),
+		span_userdanger("[capitalize(user.declent_ru(NOMINATIVE))] пытается [(carbon_source.internal != item) ? "открыть" : "перекрыть"] клапан на [item.ru_p_yours(GENITIVE)] [item.declent_ru(PREPOSITIONAL)]."),
 		ignored_mobs = user,
 	)
 
-	to_chat(user, span_notice("You try to [(carbon_source.internal != item) ? "open" : "close"] the valve on [source]'s [item.name]..."))
+	to_chat(user, span_notice("Вы пытаетесь [(carbon_source.internal != item) ? "открыть" : "перекрыть"] клапан на [item.declent_ru(PREPOSITIONAL)] у [source.declent_ru(GENITIVE)]..."))
 
 	if(!do_after(user, INTERNALS_TOGGLE_DELAY, carbon_source))
 		return
@@ -319,12 +383,12 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 			return
 
 	carbon_source.visible_message(
-		span_danger("[user] [isnull(carbon_source.internal) ? "closes": "opens"] the valve on [source]'s [item.name]."),
-		span_userdanger("[user] [isnull(carbon_source.internal) ? "closes": "opens"] the valve on your [item.name]."),
+		span_danger("[capitalize(user.declent_ru(NOMINATIVE))] [isnull(carbon_source.internal) ? "перекрывает": "открывает"] клапан на [item.declent_ru(PREPOSITIONAL)] у [source.declent_ru(GENITIVE)]."),
+		span_userdanger("[capitalize(user.declent_ru(NOMINATIVE))] [isnull(carbon_source.internal) ? "перекрывает": "открывает"] клапан на [item.ru_p_yours(PREPOSITIONAL)] [item.declent_ru(PREPOSITIONAL)]."),
 		ignored_mobs = user,
 	)
 
-	to_chat(user, span_notice("You [isnull(carbon_source.internal) ? "close" : "open"] the valve on [source]'s [item.name]."))
+	to_chat(user, span_notice("Вы [isnull(carbon_source.internal) ? "перекрываете": "открываете"] клапан на [item.declent_ru(PREPOSITIONAL)] у [source.declent_ru(GENITIVE)]."))
 
 #undef INTERNALS_TOGGLE_DELAY
 #undef POCKET_EQUIP_DELAY

@@ -16,13 +16,13 @@ GAME_VERB_HIDDEN(/mob/living, navigate, "Navigate")
 		return
 	if(length(client.navigation_images))
 		addtimer(CALLBACK(src, PROC_REF(cut_navigation)), world.tick_lag)
-		balloon_alert(src, "navigation path removed")
+		balloon_alert(src, "навигация убрана")
 		return
 	if(navigating)
 		balloon_alert(src, "busy navigating!")
 		return
 	if(!COOLDOWN_FINISHED(src, navigate_cooldown))
-		balloon_alert(src, "navigation on cooldown!")
+		balloon_alert(src, "навигация на задержке!")
 		return
 	addtimer(CALLBACK(src, PROC_REF(create_navigation)), world.tick_lag)
 
@@ -42,15 +42,15 @@ GAME_VERB_HIDDEN(/mob/living, navigate, "Navigate")
 	var/can_go_down = SSmapping.level_trait(z, ZTRAIT_DOWN)
 	var/can_go_up = SSmapping.level_trait(z, ZTRAIT_UP)
 	if(can_go_down)
-		destination_list["Nearest Way Down"] = DOWN
+		destination_list["Близлежащий путь вниз"] = DOWN
 	if(can_go_up)
-		destination_list["Nearest Way Up"] = UP
+		destination_list["Близлежащий путь вверх"] = UP
 
 	if(!length(destination_list))
-		balloon_alert(src, "no navigation signals!")
+		balloon_alert(src, "нет сигнала для навигации!")
 		return
 
-	var/platform_code = tgui_input_list(src, "Select a location", "Navigate", sort_list(destination_list))
+	var/platform_code = tgui_input_list(src, "Выберите локацию", "Навигация", sort_list(destination_list))
 	var/atom/navigate_target = destination_list[platform_code]
 	create_navigation_line(navigate_target)
 
@@ -62,12 +62,12 @@ GAME_VERB_HIDDEN(/mob/living, navigate, "Navigate")
 
 	COOLDOWN_START(src, navigate_cooldown, 2 SECONDS)
 	if(navigate_target == UP || navigate_target == DOWN)
-		var/direction_name = navigate_target == UP ? "up" : "down"
+		var/direction_name = navigate_target == UP ? "вверх" : "вниз"
 		var/nav_dir = navigate_target
 		var/atom/new_target = find_nearest_stair_or_ladder(nav_dir)
 
 		if(!new_target)
-			balloon_alert(src, "can't find ladder or staircase going [direction_name]!")
+			balloon_alert(src, "не удалось найти ступеньки или лестницу ведущую [direction_name]!")
 			return
 
 		navigate_target = new_target
@@ -89,7 +89,7 @@ GAME_VERB_HIDDEN(/mob/living, navigate, "Navigate")
 	if(!client)
 		return
 	if(!length(path))
-		balloon_alert(src, "no valid path with current access!")
+		balloon_alert(src, "нет доступного пути с текущим доступом!")
 		return
 	for(var/i in 1 to length(path))
 		var/turf/current_turf = path[i]
@@ -120,7 +120,7 @@ GAME_VERB_HIDDEN(/mob/living, navigate, "Navigate")
 		animate(path_image, 0.5 SECONDS, alpha = 150)
 	addtimer(CALLBACK(src, PROC_REF(shine_navigation)), 0.5 SECONDS)
 	RegisterSignal(src, COMSIG_LIVING_DEATH, PROC_REF(cut_navigation))
-	balloon_alert(src, "navigation path created")
+	balloon_alert(src, "путь к месту назначания построен")
 
 /mob/living/proc/shine_navigation()
 	for(var/i in 1 to length(client.navigation_images))

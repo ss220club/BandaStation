@@ -19,6 +19,8 @@
 #define COMSIG_GLOB_EXPLOSION "!explosion"
 /// Called from base of /mob/Initialise : (mob)
 #define COMSIG_GLOB_MOB_CREATED "!mob_created"
+/// BANDASTATION ADDITION: sent before cryogenic storage or AI unloading removes a character: (datum/mind/departing_mind)
+#define COMSIG_GLOB_MIND_ENTERED_CRYO "!mind_entered_cryo"
 /// mob died somewhere : (mob/living, gibbed)
 #define COMSIG_GLOB_MOB_DEATH "!mob_death"
 /// global living say plug - use sparingly: (mob/speaker , message)
@@ -83,11 +85,6 @@
 /// Global signal called after the station changes its name.
 /// (new_name, old_name)
 #define COMSIG_GLOB_STATION_NAME_CHANGED "!station_name_changed"
-
-/// Sent when a station trait with a lobby button is created
-#define COMSIG_GLOB_LOBBY_TRAIT_ADDED "!lobby_trait_added"
-/// Sent when a station trait with a lobby button is destroyed
-#define COMSIG_GLOB_LOBBY_TRAIT_REMOVED "!lobby_trait_removed"
 
 /// Global signal sent before we decide what job everyone has
 #define COMSIG_GLOB_PRE_JOBS_ASSIGNED "!pre_roles_assigned"

@@ -45,6 +45,7 @@ jobs:
             sound/runtime
             strings
             tgui/public
+            modular_bandastation
             dependencies.sh
             SQL/tgstation_schema.sql
             SQL/tgstation_schema_prefixed.sql

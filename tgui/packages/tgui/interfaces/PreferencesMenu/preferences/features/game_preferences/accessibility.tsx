@@ -1,60 +1,59 @@
 import { CheckboxInput, type Feature, type FeatureToggle, FeatureSliderInput } from '../base';
 
 export const darkened_flash: FeatureToggle = {
-  name: 'Enable darkened flashes',
-  category: 'ACCESSIBILITY',
+  name: 'Включить затемненные вспышки',
+  category: 'Доступность',
   description: `
-    When toggled, being flashed will show a dark screen rather than a
-    bright one.
+    Если включено, яркие вспышки теперь будут затемнять
+    ваш экран.
   `,
   component: CheckboxInput,
 };
 
 export const screen_shake_darken: FeatureToggle = {
-  name: 'Darken screen shake',
-  category: 'ACCESSIBILITY',
+  name: 'Замена дрожи экрана затемнением',
+  category: 'Доступность',
   description: `
-      When toggled, experiencing screen shake will darken your screen.
+      Если включено, дрожь экрана будет заменена затемнением экрана.
     `,
   component: CheckboxInput,
 };
 
 export const remove_double_click: FeatureToggle = {
-  name: 'Remove double click',
-  category: 'ACCESSIBILITY',
+  name: 'Убрать двойной клик',
+  category: 'Доступность',
   description: `
-      When toggled, actions that require a double click will instead offer
-      alternatives, good if you have a not-so-functional mouse.
+      Если включено, действия, требующие двойного клика, будут предлагать
+      альтернативные варианты, что очень удобно, если у вас не очень функциональная мышь.
     `,
   component: CheckboxInput,
 };
 
 export const min_recoil_multiplier: Feature<number> = {
-  name: 'Cosmetic Recoil Strength',
-  category: 'ACCESSIBILITY',
+  name: 'Сила визуального эффекта отдачи',
+  category: 'Доступность',
   description: `
-      Modifies the strength of cosmetic recoil's effect on your camera.
-      0 will disable cosmetic recoil entirely, though mechanical recoil will be unaffected.
+      Регулирует интенсивность эффекта визуальной отдачи на вашей камере.
+      Значение 0 полностью отключает визуальную отдачу, однако механическая отдача при этом не изменится.
     `,
   component: FeatureSliderInput,
 };
 
 export const stair_indicator: FeatureToggle = {
-  name: 'Enable stair indicator',
-  category: 'ACCESSIBILITY',
+  name: 'Включить индикатор лестницы',
+  category: 'Доступность',
   description: `
-      When toggled, staircases will have a visual indicator showing which
-      direction to walk to transition floors.
+      При включении этой функции на лестницах будет отображаться визуальный индикатор, указывающий, в каком
+      направлении следует идти, чтобы перейти на другие этажи.
     `,
   component: CheckboxInput,
 };
 
 export const twelve_hour: FeatureToggle = {
-  name: 'Twelve-Hour Clock',
-  category: 'ACCESSIBILITY',
+  name: '12-часовой формат времени',
+  category: 'Доступность',
   description: `
-      When toggled, will replace many instances of real-world time with AM/PM instead.
+      Если включить эту опцию, многие упоминания реального времени будут заменены на обозначения AM/PM.
     `,
   component: CheckboxInput,
 };
-

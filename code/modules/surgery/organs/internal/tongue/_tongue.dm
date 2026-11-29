@@ -214,6 +214,12 @@
 		new /regex(@"(\w)X", "g") = "$1KSSS",
 		new /regex(@"\bx([\-|r|R]|\b)", "g") = "ecks$1",
 		new /regex(@"\bX([\-|r|R]|\b)", "g") = "ECKS$1",
+		// BANDASTATION EDIT START - speech mod
+		new /regex("с+", "g") = "ссс",
+		new /regex("C+", "g") = "ССС",
+		new /regex("ч+", "g") = "щ",
+		new /regex("Ч+", "g") = "Щ",
+		// BANDASTATION END
 	)
 
 /obj/item/organ/tongue/lizard/Initialize(mapload)
@@ -425,6 +431,16 @@
 			continue
 		if(mothership == tongue.mothership)
 			to_chat(living_mob, rendered, type = MESSAGE_TYPE_RADIO, avoid_highlighting = user == living_mob)
+			// BANDASTATION ADDITION START - TTS
+			user.cast_tts(
+				living_mob,
+				message,
+				is_local = FALSE,
+				effects = list(/datum/singleton/sound_effect/telepathy),
+				channel_override = CHANNEL_TTS_TELEPATHY,
+				check_deafness = FALSE
+			)
+			// BANDASTATION ADDITION END
 
 	for(var/mob/dead_mob in GLOB.dead_mob_list)
 		var/link = FOLLOW_LINK(dead_mob, user)
@@ -491,10 +507,11 @@
 
 		// all occurrences of characters "eiou" (case-insensitive) are replaced with "r"
 		message = replacetext(message, regex(@"[eiou]", "ig"), "r")
+		message = replacetext(message, regex(@"[еёиоуыэюяЕЁИОУЫЭЮЯ]", "g"), "р") // BANDASTATION EDIT: Cyrillic support
 		// all characters other than "zhrgbmna .!?-" (case-insensitive) are stripped
-		message = replacetext(message, regex(@"[^zhrgbmna.!?-\s]", "ig"), "")
+		message = replacetext(message, regex(@"[^zhrgbmnaзхргбмнаЗХРГБМНА.!?-\s]", "ig"), "") // BANDASTATION EDIT: Cyrillic support
 		// multiple spaces are replaced with a single (whitespace is trimmed)
-		message = replacetext(message, regex(@"(\s+)", "g"), " ")
+		// message = replacetext(message, regex(@"(\s+)", "g"), " ") // BANDASTATION EDIT: moved below, collapsing here shifts word indexes when a word is fully stripped
 
 		var/list/old_words = splittext(message, " ")
 		var/list/new_words = list()
@@ -510,6 +527,7 @@
 			new_words[i] = translated_word_list[i] ? translated_word_list[i] : new_words[i]
 
 		message = new_words.Join(" ")
+		message = replacetext(message, regex(@"(\s+)", "g"), " ") // BANDASTATION EDIT: moved from above
 		message = capitalize(message)
 		speech_args[SPEECH_MESSAGE] = message
 

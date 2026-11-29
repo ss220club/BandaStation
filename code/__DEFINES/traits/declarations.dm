@@ -50,6 +50,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define STATION_TRAIT_UNIQUE_AI "station_trait_unique_ai"
 #define STATION_TRAIT_UNNATURAL_ATMOSPHERE "station_trait_unnatural_atmosphere"
 #define STATION_TRAIT_SPIKED_DRINKS "station_trait_spiked_drinks"
+#define STATION_TRAIT_XENOBUREAUCRACY_ERROR "station_trait_xenobureaucracy_error"
 #define STATION_TRAIT_SPAWN_WEAKPOINTS "station_trait_spawn_weakpoints"
 #define STATION_TRAIT_VENDING_SHORTAGE "station_trait_vending_shortage"
 
@@ -785,6 +786,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_BONSAI "bonsai"
 #define TRAIT_LIGHTBULB_REMOVER "lightbulb_remover"
 #define TRAIT_KNOW_ROBO_WIRES "know_robo_wires"
+#define TRAIT_ADVANCED_RCD_KNOWLEDGE "advanced_rcd_knowledge" //BANDASTATION ADD - Engineer Skillchip RCD
 #define TRAIT_KNOW_ENGI_WIRES "know_engi_wires"
 #define TRAIT_KNOW_ATMOS_WIRES "know_atmos_wires"
 #define TRAIT_ENTRAILS_READER "entrails_reader"
@@ -1768,6 +1770,14 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 
 /// Objects with this trait may become a new prison for a revenant, in the event of its ectoplasm dispersing
 #define TRAIT_COZY_REVENANT_HOME "cozy_revenant_home"
+
+// BANDASTATION EDIT START: Vampire identity traits
+/// Given to vampires.
+#define TRAIT_VAMPIRE "vampire"
+
+/// Given to vampires and thralls
+#define TRAIT_VAMPIRE_LIKE "vampire_like"
+// BANDASTATION EDIT END: Vampire collision and identity traits
 
 /// Objects that do not let overlay light holders shine through themselves
 #define TRAIT_BLOCKS_OVERLAY_LIGHT "blocks_overlay_light"

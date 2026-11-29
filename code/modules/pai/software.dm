@@ -48,7 +48,7 @@
 			ai_roster()
 			return TRUE
 		if("Crew Monitor")
-			GLOB.crewmonitor.show(usr, src)
+			crew_monitor.attack_self(src) // BANDASTATION REPLACEMENT: GLOB.crewmonitor.show(usr, src)
 			return TRUE
 		if("Digital Messenger")
 			modularInterface?.interact(usr)
@@ -122,6 +122,10 @@
 			instrument = new(src)
 		if("Newscaster")
 			newscaster = new(src)
+		// BANDASTATION EDIT START
+		if("Crew Monitor")
+			crew_monitor = new(src)
+		// BANDASTATION EDIT END
 		if("Photography Module")
 			aicamera = new /obj/item/camera/siliconcam/pai_camera(src)
 		if("Remote Signaler")

@@ -39,6 +39,13 @@
 		icon_state = pick(icon_states)
 	AddElement(/datum/element/stickerable, 15, examine_text)
 
+/obj/item/sticker/proc/attempt_attach(atom/target, mob/user, px, py)
+	/// BANDASTATION ADDITION - Stickers don't stick to mobs
+	if(ismob(target))
+		balloon_alert(user, "стикер не прилипает!")
+		return FALSE
+	/// BANDASTATION ADDITION - Stickers don't stick to mobs
+
 /obj/item/sticker/smile
 	name = "smiley sticker"
 	icon_state = "smile"

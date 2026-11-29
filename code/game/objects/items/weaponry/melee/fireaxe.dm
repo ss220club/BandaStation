@@ -58,7 +58,7 @@ GLOBAL_DATUM(bridge_axe, /obj/item/fireaxe)
 	return HAS_TRAIT(src, TRAIT_WIELDED) ? demolition_mod : 0.8
 
 /obj/item/fireaxe/suicide_act(mob/living/user)
-	user.visible_message(span_suicide("[user] axes [user.p_them()]self from head to toe! It looks like [user.p_theyre()] trying to commit suicide!"))
+	user.visible_message(span_suicide("[user] axes [user.p_them()]self from head to toe! Кажется, [user.ru_p_they()] пытается совершить самоубийство!"))
 	return BRUTELOSS
 
 /obj/item/fireaxe/afterattack(atom/target, mob/user, list/modifiers, list/attack_modifiers)

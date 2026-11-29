@@ -30,14 +30,14 @@
 #define PROGRAM_CIRCUITS_RUN_WHEN_CLOSED (1<<5)
 
 //Program categories
-#define PROGRAM_CATEGORY_DEVICE "Device Tools"
-#define PROGRAM_CATEGORY_EQUIPMENT "Equipment"
-#define PROGRAM_CATEGORY_GAMES "Games"
-#define PROGRAM_CATEGORY_SECURITY "Security & Records"
-#define PROGRAM_CATEGORY_ENGINEERING "Engineering"
-#define PROGRAM_CATEGORY_SUPPLY "Supply"
-#define PROGRAM_CATEGORY_SCIENCE "Science"
-#define PROGRAM_CATEGORY_SERVICE "Service"
+#define PROGRAM_CATEGORY_DEVICE "Инструменты"
+#define PROGRAM_CATEGORY_EQUIPMENT "Оборудование"
+#define PROGRAM_CATEGORY_GAMES "Игры"
+#define PROGRAM_CATEGORY_SECURITY "Безопасность и записи"
+#define PROGRAM_CATEGORY_ENGINEERING "Инженерия"
+#define PROGRAM_CATEGORY_SUPPLY "Снабжение"
+#define PROGRAM_CATEGORY_SCIENCE "Наука"
+#define PROGRAM_CATEGORY_SERVICE "Сервис"
 
 ///The default amount a program should take in cell use.
 #define PROGRAM_BASIC_CELL_USE 2 WATTS
@@ -101,6 +101,10 @@
 #define PDA_THEME_TERMINAL "ntos_terminal"
 #define PDA_THEME_BIRD "neutral"
 
+// BANDASTATION ADDITION START - TSF PDA theme
+#define PDA_THEME_TSF "TSF"
+// BANDASTATION ADDITION END
+
 ///Emagged/Syndicate NtOS (SyndiOS) PDA theme
 #define PDA_THEME_SYNDICATE "syndicate"
 
@@ -139,6 +143,10 @@
 #define PDA_THEME_ABDUCTOR_NAME "Alien"
 #define PDA_THEME_BIRD_NAME "Bird"
 
+// BANDASTATION ADDITION START - TSF PDA theme
+#define PDA_THEME_TSF_NAME "ТСФ"
+// BANDASTATION ADDITION END
+
 
 ///List of PDA themes that are accessible to everyone by default.
 GLOBAL_LIST_INIT(default_pda_themes, list(
@@ -148,6 +156,9 @@ GLOBAL_LIST_INIT(default_pda_themes, list(
 	PDA_THEME_SYNTH_NAME = PDA_THEME_SYNTH,
 	PDA_THEME_TERMINAL_NAME = PDA_THEME_TERMINAL,
 	PDA_THEME_BIRD_NAME = PDA_THEME_BIRD,
+	// BANDASTATION ADDITION START - TSF PDA theme
+	PDA_THEME_TSF_NAME = PDA_THEME_TSF,
+	// BANDASTATION ADDITION END
 ))
 
 ///List of PDA themes that are accessible to everyone by default.
@@ -165,6 +176,9 @@ GLOBAL_LIST_INIT(pda_name_to_theme, list(
 	PDA_THEME_ROULETTE_NAME = PDA_THEME_ROULETTE,
 	PDA_THEME_ABDUCTOR_NAME = PDA_THEME_ABDUCTOR,
 	PDA_THEME_BIRD_NAME = PDA_THEME_BIRD,
+	// BANDASTATION ADDITION START - TSF PDA theme
+	PDA_THEME_TSF_NAME = PDA_THEME_TSF,
+	// BANDASTATION ADDITION END
 ))
 
 ///List of unlockable PDA themes, keyed by their database ID.

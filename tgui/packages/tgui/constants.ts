@@ -22,7 +22,11 @@ export const UI_CLOSE = -1;
 export const COLORS = {
   // Department colors
   department: {
-    captain: '#c06616',
+    //BANDASTATION EDIT - Start
+    captain: '#2654b8',
+    representation: '#7292c5',
+    justice: '#d81f6c',
+    //BANDASTATION EDIT - End
     security: '#e74c3c',
     medbay: '#3498db',
     science: '#9b59b6',
@@ -152,6 +156,11 @@ export const RADIO_CHANNELS = [
     name: 'Security',
     freq: 1359,
     color: '#dd3535',
+  },
+  {
+    name: 'Justice',
+    freq: 1361,
+    color: '#df3e71',
   },
   {
     name: 'AI Private',

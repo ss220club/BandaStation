@@ -86,6 +86,9 @@
 			),
 		),
 	)
+	// BANDASTATION EDIT START - MOD ACTIVATION SOUND
+	var/activation_sound = 'sound/vehicles/mecha/nominal.ogg'
+	// BANDASTATION ADD END - MOD ACTIVATION SOUND
 	///	associated list with parts to assemble a sprite from code. Check CERULEAN_MODSUIT_GEN_FILE for existing parts to pick from. Sprites at the top of the list load first.
 	var/list/cerulean_tail_palette
 	/// the color given for the flippers which female physique Ceruleans have, when the modsuit is sealed. FLIPPERS autogenerates

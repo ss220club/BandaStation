@@ -15,8 +15,10 @@
 	pickup_sound = /datum/sound_effect/generic_device_pickup
 	drop_sound = /datum/sound_effect/generic_device_drop
 
+/** BANDASTATION REMOVAL - Crew Monitor NanoMap
 /obj/item/sensor_device/attack_self(mob/user)
 	GLOB.crewmonitor.show(user,src) //Proc already exists, just had to call it
+*/
 
 /obj/item/sensor_device/Initialize(mapload)
 	. = ..()

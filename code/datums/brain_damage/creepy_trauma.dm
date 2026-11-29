@@ -1,12 +1,12 @@
 /datum/brain_trauma/special/obsessed
-	name = "Psychotic Schizophrenia"
-	desc = "Patient has a subtype of delusional disorder, becoming irrationally attached to someone."
-	scan_desc = "psychotic schizophrenic delusions"
-	symptoms = "Exhibits obsessive behaviors towards a specific individual, \
-		including frequent staring, intrusive thoughts, and an overwhelming desire to be near them. \
-		This obsession can lead to social withdrawal, anxiety, and impaired daily functioning."
+	name = "Психотическая шизофрения"
+	desc = "У пациента есть подтип бредового расстройства, он становится иррационально привязанным к кому-то."
+	scan_desc = "психотические шизофренические бредовые идеи"
+	symptoms = "Проявляет навязчивое поведение по отношению к конкретному человеку, \
+		включая частые пристальные взгляды, навязчивые мысли и непреодолимое желание находиться рядом с ним. \
+		Эта одержимость может приводить к социальной изоляции, тревожности и нарушению повседневной деятельности."
 	gain_text = "If you see this message, make a github issue report. The trauma initialized wrong."
-	lose_text = span_warning("The voices in your head fall silent.")
+	lose_text = span_warning("Голоса в вашей голове замолкают..")
 	can_gain = TRUE
 	random_gain = FALSE
 	resilience = TRAUMA_RESILIENCE_LOBOTOMY
@@ -25,6 +25,13 @@
 	/// If we've seen our obsession be dead
 	VAR_FINAL/witnessed_death = FALSE
 
+// BANDATATION ADD - Start
+/datum/brain_trauma/special/obsessed/New(mob/living/obsession)
+	. = ..()
+	if(istype(obsession))
+		src.obsession = obsession
+// BANDATATION ADD - End
+
 /datum/brain_trauma/special/obsessed/on_gain()
 	//setup, linking, etc//
 	if(!obsession)//admins didn't set one
@@ -32,15 +39,12 @@
 		if(!obsession)//we didn't find one
 			lose_text = ""
 			return FALSE
-
-	gain_text = span_warning("You hear a sickening, raspy voice in your head. It wants one small task of you...")
-	antagonist = owner.mind.add_antag_datum(/datum/antagonist/obsessed)
+	gain_text = span_warning("Вы слышите отвратительный, скрипучий голос у себя в голове. Он требует от вас выполнения одного небольшого задания...")
+	antagonist = owner.mind.has_antag_datum(/datum/antagonist/obsessed)
 	antagonist.trauma = src
-	RegisterSignal(obsession, COMSIG_MOB_EYECONTACT, PROC_REF(stare))
-	RegisterSignal(obsession, COMSIG_QDELETING, PROC_REF(obession_deleted))
 	. = ..()
 	//antag stuff//
-	antagonist.forge_objectives(obsession.mind)
+	set_obsession(obsession) // BANDASTATION CHANGE: share setup with cryo replacements.
 	antagonist.greet()
 	log_game("[key_name(antagonist)] has developed an obsession with [key_name(obsession)].")
 	RegisterSignal(owner, COMSIG_CARBON_HELPED, PROC_REF(on_hug))
@@ -50,6 +54,24 @@
 	RegisterSignal(owner, COMSIG_MOB_MIND_TRANSFERRED_INTO, PROC_REF(on_mind_gain))
 	owner.apply_status_effect(/datum/status_effect/desensitized, REF(src), DESENSITIZED_THRESHOLD)
 	owner.apply_status_effect(/datum/status_effect/speech/stutter/obsession, INFINITY)
+
+// BANDASTATION ADDITION - Start
+/// Set the character we are obsessed with and recreate this role's tasks with fresh progress.
+/datum/brain_trauma/special/obsessed/proc/set_obsession(mob/living/new_obsession, list/blacklist)
+	if(obsession)
+		UnregisterSignal(obsession, list(COMSIG_MOB_EYECONTACT, COMSIG_QDELETING))
+	obsession = new_obsession
+	RegisterSignal(obsession, COMSIG_MOB_EYECONTACT, PROC_REF(stare))
+	RegisterSignal(obsession, COMSIG_QDELETING, PROC_REF(obession_deleted))
+	viewing = FALSE
+	total_time_creeping = 0 SECONDS
+	time_spent_away = 0 SECONDS
+	time_spend_creeping = 0 SECONDS
+	witnessed_death = FALSE
+	owner.clear_mood_event("creeping")
+	QDEL_LIST(antagonist.objectives)
+	antagonist.forge_objectives(obsession.mind, blacklist = blacklist)
+// BANDASTATION ADDITION - End
 
 /datum/brain_trauma/special/obsessed/on_life(seconds_per_tick)
 	if(isnull(obsession))
@@ -113,9 +135,17 @@
 	SIGNAL_HANDLER
 	obsession = null
 
-/datum/brain_trauma/special/obsessed/handle_speech(datum/source, list/speech_args)
-	if(viewing && !witnessed_death && prob(12 * max(1 - (time_spend_creeping / (40 SECONDS)), 0.02) ))
-		addtimer(CALLBACK(src, PROC_REF(do_something_nervous)), rand(1 SECONDS, 3 SECONDS))
+// // BANDASTATION REMOVAL START - Remove Obsessed speech debuff
+// /datum/brain_trauma/special/obsessed/handle_speech(datum/source, list/speech_args)
+// 	if(!viewing)
+// 		return
+// 	if(prob(25)) // 25% chances to be nervous and stutter.
+// 		if(prob(50)) // 12.5% chance (previous check taken into account) of doing something suspicious.
+// 			addtimer(CALLBACK(src, PROC_REF(on_failed_social_interaction)), rand(1 SECONDS, 3 SECONDS))
+// 		else if(!owner.has_status_effect(/datum/status_effect/speech/stutter))
+// 			to_chat(owner, span_warning("Нахождение рядом с [obsession] заставляет вас нервничать, и вы начинаете заикаться..."))
+// 		owner.set_stutter_if_lower(6 SECONDS)
+// // BANDASTATION REMOVAL END - Remove Obsessed speech debuff
 
 /// Singal proc for [COMSIG_CARBON_HELPED], when our obsessed helps (hugs) our obsession, increases hug count
 /datum/brain_trauma/special/obsessed/proc/on_hug(datum/source, mob/living/hugged)
@@ -176,17 +206,17 @@
 		if(1 to 4)
 			owner.adjust_jitter_up_to(10 SECONDS, 20 SECONDS)
 			owner.adjust_dizzy_up_to(10 SECONDS, 20 SECONDS)
-			to_chat(owner, span_warning("You feel a bit nervous."))
+			to_chat(owner, span_warning("Вы чувствуете себя немного тревожно."))
 		if(5 to 8)
 			INVOKE_ASYNC(owner, TYPE_PROC_REF(/mob, emote), "cough")
-			to_chat(owner, span_warning("You clear your throat."))
+			to_chat(owner, span_warning("Вы прочищаете горло."))
 		if(9)
 			INVOKE_ASYNC(owner, TYPE_PROC_REF(/mob, emote), "laugh")
-			to_chat(owner, span_warning("You chuckle nervously."))
+			to_chat(owner, span_warning("Вы издаёте нервный смешок."))
 		if(10)
 			INVOKE_ASYNC(owner, TYPE_PROC_REF(/mob, emote), "blink")
 			owner.adjust_eye_blur_up_to(10 SECONDS, 20 SECONDS)
-			to_chat(owner, span_warning("You forget to blink for a moment."))
+			to_chat(owner, span_warning("На мгновение вы забываете моргнуть."))
 
 // if the creep examines first, then the obsession examines them, have a 50% chance to possibly blow their cover. wearing a mask avoids this risk
 /datum/brain_trauma/special/obsessed/proc/stare(datum/source, mob/living/examining_mob, triggering_examiner)
@@ -195,7 +225,7 @@
 	if(examining_mob != owner || !triggering_examiner || prob(50))
 		return
 
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(to_chat), obsession, span_warning("You catch [examining_mob] staring at you..."), 3))
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(to_chat), obsession, span_warning("Вы замечаете, что [examining_mob] пристально смотрит на вас..."), 3))
 	return COMSIG_BLOCK_EYECONTACT
 
 /datum/brain_trauma/special/obsessed/proc/on_mind_lost(datum/source, mob/new_body, datum/mind/the_mind)
@@ -208,7 +238,7 @@
 
 	INVOKE_ASYNC(antagonist, TYPE_PROC_REF(/datum/antagonist, restore_datum), the_mind)
 
-/datum/brain_trauma/special/obsessed/proc/find_obsession()
+/datum/brain_trauma/special/obsessed/proc/find_obsession(list/blacklist) // BANDASTATION ADDITION: exclude characters leaving the round.
 	var/list/generic_pool = list()
 	var/list/special_pool = list()
 
@@ -219,6 +249,8 @@
 	)
 
 	for(var/datum/mind/crewmember as anything in get_crewmember_minds())
+		if(crewmember in blacklist) // BANDASTATION ADDITION
+			continue
 		if(!ishuman(crewmember.current) || crewmember.current.stat == DEAD || crewmember.current == owner || !GET_CLIENT(crewmember.current))
 			continue
 

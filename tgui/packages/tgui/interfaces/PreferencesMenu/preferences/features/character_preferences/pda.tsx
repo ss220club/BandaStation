@@ -6,12 +6,12 @@ import {
 import { FeatureDropdownInput } from '../dropdowns';
 
 export const pda_theme: FeatureChoiced = {
-  name: 'PDA Theme',
-  category: 'GAMEPLAY',
+  name: 'КПК: тема',
+  category: 'Геймплей',
   component: FeatureDropdownInput,
 };
 
 export const pda_ringtone: Feature<string> = {
-  name: 'PDA Ringtone',
+  name: 'КПК: рингтон',
   component: FeatureShortTextInput,
 };

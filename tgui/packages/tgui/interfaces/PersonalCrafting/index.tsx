@@ -19,7 +19,10 @@ import { createSearch } from 'tgui-core/string';
 import { resolveAsset } from 'tgui-panel/events/handlers/assets';
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
-import { CATEGORY_ICONS_COOKING, CATEGORY_ICONS_CRAFTING } from './constants';
+import {
+  CATEGORY_ICONS_COOKING,
+  CATEGORY_ICONS_CRAFTING,
+} from './constants';
 import { FoodtypeContent } from './content/FoodtypeContent';
 import { MaterialContent } from './content/MaterialContent';
 import { RecipeContent, RecipeContentCompact } from './content/RecipeContent';
@@ -245,9 +248,9 @@ export function PersonalCrafting(props: any) {
                     autoFocus
                     expensive
                     placeholder={
-                      'Search in ' +
+                      'Поиск в ' +
                       visibleRecipes.length +
-                      (mode === MODE.cooking ? ' recipes...' : ' designs...')
+                      (mode === MODE.cooking ? ' рецептах...' : ' чертежах...')
                     }
                     value={searchText}
                     onChange={(value) => {
@@ -274,7 +277,7 @@ export function PersonalCrafting(props: any) {
                         );
                       }}
                     >
-                      Category
+                      Категория
                     </Tabs.Tab>
                     <Tabs.Tab
                       selected={tabMode === TABS.material}
@@ -287,7 +290,7 @@ export function PersonalCrafting(props: any) {
                         setMaterial(sorted_material_occurences[0].atom_id);
                       }}
                     >
-                      {mode === MODE.cooking ? 'Ingredient' : 'Material'}
+                      {mode === MODE.cooking ? 'Ингредиенты' : 'Материалы'}
                     </Tabs.Tab>
                   </Tabs>
                 </Stack.Item>
@@ -525,14 +528,14 @@ export function PersonalCrafting(props: any) {
                       act('toggle_recipes');
                     }}
                   >
-                    Can make only
+                    Можно сделать сейчас
                   </Button.Checkbox>
                   <Button.Checkbox
                     fluid
                     checked={display_compact}
                     onClick={() => act('toggle_compact')}
                   >
-                    Compact list
+                    Компактный список
                   </Button.Checkbox>
                 </Stack.Item>
                 {!forced_mode && (
@@ -558,7 +561,7 @@ export function PersonalCrafting(props: any) {
                             act('toggle_mode');
                           }}
                         >
-                          Craft
+                          Создание
                         </Button.Checkbox>
                       </Stack.Item>
                       <Stack.Item grow>
@@ -581,7 +584,7 @@ export function PersonalCrafting(props: any) {
                             act('toggle_mode');
                           }}
                         >
-                          Cook
+                          Готовка
                         </Button.Checkbox>
                       </Stack.Item>
                     </Stack>
@@ -623,7 +626,7 @@ export function PersonalCrafting(props: any) {
                 </VirtualList>
               ) : (
                 <NoticeBox m={1} p={1}>
-                  No recipes found.
+                  Не найдены рецепты.
                 </NoticeBox>
               )}
               {recipes.length > displayLimit && (
@@ -633,8 +636,8 @@ export function PersonalCrafting(props: any) {
                   style={{ cursor: 'pointer' }}
                   onClick={() => setPages(pages + 1)}
                 >
-                  Load {Math.min(pageSize, recipes.length - displayLimit)}{' '}
-                  more...
+                  Загрузить ещё{' '}
+                  {Math.min(pageSize, recipes.length - displayLimit)}
                 </Section>
               )}
             </Box>

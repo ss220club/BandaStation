@@ -18,12 +18,12 @@ endmap
 # Production-level maps.
 
 map deltastation
-	minplayers 50
+	minplayers 25
 	votable
 endmap
 
 map icebox
-	minplayers 25
+	minplayers 40
 	votable
 endmap
 
@@ -45,9 +45,24 @@ map nebulastation
 	votable
 endmap
 
-map kilostation
+map cyberiad
+	minplayers 50
 	votable
-	maxplayers 40
+endmap
+
+map kilostation
+	maxplayers 35
+	votable
+endmap
+
+map trainstation
+	maxplayers 35
+	votable
+endmap
+
+map wawastation
+    minplayers 50
+	votable
 endmap
 
 # Debug-only maps.

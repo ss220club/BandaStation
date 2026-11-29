@@ -152,7 +152,7 @@
 				span_notice("[user] drinks from [src]."),
 				ignored_mobs = list(user),
 			)
-		to_chat(user, span_notice("You swallow a gulp of [src]."))
+		to_chat(user, span_notice("Вы делаете глоток из [declent_ru(GENITIVE)].")) // BANDASTATION EDIT - Drink name translations
 
 	SEND_SIGNAL(src, COMSIG_GLASS_DRANK, target_mob, user)
 	var/fraction = min(gulp_size / reagents.total_volume, 1)
@@ -736,6 +736,9 @@
 		to_chat(user, span_warning("There is something inside already!"))
 		return ITEM_INTERACT_BLOCKING
 	if(!tool.blend_requirements(src, user))
+		return ITEM_INTERACT_BLOCKING
+	if(tool.w_class >= WEIGHT_CLASS_BULKY)
+		balloon_alert(user, "не помещается!")
 		return ITEM_INTERACT_BLOCKING
 	if((length(tool.grind_results()) || tool.reagents?.total_volume) && user.transferItemToLoc(tool, src))
 		grinded = tool

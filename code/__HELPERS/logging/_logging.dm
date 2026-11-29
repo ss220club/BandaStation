@@ -126,6 +126,12 @@ GLOBAL_LIST_INIT(testing_global_profiler, list("_PROFILE_NAME" = "Global"))
 			log_transport(log_text, data)
 		if(LOG_ECON)
 			log_econ(log_text, data)
+		// BANDASTATION ADDITION START - LOOC
+		if(LOG_LOOC)
+			log_looc(log_text, data)
+		if(LOG_MSAY)
+			log_mentorsay(log_text, data)
+		// BANDASTATION ADDITION END - LOOC
 		if(LOG_OOC)
 			log_ooc(log_text, data)
 		if(LOG_ADMIN)
@@ -229,14 +235,12 @@ GLOBAL_LIST_INIT(testing_global_profiler, list("_PROFILE_NAME" = "Global"))
 	else
 		. += "*no key*"
 
+	// BANDASTATION EDIT START - Escape mob names, they end up in admin chat as HTML
 	if(include_name)
-		if(M)
-			if(M.real_name)
-				. += "/([M.real_name])"
-			else if(M.name)
-				. += "/([M.name])"
-		else if(fallback_name)
-			. += "/([fallback_name])"
+		var/shown_name = M ? (M.real_name || M.name) : fallback_name
+		if(shown_name)
+			. += "/([replacetext(replacetext(shown_name, "<", "&lt;"), ">", "&gt;")])"
+	// BANDASTATION EDIT END
 
 	return .
 
