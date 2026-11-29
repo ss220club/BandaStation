@@ -32,46 +32,17 @@
 	name = "Tajaran Left Digitigrade Leg"
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
-	build_path = /obj/item/bodypart/leg/left/digitigrade/tajaran
-	category = list(RND_CATEGORY_LIMBS_DIGITIGRADE, RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
+	build_path = /obj/item/bodypart/leg/left/tajaran/digitigrade
+	category = list(RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
 
 /datum/design/tajaran_r_digi_leg
 	name = "Tajaran Right Digitigrade Leg"
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
-	build_path = /obj/item/bodypart/leg/right/digitigrade/tajaran
-	category = list(RND_CATEGORY_LIMBS_DIGITIGRADE, RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
+	build_path = /obj/item/bodypart/leg/right/tajaran/digitigrade
+	category = list(RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
 
-// MARK: Tajaran designs
-/datum/design/tajaran_tail
-	name = "Tajaran Tail"
-	build_type = LIMBGROWER
-	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
-	build_path = /obj/item/organ/tail/tajaran
-	category = list(RND_CATEGORY_LIMBS_OTHER, RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
-
-/datum/design/tajaran_tongue
-	name = "Tajaran Tongue"
-	build_type = LIMBGROWER
-	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 10)
-	build_path = /obj/item/organ/tongue/tajaran
-	category = list(RND_CATEGORY_LIMBS_OTHER, RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
-
-/datum/design/tajaran_l_digi_leg
-	name = "Tajaran Left Digitigrade Leg"
-	build_type = LIMBGROWER
-	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
-	build_path = /obj/item/bodypart/leg/left/digitigrade/tajaran
-	category = list(RND_CATEGORY_LIMBS_DIGITIGRADE, RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
-
-/datum/design/tajaran_r_digi_leg
-	name = "Tajaran Right Digitigrade Leg"
-	build_type = LIMBGROWER
-	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
-	build_path = /obj/item/bodypart/leg/right/digitigrade/tajaran
-	category = list(RND_CATEGORY_LIMBS_DIGITIGRADE, RND_CATEGORY_INITIAL, SPECIES_TAJARAN)
-
-// MARK: Tajaran designs
+// MARK: Skrell designs
 /datum/design/skrell_tongue
 	name = "Skrell Tongue"
 	build_type = LIMBGROWER
