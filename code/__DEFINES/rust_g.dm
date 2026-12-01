@@ -593,7 +593,7 @@
 #define rustg_generate_cuid2_length(length) RUSTG_CALL(RUST_G, "cuid2_len")("[length]")
 
 // SS220 EDIT START
-#define rustutils_regex_replace(text, re, re_params, replacement) RUSTG_CALL(RUST_G, "regex_replace")(text, re, re_params, replacement)
-#define rustutils_cyrillic_to_latin(text) RUSTG_CALL(RUST_G, "cyrillic_to_latin")("[text]")
-#define rustutils_latin_to_cyrillic(text) RUSTG_CALL(RUST_G, "latin_to_cyrillic")("[text]")
+#define rustg_regex_replace(text, re, re_params, replacement) RUSTG_CALL(RUST_G, "regex_replace")(text, re, re_params, replacement)
+#define rustg_cyrillic_to_latin(text) RUSTG_CALL(RUST_G, "cyrillic_to_latin")("[text]")
+#define rustg_latin_to_cyrillic(text) RUSTG_CALL(RUST_G, "latin_to_cyrillic")("[text]")
 // SS220 EDIT END
