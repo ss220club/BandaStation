@@ -361,7 +361,6 @@
 	food_reagents = list(
 		/datum/reagent/consumable/nutriment = 8,
 		/datum/reagent/consumable/nutriment/vitamin = 9,
-		/datum/reagent/consumable/capsaicin = 4,
 		/datum/reagent/consumable/nutriment/protein = 7,
 	)
 	tastes = list("жареное мясо" = 2, "свежие овощи" = 1)

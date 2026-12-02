@@ -180,7 +180,7 @@
 	desc = "Запечённый творожный пирог с нежной серединой и золотистой корочкой."
 	icon_state = "tvorozhnik"
 	food_reagents = list(
-		/datum/reagent/consumable/nutriment = 24,
+		/datum/reagent/consumable/nutriment = 20,
 		/datum/reagent/consumable/nutriment/vitamin = 3,
 		/datum/reagent/consumable/sugar = 9,
 		/datum/reagent/consumable/nutriment/protein = 9,
