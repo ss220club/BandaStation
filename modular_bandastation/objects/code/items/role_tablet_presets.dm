@@ -11,3 +11,23 @@
 		/datum/computer_file/program/records/security,
 		/datum/computer_file/program/budgetorders,
 	)
+
+/obj/item/modular_computer/pda/crew/security/install_default_programs()
+	starting_programs |= /datum/computer_file/program/fines_pro
+	return ..()
+
+/obj/item/modular_computer/pda/crew/detective/install_default_programs()
+	starting_programs |= /datum/computer_file/program/fines_pro
+	return ..()
+
+/obj/item/modular_computer/pda/crew/warden/install_default_programs()
+	starting_programs |= /datum/computer_file/program/fines_pro
+	return ..()
+
+/obj/item/modular_computer/pda/crew/heads/hos/install_default_programs()
+	starting_programs |= /datum/computer_file/program/fines_pro
+	return ..()
+
+/obj/item/modular_computer/pda/veteran_advisor/install_default_programs()
+	starting_programs |= /datum/computer_file/program/fines_pro
+	return ..()

@@ -26,8 +26,6 @@ type Data = {
   records?: CrewRecord[];
   paper_count: number;
   max_fine: number;
-  article_limit: number;
-  details_limit: number;
   program_uid: number;
   submission_number: number;
   handled_submission: number | null;
@@ -41,9 +39,7 @@ function recordLabel(record: CrewRecord) {
 export function NtosFinesPro() {
   const { act, data } = useBackend<Data>();
   const {
-    article_limit,
     authorized,
-    details_limit,
     feedback,
     handled_submission,
     max_fine,
@@ -67,18 +63,14 @@ export function NtosFinesPro() {
     if (pendingSubmission === undefined) {
       return;
     }
-    if (!authorized || pendingSubmission.program !== program_uid) {
+    if (pendingSubmission.program !== program_uid) {
       setPendingSubmission(undefined);
       return;
     }
-    if (submission_number <= pendingSubmission.number) {
+    if (!authorized || handled_submission !== pendingSubmission.number) {
       return;
     }
     setPendingSubmission(undefined);
-    if (handled_submission !== pendingSubmission.number) {
-      setFormError('ПДА обработал другую заявку. Проверьте записи СБ.');
-      return;
-    }
     if (feedback) {
       setFormError(feedback);
       return;
@@ -93,7 +85,6 @@ export function NtosFinesPro() {
     handled_submission,
     pendingSubmission,
     program_uid,
-    submission_number,
   ]);
 
   const query = search.trim().toLowerCase();
@@ -103,8 +94,6 @@ export function NtosFinesPro() {
   const selectedRecord = records.find((record) => record.ref === recordRef);
   const articleNumber = article.trim();
   const fineDetails = details.trim();
-  const articleTooLong = [...articleNumber].length > article_limit;
-  const detailsTooLong = [...fineDetails].length > details_limit;
 
   return (
     <NtosWindow width={490} height={520}>
@@ -155,9 +144,11 @@ export function NtosFinesPro() {
                 title="Новый штраф"
                 buttons={
                   <Button
-                    disabled={pendingSubmission !== undefined}
                     icon="arrow-left"
-                    onClick={() => setRecordRef('')}
+                    onClick={() => {
+                      setPendingSubmission(undefined);
+                      setRecordRef('');
+                    }}
                   >
                     К списку экипажа
                   </Button>
@@ -173,13 +164,16 @@ export function NtosFinesPro() {
                     </Box>
                   </LabeledList.Item>
                   <LabeledList.Item label="Номер статьи">
-                    <Input fluid onChange={setArticle} value={article} />
-                    {articleTooLong && (
-                      <Box color="bad">Лимит символов — {article_limit}.</Box>
-                    )}
+                    <Input
+                      disabled={!!pendingSubmission}
+                      fluid
+                      onChange={setArticle}
+                      value={article}
+                    />
                   </LabeledList.Item>
                   <LabeledList.Item label="Сумма, кр.">
                     <RestrictedInput
+                      disabled={!!pendingSubmission}
                       fluid
                       minValue={1}
                       maxValue={max_fine}
@@ -193,24 +187,19 @@ export function NtosFinesPro() {
                 </LabeledList>
                 <Box mt={1}>Детали</Box>
                 <TextArea
+                  disabled={!!pendingSubmission}
                   fluid
                   height="48px"
                   onChange={setDetails}
                   value={details}
                 />
-                {detailsTooLong && (
-                  <Box color="bad">Лимит символов — {details_limit}.</Box>
-                )}
+
                 <Button.Confirm
                   mt={1}
                   icon="print"
                   disabled={
-                    pendingSubmission !== undefined ||
                     !selectedRecord ||
                     !articleNumber ||
-                    articleTooLong ||
-                    !fineDetails ||
-                    detailsTooLong ||
                     !Number.isInteger(amount) ||
                     amount < 1 ||
                     amount > max_fine ||
@@ -219,9 +208,11 @@ export function NtosFinesPro() {
                   confirmContent="Подтвердить штраф"
                   onClick={() => {
                     setFormError(undefined);
+                    const requestNumber =
+                      pendingSubmission?.number ?? submission_number;
                     setPendingSubmission({
                       program: program_uid,
-                      number: submission_number,
+                      number: requestNumber,
                     });
                     act('issue_fine', {
                       record_ref: recordRef,
@@ -229,11 +220,13 @@ export function NtosFinesPro() {
                       details: fineDetails,
                       amount,
                       program_uid,
-                      submission_number,
+                      submission_number: requestNumber,
                     });
                   }}
                 >
-                  Выписать и напечатать
+                  {pendingSubmission
+                    ? 'Повторить отправку'
+                    : 'Выписать и напечатать'}
                 </Button.Confirm>
               </Section>
             )}
