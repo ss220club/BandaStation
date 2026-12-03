@@ -58,9 +58,20 @@ GLOBAL_LIST_INIT(turfs_openspace, typecacheof(list(
 
 #define isopenspaceturf(A) (is_type_in_typecache(A, GLOB.turfs_openspace))
 
+GLOBAL_LIST_INIT(turfs_snow, typecacheof(list(
+	/turf/open/floor/fake_snow,
+	/turf/open/misc/asteroid/snow,
+	/turf/open/misc/snow
+)))
+
+#define issnowturf(A) (is_type_in_typecache(A, GLOB.turfs_snow))
+
 #define isopenturf(A) (istype(A, /turf/open))
 
 #define isindestructiblefloor(A) (istype(A, /turf/open/indestructible))
+
+/// Can this turf have machines anchored to it
+#define is_anchorable_floor(A) (isfloorturf(A) || isindestructiblefloor(A))
 
 #define isspaceturf(A) (istype(A, /turf/open/space))
 
@@ -117,7 +128,7 @@ GLOBAL_LIST_INIT(turfs_pass_meteor, typecacheof(list(
 
 //Human sub-species
 #define isabductor(A) (is_species(A, /datum/species/abductor))
-#define isghostspecies(A) (is_species(A, /datum/species/ghost))
+#define isspirit(A) (is_species(A, /datum/species/spirit))
 #define isgolem(A) (is_species(A, /datum/species/golem))
 #define islizard(A) (is_species(A, /datum/species/lizard))
 #define isashwalker(A) (is_species(A, /datum/species/lizard/ashwalker))
@@ -198,9 +209,7 @@ GLOBAL_LIST_INIT(turfs_pass_meteor, typecacheof(list(
 
 #define isrevenant(A) (istype(A, /mob/living/basic/revenant))
 
-#define isbot(A) (istype(A, /mob/living/simple_animal/bot) || istype(A, /mob/living/basic/bot))
-
-#define isbasicbot(A) (istype(A, /mob/living/basic/bot))
+#define isbot(A) istype(A, /mob/living/basic/bot)
 
 #define ismouse(A) (istype(A, /mob/living/basic/mouse))
 

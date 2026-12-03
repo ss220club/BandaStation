@@ -22,7 +22,7 @@
 
 /obj/item/detective_scanner/interact(mob/user)
 	. = ..()
-	if(user.stat != CONSCIOUS || !user.can_read(src) || user.is_blind())
+	if(IS_UNCONSCIOUS_OR_CRIT(user) || !user.can_read(src) || user.is_blind())
 		return ITEM_INTERACT_BLOCKING
 	ui_interact(user)
 	return ITEM_INTERACT_SUCCESS
@@ -117,7 +117,7 @@
 	// Start gathering
 
 	log_entry.scan_target = scanned_atom.name
-	log_entry.scan_time = station_time_timestamp()
+	log_entry.scan_time = round_timestamp()
 
 	var/list/atom_fibers = GET_ATOM_FIBRES(scanned_atom)
 	if(length(atom_fibers))
