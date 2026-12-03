@@ -70,16 +70,17 @@
 	var/static/list/traits_to_apply = list(
 		TRAIT_ADVANCEDTOOLUSER,
 		TRAIT_ASHSTORM_IMMUNE,
+		TRAIT_BRAWLING_KNOCKDOWN_BLOCKED,
+		TRAIT_FENCE_CLIMBER,
 		TRAIT_LITERATE,
 		TRAIT_MADNESS_IMMUNE,
 		TRAIT_MARTIAL_ARTS_IMMUNE,
+		TRAIT_NEVER_CONSIDERED_ALIVE,
 		TRAIT_NOFIRE_SPREAD,
-		TRAIT_BRAWLING_KNOCKDOWN_BLOCKED,
-		TRAIT_FENCE_CLIMBER,
-		TRAIT_SILICON_ACCESS,
-		TRAIT_REAGENT_SCANNER,
-		TRAIT_UNOBSERVANT,
 		TRAIT_NO_SLIP_ALL,
+		TRAIT_REAGENT_SCANNER,
+		TRAIT_SILICON_ACCESS,
+		TRAIT_UNOBSERVANT,
 	)
 
 	add_traits(traits_to_apply, ROUNDSTART_TRAIT)
@@ -377,10 +378,10 @@
 ///Places laws on the status panel for silicons
 /mob/living/silicon/get_status_tab_items()
 	. = ..()
-	var/list/law_list = list("Obey these laws:")
+	var/list/law_list = list("Подчиняйтесь этим законам:")
 	law_list += laws.get_law_list(include_zeroth = TRUE, render_html = FALSE)
 	for(var/borg_laws in law_list)
 		. += borg_laws
 
 /mob/living/silicon/get_access()
-	return REGION_ACCESS_ALL_STATION
+	return SSid_access.accesses_by_region[REGION_ALL_STATION]

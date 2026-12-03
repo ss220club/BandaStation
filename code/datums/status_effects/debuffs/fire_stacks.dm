@@ -140,7 +140,7 @@
 	/// Cached particle type
 	var/cached_state
 
-/datum/status_effect/fire_handler/fire_stacks/get_examine_text()
+/datum/status_effect/fire_handler/fire_stacks/get_examine_text(mob/examiner)
 	if(owner.on_fire)
 		return
 
@@ -174,7 +174,7 @@
 	if(!on_fire)
 		return TRUE
 
-	var/decay_multiplier = HAS_TRAIT(owner, TRAIT_HUSK) ? 2 : 1 // husks decay twice as fast
+	var/decay_multiplier = HAS_TRAIT_NOT_FROM(owner, TRAIT_HUSK, /datum/status_effect/zombie::id) ? 2 : 1 // husks decay twice as fast
 	adjust_stacks(owner.fire_stack_decay_rate * decay_multiplier * seconds_between_ticks)
 	SEND_SIGNAL(owner, COMSIG_FIRE_STACKS_UPDATED, stacks)
 
@@ -298,6 +298,11 @@
 	overlays |= created_overlay
 	overlays |= source.make_fire_emissive(created_overlay)
 
+#define WET_STACKS_DAMP 3
+#define WET_STACKS_DRIPPING 7.5
+#define WET_STACKS_SOAKED 15
+#define WET_STACKS_MINIMUM_VFX WET_STACKS_DAMP
+
 /datum/status_effect/fire_handler/wet_stacks
 	id = "wet_stacks"
 
@@ -315,14 +320,12 @@
 	if(HAS_TRAIT(owner, TRAIT_SLIPPERY_WHEN_WET))
 		become_slippery()
 	ADD_TRAIT(owner, TRAIT_IS_WET,  TRAIT_STATUS_EFFECT(id))
-	owner.add_shared_particles(/particles/droplets)
 
 /datum/status_effect/fire_handler/wet_stacks/on_remove()
 	. = ..()
 	REMOVE_TRAIT(owner, TRAIT_IS_WET, TRAIT_STATUS_EFFECT(id))
 	if(HAS_TRAIT(owner, TRAIT_SLIPPERY_WHEN_WET))
 		no_longer_slippery()
-	owner.remove_shared_particles(/particles/droplets)
 
 /datum/status_effect/fire_handler/wet_stacks/proc/update_wet_stack_modifier()
 	SIGNAL_HANDLER
@@ -338,8 +341,20 @@
 	QDEL_NULL(slipperiness)
 	REMOVE_TRAIT(owner, TRAIT_NO_SLIP_WATER, TRAIT_STATUS_EFFECT(id))
 
-/datum/status_effect/fire_handler/wet_stacks/get_examine_text()
-	return "[capitalize(owner.ru_p_they())] выглядит немного [genderize_ru(owner.gender, "мокрым", "мокрой", "мокрым", "мокрыми")]."
+/datum/status_effect/fire_handler/wet_stacks/get_examine_text(mob/examiner)
+	if(stacks <= WET_STACKS_DAMP)
+		return "[capitalize(owner.ru_p_they())] выглядит немного [genderize_ru(owner.gender, "влажным", "влажной", "влажным", "влажными")]."
+	else if(stacks >= WET_STACKS_SOAKED)
+		return "[capitalize(owner.ru_p_they())] выглядит [genderize_ru(owner.gender, "насквозь промокшим", "насквозь промокшей", "насквозь промокшим", "насквозь промокшими")]"
+	else
+		return "[capitalize(owner.ru_p_they())] выглядит [genderize_ru(owner.gender, "промокшим до нитки", "промокшей до нитки", "промокшим до нитки", "промокшими до нитки")]"
+
+/datum/status_effect/fire_handler/wet_stacks/cache_stacks()
+	. = ..()
+	if(stacks > WET_STACKS_MINIMUM_VFX)
+		owner.add_shared_particles(/particles/droplets)
+	if(stacks <= WET_STACKS_MINIMUM_VFX)
+		owner.remove_shared_particles(/particles/droplets)
 
 /datum/status_effect/fire_handler/wet_stacks/tick(seconds_between_ticks)
 	var/decay = HAS_TRAIT(owner, TRAIT_WET_FOR_LONGER) ? -0.035 : -0.5
@@ -357,3 +372,8 @@
 
 /datum/status_effect/fire_handler/wet_stacks/check_basic_mob_immunity(mob/living/basic/basic_owner)
 	return !(basic_owner.basic_mob_flags & IMMUNE_TO_GETTING_WET)
+
+#undef WET_STACKS_MINIMUM_VFX
+#undef WET_STACKS_DAMP
+#undef WET_STACKS_DRIPPING
+#undef WET_STACKS_SOAKED

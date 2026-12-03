@@ -470,6 +470,9 @@
 	sharpness = NONE
 	embed_type = null
 
+/obj/projectile/bullet/incendiary/c9mm
+	leaves_fire_trail = FALSE
+
 // MARK: 10mm
 /obj/projectile/bullet/c10mm/rubber
 	name = "10mm rubber bullet"
@@ -640,6 +643,10 @@
 	damage = 60
 	armour_penetration = 40
 	wound_falloff_tile = -1
+
+/obj/projectile/bullet/a50ae/lowpower
+	name = ".50AE special +P bullet"
+	damage = 35
 
 //MARK: Shotgun shells
 /obj/projectile/bullet/shotgun_breaching/on_hit(atom/target, blocked = 0, pierce_hit)

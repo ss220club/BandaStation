@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $phrase = ($args -join ' ').Trim()
+$phrase = $phrase -replace '^(?:\\(?:improper|proper)\s+)+', ''
 if (-not $phrase) { Write-Error 'empty phrase - select text or pass a phrase'; exit 1 }
 
 $q = { '"{0}"' -f ($args[0].Replace('\', '\\').Replace('"', '\"')) }
@@ -25,5 +26,6 @@ gender = "plural"
 "@
 
 [IO.File]::WriteAllText($path, $body + "`n", [Text.UTF8Encoding]::new($false))
-Write-Host "[ru_names] $path"
-$path
+
+Write-Host "New translation fragment created at:"
+[Uri]::new($path).AbsoluteUri

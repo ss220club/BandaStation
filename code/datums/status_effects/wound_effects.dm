@@ -15,16 +15,42 @@
 	. = ..()
 	owner.visible_message(span_danger("[owner] заметно напрягается, стиснув зубы от боли!"), span_notice("<b>Ваши чувства обостряются, когда тело напрягается от полученных ран!</b>"), \
 		vision_distance=COMBAT_MESSAGE_RANGE)
-	if(ishuman(owner))
-		var/mob/living/carbon/human/human_owner = owner
-		human_owner.physiology.bleed_mod *= WOUND_DETERMINATION_BLEED_MOD
+	MODIFY_PHYSIOLOGY(owner, PHYS_COEFF_BLEED, WOUND_DETERMINATION_BLEED_MOD)
+	RegisterSignal(owner, COMSIG_LIVING_UNARMED_ATTACK, PROC_REF(unarmed_strike))
 
 /datum/status_effect/determined/on_remove()
 	owner.visible_message(span_danger("[owner] заметно обмяк[genderize_ru(owner.gender, "", "ла", "ло", "ли")]!"), span_warning("<b>Прилив адреналина иссякает, и ноющая волна боли от ран возвращается...</b>"), vision_distance=COMBAT_MESSAGE_RANGE)
-	if(ishuman(owner))
-		var/mob/living/carbon/human/human_owner = owner
-		human_owner.physiology.bleed_mod /= WOUND_DETERMINATION_BLEED_MOD
+	MODIFY_PHYSIOLOGY(owner, PHYS_COEFF_BLEED, 1/WOUND_DETERMINATION_BLEED_MOD)
+	UnregisterSignal(owner, COMSIG_LIVING_UNARMED_ATTACK)
 	return ..()
+
+/datum/status_effect/determined/proc/unarmed_strike(mob/living/source, atom/attack_target, proximity, modifiers)
+	SIGNAL_HANDLER
+
+	if(!proximity || !isliving(attack_target))
+		return NONE
+
+	var/obj/item/bodypart/arm = source.get_active_hand()
+	var/datum/wound/bruised/arm_bruises = arm.get_wound_type(/datum/wound/bruised)
+	if(!isnull(arm_bruises))
+		arm_bruises.bruise_ticks = initial(arm_bruises.bruise_ticks)
+		return
+	arm_bruises = new /datum/wound/bruised()
+
+	var/wound_source
+
+	if(LAZYACCESS(modifiers, RIGHT_CLICK))
+		wound_source = "defensive injuries from attempting to ward off"
+	else
+		wound_source = "offensive injuries from attempting to fight"
+
+	if(ishuman(attack_target))
+		wound_source += " a humanoid"
+	else if(issilicon(attack_target))
+		wound_source += " something mechanical"
+	else
+		wound_source += " an animal"
+	arm_bruises.apply_wound(arm, TRUE, wound_source = wound_source)
 
 /datum/status_effect/limp
 	id = "limp"
@@ -153,14 +179,14 @@
 /datum/status_effect/limp/quirk/update_limp(datum/source)
 	var/mob/living/carbon/carbon_mob = owner
 	left = carbon_mob.get_bodypart(BODY_ZONE_L_LEG)
-	right = carbon_mob.get_bodypart(BODY_ZONE_R_LEG)	
+	right = carbon_mob.get_bodypart(BODY_ZONE_R_LEG)
 
 	slowdown_left = 0
 	slowdown_right = 0
 	limp_chance_left = 0
 	limp_chance_right = 0
 
-	
+
 	if(left)
 		slowdown_left = 7 //Same as compound fracture
 		limp_chance_left = 70
@@ -168,7 +194,7 @@
 	else if(right)
 		slowdown_right = 7
 		limp_chance_right = 70
-	
+
 
 /////////////////////////
 //////// WOUNDS /////////
@@ -255,3 +281,17 @@
 	id = "thirddeg"
 /datum/status_effect/wound/burn/flesh/critical
 	id = "fourthdeg"
+
+/datum/status_effect/wound/blunt/robotic/moderate
+	id = "loose"
+/datum/status_effect/wound/blunt/robotic/severe
+	id = "unfastening"
+/datum/status_effect/wound/blunt/robotic/critical
+	id = "collapse"
+
+/datum/status_effect/wound/burn/robotic/moderate
+	id = "overheating_moderate"
+/datum/status_effect/wound/burn/robotic/severe
+	id = "overheating_severe"
+/datum/status_effect/wound/burn/robotic/critical
+	id = "overheating_critical"

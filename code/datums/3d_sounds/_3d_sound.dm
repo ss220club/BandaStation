@@ -23,6 +23,8 @@
 	var/falloff_distance
 	var/falloff_exponent
 	var/pressure_affected = TRUE
+	// BANDASTATION EDIT: when true the channel is owned outside this datum and shared between sequential sounds - it must not be stopped on deregister
+	var/shared_channel = FALSE
 
 /datum/threed_sound/New(atom/new_parent, sound/new_sound, list/current_listeners, can_add_new_listeners = FALSE, volume = 50, sound_range = SOUND_RANGE, sound_length = 5 SECONDS, channel, preference_volume, preference_signal, falloff_exponent = SOUND_FALLOFF_EXPONENT, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, pressure_affected = TRUE)
 	if(!ismovable(new_parent) && !isturf(new_parent))
@@ -37,6 +39,7 @@
 	src.sound_range = sound_range
 	src.sound_length = sound_length
 	our_channel = channel
+	our_sound.channel = channel
 	src.preference_volume = preference_volume
 	src.preference_signal = preference_signal
 	src.falloff_distance = falloff_distance
@@ -119,14 +122,16 @@
 	PROTECTED_PROC(TRUE)
 
 	if(!(new_listener in listeners))
-		RegisterSignal(new_listener, COMSIG_QDELETING, PROC_REF(listener_deleted))
+		// If the listener is the sound's parent, COMSIG_QDELETING/COMSIG_MOVABLE_MOVED are already registered in New()
+		if(new_listener != parent)
+			RegisterSignal(new_listener, COMSIG_QDELETING, PROC_REF(listener_deleted))
 
 		if(isnull(new_listener.client))
 			RegisterSignal(new_listener, COMSIG_MOB_LOGIN, PROC_REF(listener_login))
 			return
 		if(preference_signal)
-			RegisterSignals(new_listener, list(COMSIG_MOVABLE_MOVED, preference_signal), PROC_REF(listener_moved))
-		else
+			RegisterSignal(new_listener, preference_signal, PROC_REF(listener_moved))
+		if(new_listener != parent)
 			RegisterSignal(new_listener, COMSIG_MOVABLE_MOVED, PROC_REF(listener_moved))
 
 		RegisterSignals(new_listener, list(SIGNAL_ADDTRAIT(TRAIT_DEAF), SIGNAL_REMOVETRAIT(TRAIT_DEAF)), PROC_REF(listener_deaf))
@@ -194,24 +199,18 @@
 	PROTECTED_PROC(TRUE)
 
 	listeners -= no_longer_listening
-	no_longer_listening.stop_sound_channel(our_channel)
+	if(!shared_channel) // BANDASTATION EDIT: a queued message may be playing next on a shared channel - don't kill it
+		no_longer_listening.stop_sound_channel(our_channel)
+	var/list/unregister_signals = list(
+		COMSIG_MOB_LOGIN,
+		SIGNAL_ADDTRAIT(TRAIT_DEAF),
+		SIGNAL_REMOVETRAIT(TRAIT_DEAF),
+	)
+	if(no_longer_listening != parent) // COMSIG_QDELETING/COMSIG_MOVABLE_MOVED are registered in New(), leave them registered
+		unregister_signals += list(COMSIG_QDELETING, COMSIG_MOVABLE_MOVED)
 	if(preference_signal)
-		UnregisterSignal(no_longer_listening, list(
-			COMSIG_MOB_LOGIN,
-			COMSIG_QDELETING,
-			COMSIG_MOVABLE_MOVED,
-			preference_signal,
-			SIGNAL_ADDTRAIT(TRAIT_DEAF),
-			SIGNAL_REMOVETRAIT(TRAIT_DEAF),
-		))
-	else
-		UnregisterSignal(no_longer_listening, list(
-			COMSIG_MOB_LOGIN,
-			COMSIG_QDELETING,
-			COMSIG_MOVABLE_MOVED,
-			SIGNAL_ADDTRAIT(TRAIT_DEAF),
-			SIGNAL_REMOVETRAIT(TRAIT_DEAF),
-		))
+		unregister_signals += preference_signal
+	UnregisterSignal(no_longer_listening, unregister_signals)
 
 /datum/threed_sound/proc/update_listener(mob/listener)
 	PROTECTED_PROC(TRUE)

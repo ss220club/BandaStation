@@ -1,7 +1,7 @@
 /datum/job/lawyer
 	title = JOB_LAWYER
-	description = "Защищайте заключенных, заключайте юридически грамотные соглашения, \
-		убедитесь, что СБ следует СРП и КЗ."
+	description = "Расследуйте нарушения закона, следите за соблюдением СРП и КЗ, \
+		защищайте заключенных и заключайте юридически грамотные соглашения."
 	faction = FACTION_STATION
 	total_positions = 2
 	spawn_positions = 2
@@ -24,9 +24,10 @@
 	rpg_title = "Magistrate"
 	family_heirlooms = list(/obj/item/gavelhammer, /obj/item/book/manual/wiki/security_space_law)
 
-	job_flags = STATION_JOB_FLAGS
+	job_flags = STATION_JOB_FLAGS | JOB_ANTAG_PROTECTED
 
 	job_tone = "objection"
+	tgui_icon = FA_ICON_GAVEL
 
 /datum/outfit/job/lawyer
 	name = "Lawyer"
@@ -35,7 +36,7 @@
 	id_trim = /datum/id_trim/job/lawyer
 	uniform = /obj/item/clothing/under/rank/civilian/lawyer/bluesuit
 	suit = /obj/item/clothing/suit/toggle/lawyer
-	belt = /obj/item/modular_computer/pda/lawyer
+	belt = /obj/item/modular_computer/pda/crew/lawyer
 	ears = /obj/item/radio/headset/headset_srvsec
 	shoes = /obj/item/clothing/shoes/laceup
 	neck = /obj/item/clothing/neck/tie/red/tied
@@ -44,6 +45,8 @@
 	l_hand = /obj/item/storage/briefcase/lawyer
 
 	chameleon_extras = /obj/item/stamp/law
+
+	implants = list(/obj/item/implant/mindshield)
 
 /datum/outfit/job/lawyer/pre_equip(mob/living/carbon/human/H, visuals_only = FALSE)
 	if(visuals_only)

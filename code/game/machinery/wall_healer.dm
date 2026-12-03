@@ -2,7 +2,7 @@
 
 /// A wall mounted machine that heals chip damage for a price
 /obj/machinery/wall_healer
-	name = "\improper DeForest first aid station"
+	name = "DeForest first aid station"
 	desc = "A wall-mounted first aid station, designed to treat minor injuries - just stick your hand in and try to relax."
 	icon = 'icons/obj/machines/wall_healer.dmi'
 	icon_state = "wall_healer"
@@ -191,7 +191,7 @@
 	if(obj_flags & EMAGGED)
 		return FALSE
 
-	playsound(src, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	playsound(src, /datum/sound_effect/sparks, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	visible_message(span_warning("Sparks fly out of [src]!"))
 	balloon_alert(user, "safeties disabled")
 	obj_flags |= EMAGGED

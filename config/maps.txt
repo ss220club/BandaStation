@@ -50,10 +50,15 @@ map cyberiad
 	votable
 endmap
 
-#map kilostation
-#	maxplayers 40
-#	votable
-#endmap
+map kilostation
+	maxplayers 35
+	votable
+endmap
+
+map trainstation
+	maxplayers 35
+	votable
+endmap
 
 map wawastation
     minplayers 50

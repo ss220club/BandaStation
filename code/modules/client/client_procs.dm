@@ -255,6 +255,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	///////////
 
 /client/New(TopicData)
+	new_started = TRUE
 	var/tdata = TopicData //save this for later use
 	TopicData = null //Prevent calls to client.Topic from connect
 
@@ -619,6 +620,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	return ..()
 
 /client/Destroy()
+	if(!new_started)
+		..()
+		return QDEL_HINT_HARDDEL_NOW
+
 	if(mob)
 		var/stealth_admin = mob.client?.holder?.fakekey
 		var/announce_join = mob.client?.prefs?.read_preference(/datum/preference/toggle/broadcast_login_logout)
@@ -657,7 +662,8 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	QDEL_NULL(void)
 	QDEL_NULL(tooltips)
 	QDEL_NULL(loot_panel)
-	QDEL_NULL(parallax_rock)
+	QDEL_LIST(parallax_instances)
+	eye_parallax = null
 	QDEL_NULL(tgui_who_panel) // BANDASTATION ADDITION - TGUI Who
 	seen_messages = null
 	Master.UpdateTickRate()
@@ -1028,6 +1034,11 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		if(NAMEOF(src, view))
 			view_size.setDefault(var_value)
 			return TRUE
+		// BANDASTATION EDIT START: Restricted donator level editing
+		if(NAMEOF(src, donator_level))
+			if(!usr?.client?.holder || get_player_admin_flags(usr.client) != R_EVERYTHING)
+				return FALSE
+		// BANDASTATION EDIT END: Restricted donator level editing
 	. = ..()
 
 /client/proc/rescale_view(change, min, max)
@@ -1038,7 +1049,12 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		return
 	var/atom/old_eye = eye
 	eye = new_eye
+
+	// Draws to the default map
+	eye_parallax = create_parallax("")
+	eye_parallax.set_perspective(eye)
 	SEND_SIGNAL(src, COMSIG_CLIENT_SET_EYE, old_eye, new_eye)
+
 /**
  * Updates the keybinds for special keys
  *
@@ -1077,6 +1093,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					else
 						winset(src, "default-[REF(key)]", "parent=default;name=[key];command=")
 	calculate_move_dir()
+	SEND_SIGNAL(mob, COMSIG_MOB_HOTKEYS_UPDATED)
 
 /client/proc/change_view(new_size)
 	if (isnull(new_size))
@@ -1102,6 +1119,29 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	generate_clickcatcher()
 	var/list/actualview = getviewsize(view)
 	void.UpdateGreed(actualview[1],actualview[2])
+
+/client/proc/apply_parallax()
+	if(length(parallax_instances))
+		screen |= parallax_instances
+
+/// Gets a parallax holder if one exists on the specified map
+/client/proc/get_parallax(map)
+	for(var/atom/movable/screen/parallax_home/instance as anything in parallax_instances)
+		if(instance.submap == map)
+			return instance
+
+/// Creates a new parallax holder if one does not already exist on the passed in map
+/client/proc/create_parallax(map)
+	var/atom/movable/screen/parallax_home/existing = get_parallax(map)
+	if(existing)
+		return existing
+	return new /atom/movable/screen/parallax_home(null, null, src, map)
+
+/// Deletes the parallax holder for the passed in map
+/client/proc/delete_parallax(map)
+	var/atom/movable/screen/parallax_home/existing = get_parallax(map)
+	if(existing)
+		qdel(existing)
 
 /client/proc/AnnouncePR(announcement)
 	if(get_chat_toggles(src) & CHAT_PULLR)
@@ -1146,6 +1186,18 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		panel_tabs |= verb_to_init.category
 		verblist[++verblist.len] = list(verb_to_init.category, verb_to_init.name)
 	src.stat_panel.send_message("init_verbs", list(panel_tabs = panel_tabs, verblist = verblist))
+
+	var/list/panel_verbs = list()
+	for(var/procpath/verb_to_init as anything in verbstoprocess)
+		if(!verb_to_init || verb_to_init.hidden)
+			continue
+		var/datum/verb_metadata/meta = SSverbs.verbs_by_verb_path[verb_to_init]
+		if(!meta && !SSadmin_verbs.admin_verbs_by_verb_path[verb_to_init])
+			continue
+		if(meta?.src_based)
+			continue
+		panel_verbs += list(SSverbs.serialize_verb(verb_to_init))
+	tgui_panel?.window?.send_message("verbs/init", list("verbs" = panel_verbs))
 
 /client/proc/check_panel_loaded()
 	if(stat_panel.is_ready())

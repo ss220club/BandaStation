@@ -126,7 +126,12 @@ GLOBAL_LIST_INIT(turfs_pass_meteor, typecacheof(list(
 
 #define isdummy(A) (istype(A, /mob/living/carbon/human/dummy))
 
-//Human sub-species
+/**
+ * Human sub-species checks.
+ * NOTE: our long term objective is to move away from hardcoded species checks in favor of traits, components, organs and bodyparts!
+ * It's more reusable and modulable code overall. If you think you're better off using traits etc. in place of an is_species check,
+ * then do just that.
+ */
 #define isabductor(A) (is_species(A, /datum/species/abductor))
 #define isspirit(A) (is_species(A, /datum/species/spirit))
 #define isgolem(A) (is_species(A, /datum/species/golem))
@@ -137,13 +142,13 @@ GLOBAL_LIST_INIT(turfs_pass_meteor, typecacheof(list(
 #define isflyperson(A) (is_species(A, /datum/species/fly))
 #define isjellyperson(A) (is_species(A, /datum/species/jelly))
 #define isslimeperson(A) (is_species(A, /datum/species/jelly/slime))
-#define iszombie(A) (is_species(A, /datum/species/zombie))
 #define isskeleton(A) (is_species(A, /datum/species/skeleton))
 #define ismoth(A) (is_species(A, /datum/species/moth))
 #define isfelinid(A) (is_species(A, /datum/species/human/felinid))
 #define isethereal(A) (is_species(A, /datum/species/ethereal))
 #define isvampire(A) (is_species(A,/datum/species/human/vampire))
 #define isdullahan(A) (is_species(A, /datum/species/dullahan))
+#define iscerulean(A) (is_species(A, /datum/species/human/cerulean))
 #define ismonkey(A) (is_species(A, /datum/species/monkey))
 #define isandroid(A) (is_species(A, /datum/species/android))
 #define isnightmare(A) (is_species(A, /datum/species/shadow/nightmare))
@@ -153,7 +158,6 @@ GLOBAL_LIST_INIT(turfs_pass_meteor, typecacheof(list(
 #define istajaran(A) (is_species(A, /datum/species/tajaran))
 #define isskrell(A) (is_species(A, /datum/species/skrell))
 /// BANDASTATION ADDITION END - Species
-
 
 //More carbon mobs
 #define isalien(A) (istype(A, /mob/living/carbon/alien))
@@ -191,8 +195,6 @@ GLOBAL_LIST_INIT(turfs_pass_meteor, typecacheof(list(
 #define isgorilla(A) (istype(A, /mob/living/basic/gorilla))
 
 #define isshade(A) (istype(A, /mob/living/basic/shade))
-
-#define is_simian(A) (isgorilla(A) || ismonkey(A))
 
 #define isstargazer(A) (istype(A, /mob/living/basic/heretic_summon/star_gazer))
 

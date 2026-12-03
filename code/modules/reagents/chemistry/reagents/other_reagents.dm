@@ -25,11 +25,12 @@
 /datum/reagent/blood/on_new(list/data)
 	. = ..()
 	// If we were artificially created without blood data, we still want to have the blood_reagent element for exposure effects
-	if(!istype(data) || !data["blood_type"])
-		AddElement(/datum/element/blood_reagent, null, get_blood_type(BLOOD_TYPE_UNIVERSAL))
+	if(isnull(LAZYACCESS(data, BLOOD_DATA_TYPE)))
+		RegisterSignal(src, COMSIG_REAGENT_GROWN_IN_PLANT, PROC_REF(grown_in_plant))
+		AddElement(/datum/element/blood_reagent, null, get_blood_type(/datum/blood_type/universal))
 		return
 
-	var/datum/blood_type/blood_type = data["blood_type"]
+	var/datum/blood_type/blood_type = data[BLOOD_DATA_TYPE]
 	if(!istype(blood_type))
 		return
 
@@ -42,10 +43,16 @@
 		return ..()
 	if(!HAS_TRAIT(taster, TRAIT_DETECTIVES_TASTE))
 		return ..()
-	var/blood_type = data?["blood_type"]
+	var/blood_type = data?[BLOOD_DATA_TYPE]
 	if(!blood_type)
 		return ..()
 	return list("[blood_type] type blood" = 1)
+
+/// All blood grown in plants defaults to O-
+/datum/reagent/blood/proc/grown_in_plant(datum/source, obj/item/seeds/our_seeds, obj/item/our_plant)
+	SIGNAL_HANDLER
+
+	LAZYSET(data, BLOOD_DATA_TYPE, get_blood_type(/datum/blood_type/human/o_minus))
 
 /datum/reagent/consumable/liquidgibs
 	name = "Liquid Gibs"
@@ -409,7 +416,7 @@
 	if(reac_volume >= 10)
 		for(var/obj/effect/rune/R in exposed_turf)
 			qdel(R)
-	exposed_turf.Bless()
+	exposed_turf.bless_turf()
 
 /datum/reagent/water/hollowwater
 	name = "Hollow Water"
@@ -789,6 +796,15 @@
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED|REAGENT_NO_RANDOM_RECIPE
 	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
 
+/datum/reagent/mutationtoxin/cerulean
+	name = "Cerulean Mutation Toxin"
+	description = "A fishy toxin."
+	color = "#5EFF3B" //RGB: 94, 255, 59
+	race = /datum/species/human/cerulean
+	taste_description = "salt and fish oil"
+	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
+	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
+
 /datum/reagent/mutationtoxin/jelly
 	name = "Imperfect Mutation Toxin"
 	description = "A jellyfying toxin."
@@ -802,7 +818,7 @@
 	if(!ishuman(affected_mob))
 		return ..()
 	var/mob/living/carbon/affected_human = affected_mob
-	if(isjellyperson(affected_human))
+	if(affected_human.mob_biotypes & MOB_SLIME)
 		var/datum/species/species_type = pick(subtypesof(race))
 		affected_human.set_species(species_type)
 		holder.del_reagent(type)
@@ -1189,6 +1205,24 @@
 
 /datum/reagent/space_cleaner/sterilizine/on_burn_wound_processing(datum/wound/burn/flesh/burn_wound)
 	burn_wound.sanitization += 0.9
+
+/datum/reagent/dinitrogen_plasmide
+	name = "Dinitrogen Plasmide"
+	description = "A compound of nitrogen and stabilized plasma, this substance is commonly used in industrial cooling due to its extreme thermal conductivity."
+	ph = 4.8
+	specific_heat = SPECIFIC_HEAT_DEFAULT * 4
+	color = "#b779cc"
+	taste_description = "dull plasma"
+	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
+	overdose_threshold = 40 // it takes a lot
+	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
+
+/datum/reagent/dinitrogen_plasmide/overdose_process(mob/living/affected_mob, seconds_per_tick, times_fired)
+	. = ..()
+	holder.remove_reagent(type, 1.2 * seconds_per_tick)
+	holder.add_reagent(/datum/reagent/stable_plasma, 0.4 * seconds_per_tick)
+	holder.add_reagent(/datum/reagent/nitrogen, 0.8 * seconds_per_tick)
+
 
 /datum/reagent/iron
 	name = "Iron"
@@ -1926,7 +1960,7 @@
 
 /datum/reagent/plantnutriment/endurogrow
 	name = "Enduro Grow"
-	description = "A specialized nutriment, which decreases product quantity and potency, but strengthens the plants endurance."
+	description = "A specialized nutriment, which decreases product quantity and potency, but strengthens the plant's endurance."
 	color = "#a06fa7" // RBG: 160, 111, 167
 	tox_prob = 8
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
@@ -1937,23 +1971,69 @@
 	if(!isnull(myseed))
 		myseed.adjust_potency(-round(volume * 0.1))
 		myseed.adjust_yield(-round(volume * 0.075))
-		myseed.adjust_endurance(round(volume * 0.35))
+		myseed.adjust_endurance(round(volume * 0.50))
 
 /datum/reagent/plantnutriment/liquidearthquake
 	name = "Liquid Earthquake"
-	description = "A specialized nutriment, which increases the plant's production speed, as well as it's susceptibility to weeds."
+	description = "A specialized nutriment, which increases the plant's production speed, as well as its susceptibility to weeds."
 	color = "#912e00" // RBG: 145, 46, 0
 	tox_prob = 13
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
 	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
 
 /datum/reagent/plantnutriment/liquidearthquake/on_hydroponics_apply(obj/machinery/hydroponics/mytray, mob/user)
-
 	var/obj/item/seeds/myseed = mytray.myseed
 	if(!isnull(myseed))
 		myseed.adjust_weed_rate(round(volume * 0.1))
 		myseed.adjust_weed_chance(round(volume * 0.3))
 		myseed.adjust_production(-round(volume * 0.075))
+
+/datum/reagent/plantnutriment/chemocultivate
+	name = "Chemo Cultivate"
+	description = "A specialized nutriment, which decreases the plant's vulnerability to weeds at the cost of its endurance and lifespan."
+	color = "#120202" // RBG: 18, 2, 2
+	tox_prob = 21
+	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
+	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
+
+/datum/reagent/plantnutriment/chemocultivate/on_hydroponics_apply(obj/machinery/hydroponics/mytray, mob/user)
+	var/obj/item/seeds/myseed = mytray.myseed
+	if(!isnull(myseed))
+		myseed.adjust_weed_rate(-round(volume * 0.05))
+		myseed.adjust_weed_chance(-round(volume * 0.05))
+		myseed.adjust_endurance(-round(volume * 0.5))
+		myseed.adjust_lifespan(-round(volume * 1))
+
+/datum/reagent/plantnutriment/stabilifeed  //randomly removes a trait from the possible removable genes when the proc works, like gene shears except random
+	name = "Stabili Feed"
+	description = "A specialized nutriment, which decreases the plant's instability but may cull various genetic qualities such as traits and internal chemicals."
+	color = "#e8e5d8" // RBG: 232, 229, 216
+	tox_prob = 3
+	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
+	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
+
+/datum/reagent/plantnutriment/stabilifeed/on_hydroponics_apply(obj/machinery/hydroponics/mytray, mob/user)
+	var/obj/item/seeds/myseed = mytray.myseed
+	if(isnull(myseed))
+		return
+
+	myseed.adjust_instability(-round(volume * 0.4))
+
+	var/list/removable_genes = list()
+	for(var/datum/plant_gene/gene in myseed.genes)
+		if(gene.mutability_flags & PLANT_GENE_REMOVABLE)
+			removable_genes += gene
+	if(!length(removable_genes))
+		return
+
+	if(!prob(volume * 2))  //a 2% chance per unit for a proc, adjust if necessary
+		return
+
+	var/datum/plant_gene/removed_gene = pick(removable_genes)
+	myseed.genes.Remove(removed_gene)
+	removed_gene.on_removed(myseed)
+	qdel(removed_gene)
+	myseed.reagents_from_genes()
 
 // GOON OTHERS
 
@@ -2635,6 +2715,13 @@
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
 	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
 
+/datum/reagent/wittelvirusfood
+	name = "Exotic Agar"
+	color = "#C3CF7C" // rgb: 195, 207, 124
+	taste_description = "sourness"
+	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
+	randomized_spawns = REAGENT_SPAWN_ALL_RANDOM_SPAWNS
+
 // Bee chemicals
 
 /datum/reagent/royal_bee_jelly
@@ -3032,6 +3119,23 @@
 	if (isclosedturf(exposed_turf) || isopenturf(exposed_turf))
 		metal_morph(exposed_turf)
 
+/datum/reagent/metalgen/expose_mob(mob/living/exposed_mob, methods, reac_volume, show_message, touch_protection)
+	. = ..()
+	if(methods & (VAPOR|INHALE))
+		var/obj/item/organ/lungs = exposed_mob.get_organ_slot(ORGAN_SLOT_LUNGS)
+		if(!isnull(lungs))
+			metal_morph(lungs)
+
+	if(methods & (INGEST))
+		var/obj/item/organ/stomach = exposed_mob.get_organ_slot(ORGAN_SLOT_STOMACH)
+		if(!isnull(stomach))
+			metal_morph(stomach)
+
+	if(methods & (INJECT|PATCH))
+		var/obj/item/organ/liver = exposed_mob.get_organ_slot(ORGAN_SLOT_LIVER)
+		if(!isnull(liver))
+			metal_morph(liver)
+
 ///turn an object into a special material
 /datum/reagent/metalgen/proc/metal_morph(atom/target)
 	var/metal_ref = data["material"]
@@ -3355,7 +3459,7 @@
 
 /datum/reagent/brimdust/on_mob_life(mob/living/carbon/affected_mob, seconds_per_tick, metabolization_ratio)
 	. = ..()
-	if(affected_mob.adjust_fire_loss((ispodperson(affected_mob) ? -1 : 1 * seconds_per_tick), updating_health = FALSE))
+	if(affected_mob.adjust_fire_loss((affected_mob.mob_biotypes & MOB_PLANT) ? -1 : 1 * seconds_per_tick, updating_health = FALSE))
 		return UPDATE_MOB_HEALTH
 
 /datum/reagent/brimdust/on_hydroponics_apply(obj/machinery/hydroponics/mytray, mob/user)

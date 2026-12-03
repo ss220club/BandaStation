@@ -14,8 +14,8 @@
 	custom_materials = list(/datum/material/iron = HALF_SHEET_MATERIAL_AMOUNT, /datum/material/glass = SMALL_MATERIAL_AMOUNT)
 	custom_price = PAYCHECK_COMMAND
 	sound_vary = TRUE
-	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
-	drop_sound = SFX_GENERIC_DEVICE_DROP
+	pickup_sound = /datum/sound_effect/generic_device_pickup
+	drop_sound = /datum/sound_effect/generic_device_drop
 
 /obj/item/autopsy_scanner/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
 	if(!isliving(interacting_with))
@@ -179,7 +179,7 @@
 		if(humantarget.has_dna() && humantarget.dna.stability != initial(humantarget.dna.stability))
 			autopsy_information += "<b>Genetic Stability:</b> [humantarget.dna.stability]%.</br>"
 		var/datum/species/targetspecies = humantarget.dna.species
-		var/disguised = !ishumanbasic(humantarget) && istype(humantarget.head, /obj/item/clothing/head/hooded/human_head) && istype(humantarget.wear_suit, /obj/item/clothing/suit/hooded/bloated_human)
+		var/disguised = !ishumanbasic(humantarget) && HAS_TRAIT(humantarget, TRAIT_HUMAN_DISGUISE)
 		var/species_name = "[disguised ? "\"[/datum/species/human::name]\"" : targetspecies.name][mutant ? "-derived mutant" : ""]"
 		autopsy_information += "<b>Species:</b> [species_name]</br>"
 		autopsy_information += "<b>Core temperature:</b> [round(humantarget.coretemperature-T0C, 0.1)] &deg;C ([round(humantarget.coretemperature*1.8-459.67,0.1)] &deg;F)</br>"
@@ -193,12 +193,18 @@
 			autopsy_information += "Desiccation, commonly caused by Changelings.</br>"
 		else if(HAS_TRAIT_FROM(scanned, TRAIT_HUSK, SKELETON_TRAIT))
 			autopsy_information += "Stripped flesh.</br>"
+		else if(HAS_TRAIT_FROM(scanned, TRAIT_HUSK, /datum/status_effect/zombie::id))
+			autopsy_information += "Zombification.</br>"
 		else if(!HAS_TRAIT_FROM(scanned, TRAIT_HUSK, BURN)) // prioritize showing unknown causes over burns
 			autopsy_information += "Unknown causes.</br>"
 		else
 			autopsy_information += "Severe burns.</br>"
 
 	var/datum/blood_type/blood_type = scanned.get_bloodtype()
+	// BANDASTATION EDIT START - Blood reagent name translations
+	var/blood_name = blood_type?.get_blood_name() || "Blood"
+	blood_name = capitalize(declent_ru_initial(blood_name, override_backup = blood_name))
+	// BANDASTATION EDIT END - Blood reagent name translations
 	if(blood_type)
 		var/cached_blood_volume = scanned.get_blood_volume(apply_modifiers = TRUE)
 		var/blood_percent = round((cached_blood_volume / BLOOD_VOLUME_NORMAL) * 100)
@@ -212,17 +218,17 @@
 			level_format = "[blood_percent]%, [cached_blood_volume] cl"
 		if(blood_type.get_type())
 			blood_type_format = "type: [blood_type.get_type()]"
-		autopsy_information += "<b>[blood_type.get_blood_name()] level:</b> [level_format], [blood_type_format]</br>"
+		autopsy_information += "<b>[blood_name] level:</b> [level_format], [blood_type_format]</br>" // BANDASTATION EDIT - Reagent translations
 	var/blood_alcohol_content = scanned.get_blood_alcohol_content()
 	if(blood_alcohol_content > 0)
-		autopsy_information += "&rdsh; [blood_type?.get_blood_name() || "Blood"] alcohol content: [blood_alcohol_content]%</br>"
+		autopsy_information += "&rdsh; [blood_name] alcohol content: [blood_alcohol_content]%</br>" // BANDASTATION EDIT - Reagent translations
 	autopsy_information += "<hr>"
 
 	autopsy_information += "<u>Chemical Data:</u></br>"
 	for(var/datum/reagent/scanned_reagents as anything in scanned.reagents.reagent_list)
 		if(scanned_reagents.chemical_flags & REAGENT_INVISIBLE)
 			continue
-		autopsy_information += "<b>[scanned_reagents.name]:</b> [round(scanned_reagents.volume, 0.1)] unit\s in bloodstream.</br>"
+		autopsy_information += "<b>[capitalize(scanned_reagents.declent_ru(NOMINATIVE))]:</b> [round(scanned_reagents.volume, 0.1)] unit\s in bloodstream.</br>" // BANDASTATION EDIT - Reagent translations
 		autopsy_information += "<i>&rdsh; [scanned_reagents.description]</i></br>"
 	autopsy_information += "<hr>"
 

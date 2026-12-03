@@ -545,6 +545,7 @@
 				num_alts++
 				index = "[result_datum.name] (Alt[num_alts == 1 ? "" : " #[num_alts]"])"
 
+			translate_reaction_info(new_info, result_datum, num_alts) // BANDASTATION EDIT - Cache reagent translations
 			new_reaction_list[index] = new_info
 
 	reaction_list[type] = new_reaction_list
@@ -757,6 +758,8 @@
 		/datum/reagent/plantnutriment/robustharvestnutriment,
 		/datum/reagent/plantnutriment/endurogrow,
 		/datum/reagent/plantnutriment/liquidearthquake,
+		/datum/reagent/plantnutriment/chemocultivate,
+		/datum/reagent/plantnutriment/stabilifeed,
 		/datum/reagent/water,
 		/datum/reagent/toxin/plantbgone,
 		/datum/reagent/toxin/plantbgone/weedkiller,
@@ -832,7 +835,7 @@
 		/datum/reagent/toxin,
 		/datum/reagent/toxin/plasma,
 		/datum/reagent/uranium,
-		/datum/reagent/consumable/liquidelectricity/enriched,
+		/datum/reagent/consumable/liquidelectricity,
 		/datum/reagent/medicine/c2/synthflesh,
 	)
 

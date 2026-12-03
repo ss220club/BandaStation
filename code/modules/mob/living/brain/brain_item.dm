@@ -53,16 +53,20 @@
 	. = ..()
 	// Brain size logic
 	transform = transform.Scale(brain_size)
-	organ_traits.Remove(variant_traits_removed)
-	organ_traits |= variant_traits_added
+	LAZYREMOVE(organ_traits, variant_traits_removed)
+	if(!isnull(variant_traits_added))
+		LAZYOR(organ_traits, variant_traits_added)
 
 /obj/item/organ/brain/on_mob_insert(mob/living/carbon/brain_owner, special = FALSE, movement_flags)
 	. = ..()
 
 	name = initial(name)
 
-	// Special check for if you're trapped in a body you can't control because it's owned by a ling.
-	if(IS_CHANGELING(brain_owner) && !(movement_flags & NO_ID_TRANSFER))
+	// BANDASTATION EDIT: dont transfer vamps to incompatible bodies
+	// Special check for if you're trapped in a body you can't control because it's owned by a ling or is incompatible with you.
+	if((IS_CHANGELING(brain_owner) && !(movement_flags & NO_ID_TRANSFER)) \
+		|| (brainmob?.mind.has_antag_datum(/datum/antagonist/vampire) && (isnull(brain_owner.dna?.species) || !brain_owner.dna?.species?.is_vampire_compatible())))
+	// BANDASTATION EDIT END
 		if(brainmob && !IS_DEAD_OR_FAKING(brain_owner))
 			to_chat(brainmob, span_danger("You can't feel your body! You're still just a brain!"))
 		forceMove(brain_owner)
@@ -216,7 +220,7 @@
 
 /obj/item/organ/brain/proc/check_for_repair(obj/item/item, mob/user)
 	if(damage && item.is_drainable() && item.reagents.has_reagent(/datum/reagent/medicine/mannitol) && (organ_flags & ORGAN_ORGANIC)) //attempt to heal the brain
-		if(brainmob?.health <= HEALTH_THRESHOLD_DEAD) //if the brain is fucked anyway, do nothing
+		if(brainmob?.health <= brainmob?.dead_threshold) //if the brain is fucked anyway, do nothing
 			to_chat(user, span_warning("[src] is far too damaged, there's nothing else we can do for it!"))
 			return TRUE
 
@@ -493,14 +497,6 @@
 	else
 		set_organ_damage(BRAIN_DAMAGE_DEATH)
 
-/obj/item/organ/brain/zombie
-	name = "zombie brain"
-	desc = "This glob of green mass can't have much intelligence inside it."
-	icon_state = "brain-x"
-	variant_traits_added = list(TRAIT_PRIMITIVE)
-	variant_traits_removed = list(TRAIT_LITERATE, TRAIT_ADVANCEDTOOLUSER)
-	shade_color = "green"
-
 /obj/item/organ/brain/alien
 	name = "alien brain"
 	desc = "We barely understand the brains of terrestial animals. Who knows what we may find in the brain of such an advanced species?"
@@ -559,6 +555,10 @@
 
 /obj/item/organ/brain/felinid //A bit smaller than average
 	brain_size = 0.8
+	variant_traits_added = list(
+		TRAIT_CATLIKE_INSTINCT,
+		TRAIT_WATER_HATER,
+	)
 
 // Sometimes, felinids go a bit haywire and bite people. Based entirely on mania and hunger.
 /obj/item/organ/brain/felinid/get_attacking_limb(mob/living/carbon/human/target)
@@ -586,8 +586,24 @@
 	desc = "A piece of juicy meat found in an ayy lmao's head."
 	icon_state = "brain-x"
 	brain_size = 1.3
-	variant_traits_added = list(TRAIT_REMOTE_TASTING)
+	variant_traits_added = list(TRAIT_REMOTE_TASTING, TRAIT_ABDUCTOR_KNOWLEDGE)
 	shade_color = "grey"
+
+/obj/item/organ/brain/abductor/on_mob_insert(mob/living/carbon/brain_owner, special = FALSE, movement_flags)
+	. = ..()
+	RegisterSignal(brain_owner, COMSIG_MOB_REAGENT_TICK, PROC_REF(handle_peanut_butter))
+
+/obj/item/organ/brain/abductor/on_mob_remove(mob/living/carbon/organ_owner, special, movement_flags)
+	. = ..()
+	UnregisterSignal(organ_owner, COMSIG_MOB_REAGENT_TICK)
+
+/obj/item/organ/brain/abductor/proc/handle_peanut_butter(mob/living/carbon/organ_owner, datum/reagent/reagent, seconds_per_tick, metabolization_ratio)
+	SIGNAL_HANDLER
+	if(!istype(reagent, /datum/reagent/consumable/peanut_butter))
+		return
+	organ_owner.add_mood_event("ET_pieces", /datum/mood_event/et_pieces, reagent.name)
+	organ_owner.set_drugginess_if_lower(15 SECONDS * metabolization_ratio * seconds_per_tick)
+
 
 ////////////////////////////////////TRAUMAS////////////////////////////////////////
 
@@ -730,9 +746,9 @@
 /// This proc lets the mob's brain decide what bodypart to attack with in an unarmed strike.
 /obj/item/organ/brain/proc/get_attacking_limb(mob/living/carbon/human/target)
 	var/obj/item/bodypart/arm/active_hand = owner.get_active_hand()
-	if(HAS_TRAIT(owner, TRAIT_FERAL_BITER)) //Feral biters will always prefer biting.
+	if(HAS_TRAIT(owner, TRAIT_FERAL_BITER) || (HAS_TRAIT(owner, TRAIT_REFINED_BITER) && prob(50))) //Feral biters will always prefer biting. Refined biters pick a bite 50% of the time.
 		var/obj/item/bodypart/head/found_head = owner.get_bodypart(BODY_ZONE_HEAD)
-		return found_head || active_hand // If we are a feral biter, return a usable head.
+		return found_head || active_hand // If we are a biter, return a usable head.
 	if(target.pulledby == owner) // if we're grabbing our target we're beating them to death with our bare hands
 		return active_hand
 	if(target.body_position == LYING_DOWN && owner.usable_legs)

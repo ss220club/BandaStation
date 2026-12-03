@@ -21,7 +21,7 @@
 	unarmed_attack_effect = ATTACK_EFFECT_BITE
 	unarmed_attack_sound = 'sound/items/weapons/bite.ogg'
 	unarmed_miss_sound = 'sound/items/weapons/bite.ogg'
-	unarmed_damage_low = 1 // Yeah, biteing is pretty weak, blame the monkey super-nerf
+	unarmed_damage_low = 1 // Yeah, biting is pretty weak, blame the monkey super-nerf
 	unarmed_damage_high = 3
 	unarmed_effectiveness = 0
 	bodypart_trait_source = HEAD_TRAIT
@@ -85,7 +85,7 @@
 	var/datum/hair_mask/species_hair_mask = null // BANDASTATION ADD — маска для отображения ушей кастомных рас поверх причёсок
 
 	/// Can this head be dismembered normally?
-	VAR_PROTECTED/can_dismember = FALSE
+	var/can_dismember = FALSE
 
 /obj/item/bodypart/head/Initialize(mapload)
 	. = ..()
@@ -100,15 +100,12 @@
 	QDEL_NULL(worn_face_offset)
 	return ..()
 
-/obj/item/bodypart/head/get_butcher_drops(force = FALSE)
-	if(!isnull(butcher_drops) && !force)
-		return butcher_drops
-	if (butcher_drop_cache[type] && !force)
-		return butcher_drop_cache[type]
+/obj/item/bodypart/head/get_butcher_drops()
+	. = ..()
 	var/datum/species/species = GLOB.species_list[species_id || limb_id]
-	if (!species || !species.skinned_type)
-		return null
-	return list(species.skinned_type = 1)
+	if (!isnull(species?.skinned_type))
+		. ||= list()
+		.[species.skinned_type] = 1
 
 /obj/item/bodypart/head/animate_atom_living(mob/living/owner)
 	var/mob/living/basic/animated = ..()
@@ -131,7 +128,7 @@
 	else if(brain.suicided || (brain.brainmob && HAS_TRAIT(brain.brainmob, TRAIT_SUICIDED)))
 		. += span_info("There's a miserable expression on [shown_name]'s face; they must have really hated life. There's no hope of recovery.")
 	else if(brain.brainmob)
-		if(brain.brainmob?.health <= HEALTH_THRESHOLD_DEAD)
+		if(brain.brainmob?.health <= brain.brainmob?.dead_threshold)
 			. += span_info("It's leaking some kind of... clear fluid? The brain inside must be in pretty bad shape.")
 		if(brain.brainmob.key || brain.brainmob.get_ghost(FALSE, TRUE))
 			. += span_info("Its muscles are twitching slightly... It seems to have some life still in it.")
@@ -157,10 +154,10 @@
 	return real_name
 
 /obj/item/bodypart/head/can_dismember(obj/item/item)
-	if (!can_dismember)
+	if (!can_dismember && !HAS_TRAIT(owner, TRAIT_ALWAYS_ALLOW_DECAPITATION))
 		return FALSE
 
-	if(!HAS_TRAIT(owner, TRAIT_CURSED) && owner.stat < HARD_CRIT)
+	if(!HAS_TRAIT(owner, TRAIT_CURSED) && owner.stat < HARD_CRIT && !HAS_TRAIT(owner, TRAIT_ALWAYS_ALLOW_DECAPITATION))
 		return FALSE
 
 	return ..()
@@ -178,7 +175,7 @@
 	. = ..()
 	if(isnull(owner))
 		return
-	if(is_husked)
+	if(is_husked && is_husked != HUSKED_ZOMBIE)
 		ADD_TRAIT(src, TRAIT_DISFIGURED, HUSK_TRAIT)
 	else
 		REMOVE_TRAIT(src, TRAIT_DISFIGURED, HUSK_TRAIT)

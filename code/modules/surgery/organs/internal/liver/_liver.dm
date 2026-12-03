@@ -83,7 +83,7 @@
  *
  * NOTE: If you return COMSIG_MOB_STOP_REAGENT_TICK, that reagent will not be removed like normal! You must handle it manually.
  **/
-/obj/item/organ/liver/proc/handle_chemical(mob/living/carbon/organ_owner, datum/reagent/chem, seconds_per_tick)
+/obj/item/organ/liver/proc/handle_chemical(mob/living/carbon/organ_owner, datum/reagent/chem, seconds_per_tick, metabolization_rate)
 	SIGNAL_HANDLER
 
 /obj/item/organ/liver/examine(mob/user)
@@ -202,7 +202,7 @@
 		return
 
 	var/mob/living/carbon/human/humie_owner = owner
-	if(!humie_owner.get_organ_slot(ORGAN_SLOT_EYES) || humie_owner.is_eyes_covered())
+	if(!humie_owner.is_eyes_visible(requires_eyes = TRUE))
 		return
 	switch(failure_time)
 		if(0 to 3 * LIVER_FAILURE_STAGE_SECONDS - 1)
@@ -335,7 +335,7 @@
 	if((. & COMSIG_MOB_STOP_REAGENT_TICK) || (organ_flags & ORGAN_FAILING))
 		return
 	if(istype(chem, /datum/reagent/consumable/salt))
-		playsound(organ_owner, SFX_SEAR, 30, TRUE)
+		playsound(organ_owner, /datum/sound_effect/sear, 30, TRUE)
 		organ_owner.adjust_fire_loss(1 * seconds_per_tick)
 		organ_owner.reagents.remove_reagent(chem.type, REAGENTS_METABOLISM * seconds_per_tick)
 		return COMSIG_MOB_STOP_REAGENT_TICK
@@ -392,6 +392,12 @@
 			continue
 
 		owner.reagents.convert_reagent(reagent.type, convert_into, ethanol_conversion)
+
+/obj/item/organ/liver/lizard
+	name = "saurian liver"
+	desc = "A liver that has mutated at some point in the past to allow the quasi-carnivore, proto-lizardfolk to metabolize plant nutrients from Tizira's xenoflora. \
+		Researchers believe this to be what ultimately allowed the lizardpeople to thrive as a species."
+	organ_traits = list(TRAIT_LIZARD_METABOLISM)
 
 #undef LIVER_DEFAULT_TOX_TOLERANCE
 #undef LIVER_DEFAULT_TOX_RESISTANCE

@@ -97,9 +97,9 @@
 	SIGNAL_HANDLER
 
 	if(is_harmless())
-		examine_list["sticky"] = "[parent] looks sticky, and could probably get stuck to someone if thrown properly!"
+		examine_list["липкий"] = "Этот предмет, вероятно, прилипнет к кому-нибудь, если его правильно бросить!"
 	else
-		examine_list["embeddable"] = "[parent] has a fine point, and could probably embed in someone if thrown properly!"
+		examine_list["застревающий"] = "У [parent.declent_ru(GENITIVE)] тонкое остриё, и вероятно, может вонзиться в кого-нибудь, если правильно бросить!"
 
 /// Is passed victim a valid target for us to embed into?
 /datum/embedding/proc/can_embed(atom/movable/source, mob/living/carbon/victim, hit_zone, datum/thrownthing/throwingdatum)
@@ -514,7 +514,7 @@
 		return
 
 	if (self_pluck)
-		to_chat(span_notice("You pluck [parent] from your [owner_limb.plaintext_zone][safe_pluck ? "." : span_danger(", but it hurts like hell")]"))
+		to_chat(user, span_notice("You pluck [parent] from your [owner_limb.plaintext_zone][safe_pluck ? "." : span_danger(", but it hurts like hell!")]"))
 
 	if(!safe_pluck)
 		damaging_removal_effect(min(self_pluck ? 1 : RIPPING_OUT_HELP_DAMAGE_MULTIPLIER, 0.4 * tool.w_class))
