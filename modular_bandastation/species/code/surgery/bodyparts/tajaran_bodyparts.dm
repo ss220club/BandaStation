@@ -38,26 +38,26 @@
 	icon_greyscale = 'icons/bandastation/mob/species/tajaran/bodyparts.dmi'
 	limb_id = SPECIES_TAJARAN
 
-/obj/item/bodypart/leg/left/digitigrade/tajaran
-	icon_greyscale = 'icons/bandastation/mob/species/tajaran/bodyparts.dmi'
+/obj/item/bodypart/leg/left/tajaran/digitigrade
 	limb_id = BODYPART_ID_DIGITIGRADE
 	species_id = SPECIES_TAJARAN
 	bodyshape = BODYSHAPE_HUMANOID
 	footprint_sprite = FOOTPRINT_SPRITE_CLAWS
 	footstep_type = FOOTSTEP_MOB_CLAW
+	butcher_replacement = /obj/item/bodypart/leg/left/skeleton/nonfunctional/digitigrade
 
-/obj/item/bodypart/leg/left/digitigrade/tajaran/Initialize(mapload)
+/obj/item/bodypart/leg/left/tajaran/digitigrade/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/digitigrade_limb, SPECIES_TAJARAN, initial(limb_id))
+	AddComponent(/datum/component/digitigrade_limb, BODYPART_ID_DIGITIGRADE, SPECIES_TAJARAN, always_on = TRUE)
 
-/obj/item/bodypart/leg/right/digitigrade/tajaran
-	icon_greyscale = 'icons/bandastation/mob/species/tajaran/bodyparts.dmi'
+/obj/item/bodypart/leg/right/tajaran/digitigrade
 	limb_id = BODYPART_ID_DIGITIGRADE
 	species_id = SPECIES_TAJARAN
 	bodyshape = BODYSHAPE_HUMANOID
 	footprint_sprite = FOOTPRINT_SPRITE_CLAWS
 	footstep_type = FOOTSTEP_MOB_CLAW
+	butcher_replacement = /obj/item/bodypart/leg/right/skeleton/nonfunctional/digitigrade
 
-/obj/item/bodypart/leg/right/digitigrade/tajaran/Initialize(mapload)
+/obj/item/bodypart/leg/right/tajaran/digitigrade/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/digitigrade_limb, SPECIES_TAJARAN, initial(limb_id))
+	AddComponent(/datum/component/digitigrade_limb, BODYPART_ID_DIGITIGRADE, SPECIES_TAJARAN, always_on = TRUE)

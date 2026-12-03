@@ -833,14 +833,17 @@ GLOBAL_LIST_INIT(gun_saw_types, typecacheof(list(
 
 	//if there's any live ammo inside the gun, makes it go off
 	if(blow_up(user))
+		saw.play_tool_sound(src)
 		user.visible_message(span_danger("[capitalize(declent_ru(NOMINATIVE))] выстреливает!"), span_danger("[capitalize(declent_ru(NOMINATIVE))] выстреливает вам в лицо!"))
 		return
 
+	saw.play_tool_operating_sound(src)
 	if(!do_after(user, 3 SECONDS, target = src))
 		return
 	if(sawn_off)
 		return
 	user.visible_message(span_notice("[capitalize(user.declent_ru(NOMINATIVE))] обрезает [declent_ru(ACCUSATIVE)]!"), span_notice("Вы обрезаете [declent_ru(ACCUSATIVE)]."))
+	do_sparks(2, source = src)
 	. = do_sawoff()
 	update_appearance()
 

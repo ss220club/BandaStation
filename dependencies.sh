@@ -26,6 +26,10 @@ export DREAMLUAU_REPO="tgstation/dreamluau"
 #dreamluau git tag
 export DREAMLUAU_VERSION=0.1.2
 
+# Linux release. Keep the version in sync with code/__DEFINES/navmap_pathfinder.dm.
+export NAVMAP_PATHFINDER_VERSION=1.0.14
+export NAVMAP_PATHFINDER_SHA256=49a1182a09e9f6bb09b6a698ce5b90937552677eb366af2026fb06956df41a5e
+
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic
 

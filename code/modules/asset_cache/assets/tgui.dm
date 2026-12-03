@@ -61,14 +61,7 @@
 	for(var/state in icon_states(icons_large))
 		Insert("leave-[state]", icons_large, icon_state = state)
 
-/datum/asset/simple/namespaced/lobby_menu_font
-	assets = list(
-		"Pixellari.ttf" = file("interface/fonts/Pixellari.ttf"),
-		"Grand9K_Pixel.ttf" = file("interface/fonts/Grand9K_Pixel.ttf"),
-	)
-	parents = list(
-		"fonts.css" = file("tgui/packages/tgui-lobby/styles/fonts.css"),
-	)
+// BANDASTATION REMOVAL - The old lobby font asset collides with the Cyrillic escape menu fonts.
 
 /// Registers all PNG/APNG files from icons/hud/lobby/png/ as named assets.
 /// To add a new lobby icon, just drop a .png file in that directory.
