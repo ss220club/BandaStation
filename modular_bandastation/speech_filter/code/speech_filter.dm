@@ -43,7 +43,7 @@
 		return
 
 	var/original_message = copytext(message, 1)
-	message = rustutils_regex_replace(message, brainrot_regex, "i", "цветочек")
+	message = rustg_regex_replace(message, brainrot_regex, "i", "цветочек")
 	if(original_message == message)
 		return
 

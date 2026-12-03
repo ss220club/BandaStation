@@ -59,12 +59,12 @@ RUN apt-get install -y --no-install-recommends \
         libssl-dev:i386 \
         gcc-multilib \
         git \
-    && git init \
-    && git remote add origin https://github.com/tgstation/rust-g
+    && git init
 
 COPY dependencies.sh .
 
 RUN . ./dependencies.sh \
+    && git remote add origin "https://github.com/${RUST_G_REPO}" \
     && git fetch --depth 1 origin "${RUST_G_VERSION}" \
     && git checkout FETCH_HEAD \
     && env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo build --release --target i686-unknown-linux-gnu
