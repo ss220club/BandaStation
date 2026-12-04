@@ -253,7 +253,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 /datum/objective/comms_intercept/proc/is_collected()
 	return !upload_done && !failed && messages_collected >= target_amount
 
-/// Quiet way out: the installer pulls the dump straight off the tap, skipping the transmission
+/// Quiet way out: anyone pulls the dump straight off the tap, skipping the transmission
 /datum/objective/comms_intercept/proc/extract_from_tap(obj/item/comms_tap/tap, mob/living/user, obj/item/disk/computer/blank)
 	upload_done = TRUE
 	write_dump(user, blank)
@@ -504,8 +504,6 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	icon_state = "suit_sensor"
 	w_class = WEIGHT_CLASS_TINY
 	var/obj/machinery/telecomms/host
-	/// Only the installer can pull the dump off it
-	var/datum/weakref/installer_ref
 	var/offline_until = 0
 	/// Heard traffic while packets were still being collected, so it has a dump to hand over
 	var/has_data = FALSE
@@ -535,7 +533,6 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		return ITEM_INTERACT_BLOCKING
 	if(!user.transferItemToLoc(src, machine))
 		return ITEM_INTERACT_BLOCKING
-	installer_ref = WEAKREF(user.mind)
 	attach(machine)
 	balloon_alert(user, "жучок подключён")
 	to_chat(user, span_notice("Жучок подключён и слушает каналы: [jointext(comms_intercept_channel_names(machine), ", ")]. Панель лучше закрыть отвёрткой."))
@@ -553,7 +550,6 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		return
 	UnregisterSignal(host, list(COMSIG_TELECOMMS_RELAY_INFORMATION, COMSIG_ATOM_EMP_ACT, COMSIG_QDELETING))
 	host = null
-	installer_ref = null
 	update_active()
 
 /obj/item/comms_tap/proc/update_active()
@@ -825,13 +821,13 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	else
 		. += span_notice("Служебный разъём открыт, можно вставить жучок.")
 
-/// Quiet extraction, only the installer can pull the dump off the tap
+/// Quiet extraction, pulls the dump straight off the tap
 /obj/machinery/telecomms/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	var/obj/item/comms_tap/tap = locate() in src
 	if(!istype(tool, /obj/item/disk/computer) || !panel_open || !tap)
 		return ..()
 	var/datum/objective/comms_intercept/objective = GLOB.comms_intercept
-	if(!user.mind || tap.installer_ref?.resolve() != user.mind || !objective?.is_collected())
+	if(!objective?.is_collected())
 		return ..()
 	if(!is_comms_dump_carrier(tool, user, src))
 		return ITEM_INTERACT_BLOCKING
