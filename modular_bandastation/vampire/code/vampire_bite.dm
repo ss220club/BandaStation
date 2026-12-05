@@ -127,6 +127,7 @@
 	// BANDASTATION EDIT START: Vampire bite amnesia effect
 		var/datum/status_effect/incapacitating/unconscious/unconsciousness = target_human.Unconscious(VAMPIRE_BITE_UNCONSCIOUS_DURATION)
 		if(unconsciousness && !QDELETED(caster))
+			log_combat(caster, target_human, "knocked out with the Vampire's Kiss", addition = "after draining [blood_drained_total] units of blood")
 			to_chat(caster, span_notice("Вы подарили [target_human.name] Поцелуй."))
 	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	if(!QDELETED(caster) && !QDELETED(target_human))
