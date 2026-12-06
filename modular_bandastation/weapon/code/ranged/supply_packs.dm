@@ -180,7 +180,7 @@
 /datum/supply_pack/security/armory/x_02_laser_pistol
 	name = "X-02 Energy Magazines"
 	crate_name = "X-02 energy magazines crate"
-	desc = "В этом ящике находится энергетические магазины для лазерного пистолета X-02"
+	desc = "В этом ящике находятся энергетические магазины для лазерного пистолета X-02"
 	cost = CARGO_CRATE_VALUE * 13
 	access_view = ACCESS_WEAPONS
 	contains = list(
