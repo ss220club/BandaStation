@@ -24,6 +24,11 @@
 	var/datum/antagonist/vampire/vampire = source.mind?.has_antag_datum(/datum/antagonist/vampire)
 	if(!vampire || vampire.draining || target == source)
 		return
+	// BANDASTATION EDIT START: Vampire bite amnesia effect
+	if(source.pulling != target || source.grab_state < GRAB_AGGRESSIVE)
+		to_chat(source, span_warning("Для укуса сначала схватите [target.name] агрессивным захватом или сильнее."))
+		return COMPONENT_CANCEL_ATTACK_CHAIN
+	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	INVOKE_ASYNC(vampire, TYPE_PROC_REF(/datum/antagonist/vampire, handle_bloodsucking), target)
 	return COMPONENT_CANCEL_ATTACK_CHAIN
 
@@ -34,6 +39,10 @@
 		return FALSE
 	if(owner?.current != caster || victim == caster || !caster.Adjacent(victim))
 		return FALSE
+	// BANDASTATION EDIT START: Vampire bite amnesia effect
+	if(caster.pulling != victim || caster.grab_state < GRAB_AGGRESSIVE)
+		return FALSE
+	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	if(!caster.combat_mode || caster.zone_selected != BODY_ZONE_HEAD || caster.get_active_held_item() || caster.incapacitated)
 		return FALSE
 	if(!caster.can_unarmed_attack())
