@@ -1,5 +1,30 @@
 /// Temporary effects used exclusively by vampire abilities.
 
+// BANDASTATION EDIT START: Vampire bite amnesia effect
+/datum/status_effect/vampire_kiss_amnesia
+	id = "vampire_kiss_amnesia"
+	duration = STATUS_EFFECT_PERMANENT
+	tick_interval = STATUS_EFFECT_NO_TICK
+	alert_type = null
+	on_remove_on_mob_delete = TRUE
+
+/datum/status_effect/vampire_kiss_amnesia/on_apply()
+	RegisterSignal(owner, COMSIG_LIVING_STATUS_REMOVED, PROC_REF(on_status_removed))
+	return TRUE
+
+/datum/status_effect/vampire_kiss_amnesia/on_remove()
+	UnregisterSignal(owner, COMSIG_LIVING_STATUS_REMOVED)
+	return ..()
+
+/datum/status_effect/vampire_kiss_amnesia/proc/on_status_removed(mob/living/source, datum/status_effect/removed_effect)
+	SIGNAL_HANDLER
+	if(removed_effect.id != /datum/status_effect/incapacitating/unconscious::id)
+		return
+	if(source.stat != DEAD)
+		to_chat(source, span_userdanger("Вы приходите в себя, но не помните событий последних пяти минут."))
+	qdel(src)
+//BANDASTATION EDIT END: Vampire bite amnesia effect
+
 /datum/status_effect/vampire_overwhelming_force
 	id = "vampire_overwhelming_force"
 	duration = STATUS_EFFECT_PERMANENT

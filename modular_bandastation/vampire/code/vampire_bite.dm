@@ -101,10 +101,11 @@
 		span_danger("Вы вонзаете клыки в [target_human.declent_ru(ACCUSATIVE)] и начинаете высасывать [target_human.ru_p_them()] кровь."),
 		span_notice("Вы слышите влажный чавкающий звук."),
 	)
+	// BANDASTATION EDIT START: Vampire bite Kiss notifications
+	to_chat(caster, span_notice("Вы дарите [target_human.name] Поцелуй."))
+	to_chat(target_human, span_userdanger("Вам дарят Поцелуй."))
 
 	var/datum/callback/bite_checks = CALLBACK(src, PROC_REF(can_bloodsuck), caster, target_human)
-	// BANDASTATION EDIT START: Vampire bite amnesia effect
-	var/amnesia_popup_shown = FALSE
 	var/blood_drained_total = 0
 	while(do_after(caster, suck_rate, target_human, extra_checks = bite_checks, cog_icon = null))
 		var/blood_drained = bloodsuck_tick(caster, target_human)
@@ -115,9 +116,6 @@
 			target_human.adjust_confusion_up_to(VAMPIRE_BITE_CLOUDING_DURATION, VAMPIRE_BITE_CLOUDING_DURATION)
 			target_human.adjust_eye_blur_up_to(VAMPIRE_BITE_CLOUDING_DURATION, VAMPIRE_BITE_CLOUDING_DURATION)
 			target_human.adjust_temp_blindness_up_to(VAMPIRE_BITE_TEMPORARY_BLINDNESS_DURATION, VAMPIRE_BITE_TEMPORARY_BLINDNESS_DURATION)
-			if(!amnesia_popup_shown)
-				amnesia_popup_shown = TRUE
-				to_chat(target_human, span_userdanger("Из-за подаренного вам Поцелуя вы не помните события последних пяти минут и неизбежно потеряете сознание."))
 	// BANDASTATION EDIT END: Vampire bite amnesia effect
 
 		if(target_human.blood_volume)
@@ -135,9 +133,11 @@
 	if(blood_drained_total > VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD && !QDELETED(target_human) && target_human.stat != DEAD)
 	// BANDASTATION EDIT START: Vampire bite amnesia effect
 		var/datum/status_effect/incapacitating/unconscious/unconsciousness = target_human.Unconscious(VAMPIRE_BITE_UNCONSCIOUS_DURATION)
-		if(unconsciousness && !QDELETED(caster))
-			log_combat(caster, target_human, "knocked out with the Vampire's Kiss", addition = "after draining [blood_drained_total] units of blood")
-			to_chat(caster, span_notice("Вы подарили [target_human.name] Поцелуй."))
+		if(unconsciousness)
+			target_human.apply_status_effect(/datum/status_effect/vampire_kiss_amnesia)
+			if(!QDELETED(caster))
+				log_combat(caster, target_human, "knocked out with the Vampire's Kiss", addition = "after draining [blood_drained_total] units of blood")
+				to_chat(caster, span_notice("[target_human.name] скоро придёт в себя и всё забудет."))
 	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	if(!QDELETED(caster) && !QDELETED(target_human))
 		to_chat(caster, span_notice("Вы прекращаете высасывать кровь из [target_human.declent_ru(GENITIVE)]."))
