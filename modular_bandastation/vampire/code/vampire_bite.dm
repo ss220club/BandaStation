@@ -26,8 +26,7 @@
 		return
 	// BANDASTATION EDIT START: Vampire bite amnesia effect
 	if(source.pulling != target || source.grab_state < GRAB_AGGRESSIVE)
-		to_chat(source, span_warning("Для укуса сначала схватите [target.name] агрессивным захватом или сильнее."))
-		return COMPONENT_CANCEL_ATTACK_CHAIN
+		return
 	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	INVOKE_ASYNC(vampire, TYPE_PROC_REF(/datum/antagonist/vampire, handle_bloodsucking), target)
 	return COMPONENT_CANCEL_ATTACK_CHAIN
@@ -103,12 +102,9 @@
 	)
 	playsound(target_human, 'sound/items/weapons/bite.ogg', 50, TRUE)
 	// BANDASTATION EDIT START: Vampire bite Kiss notifications
-	to_chat(caster, span_notice("Вы дарите [target_human.name] Поцелуй."))
-	to_chat(target_human, span_userdanger("Вам дарят Поцелуй."))
-
 	var/datum/callback/bite_checks = CALLBACK(src, PROC_REF(can_bloodsuck), caster, target_human)
-	SEND_SOUND(caster, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 40))
-	SEND_SOUND(target_human, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 40))
+	SEND_SOUND(caster, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 65))
+	SEND_SOUND(target_human, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 65))
 	var/blood_drained_total = 0
 	while(do_after(caster, suck_rate, target_human, extra_checks = bite_checks, cog_icon = null))
 		var/blood_drained = bloodsuck_tick(caster, target_human)
