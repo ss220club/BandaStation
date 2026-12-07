@@ -1,0 +1,4 @@
+author: "Furrior"
+delete-after: True
+changes:
+  - admin: "Вампиры добавлены в список антагов при бане."
