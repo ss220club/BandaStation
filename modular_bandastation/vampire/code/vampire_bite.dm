@@ -27,6 +27,8 @@
 	// BANDASTATION EDIT START: Vampire bite amnesia effect
 	if(source.pulling != target || source.grab_state < GRAB_AGGRESSIVE)
 		return
+	if(target.check_block(source, 0, "укуса [source.declent_ru(GENITIVE)]", UNARMED_ATTACK))
+		return
 	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	INVOKE_ASYNC(vampire, TYPE_PROC_REF(/datum/antagonist/vampire, handle_bloodsucking), target)
 	return COMPONENT_CANCEL_ATTACK_CHAIN
