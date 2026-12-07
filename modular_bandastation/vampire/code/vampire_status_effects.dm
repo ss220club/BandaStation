@@ -18,7 +18,7 @@
 
 /datum/status_effect/vampire_kiss_amnesia/proc/on_status_removed(mob/living/source, datum/status_effect/removed_effect)
 	SIGNAL_HANDLER
-	if(removed_effect.id != /datum/status_effect/incapacitating/unconscious::id)
+	if(!removed_effect || removed_effect.id != /datum/status_effect/incapacitating/unconscious::id)
 		return
 	if(source.stat != DEAD)
 		to_chat(source, span_userdanger("Вы приходите в себя, но не помните событий последних пяти минут."))
