@@ -101,11 +101,14 @@
 		span_danger("Вы вонзаете клыки в [target_human.declent_ru(ACCUSATIVE)] и начинаете высасывать [target_human.ru_p_them()] кровь."),
 		span_notice("Вы слышите влажный чавкающий звук."),
 	)
+	playsound(target_human, 'sound/items/weapons/bite.ogg', 50, TRUE)
 	// BANDASTATION EDIT START: Vampire bite Kiss notifications
 	to_chat(caster, span_notice("Вы дарите [target_human.name] Поцелуй."))
 	to_chat(target_human, span_userdanger("Вам дарят Поцелуй."))
 
 	var/datum/callback/bite_checks = CALLBACK(src, PROC_REF(can_bloodsuck), caster, target_human)
+	SEND_SOUND(caster, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 40))
+	SEND_SOUND(target_human, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 40))
 	var/blood_drained_total = 0
 	while(do_after(caster, suck_rate, target_human, extra_checks = bite_checks, cog_icon = null))
 		var/blood_drained = bloodsuck_tick(caster, target_human)
@@ -128,6 +131,10 @@
 			to_chat(caster, span_warning("Вы обескровили свою жертву!"))
 			break
 
+	if(!QDELETED(caster))
+		caster.stop_sound_channel(CHANNEL_VAMPIRE_BITE_HEARTBEAT)
+	if(!QDELETED(target_human))
+		target_human.stop_sound_channel(CHANNEL_VAMPIRE_BITE_HEARTBEAT)
 	if(!QDELETED(src))
 		draining = null
 	if(blood_drained_total > VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD && !QDELETED(target_human) && target_human.stat != DEAD)
