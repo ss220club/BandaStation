@@ -108,8 +108,9 @@ echo "Deploying navmap-pathfinder $NAVMAP_PATHFINDER_VERSION..."
 	pathfinder_temp="$(mktemp "${pathfinder_library}.XXXXXX")"
 	trap 'rm -f -- "$pathfinder_temp"' EXIT
 
+	# BANDASTATION EDIT - download navmap-pathfinder from ss220club fork
 	curl -fsSL --retry 3 -o "$pathfinder_temp" \
-		"https://github.com/CabinetOnFire/navmap-pathfinder/releases/download/v${NAVMAP_PATHFINDER_VERSION}/libnavmap_pathfinder.so"
+		"https://github.com/ss220club/navmap-pathfinder/releases/download/v${NAVMAP_PATHFINDER_VERSION}/libnavmap_pathfinder.so"
 	printf '%s  %s\n' "$NAVMAP_PATHFINDER_SHA256" "$pathfinder_temp" | sha256sum -c
 	chmod 0644 "$pathfinder_temp"
 	mv -fT -- "$pathfinder_temp" "$pathfinder_library"
