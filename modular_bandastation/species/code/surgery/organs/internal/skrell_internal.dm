@@ -45,19 +45,29 @@
 	alcohol_tolerance = ALCOHOL_RATE * 4
 	toxTolerance = 5
 	/// Ссылка на временную травму пацифизма, полученную от передозировки Earthsblood
-	var/datum/brain_trauma/severe/pacifism/earthsblood_trauma
+	var/datum/weakref/earthsblood_trauma_ref
 	/// Флаг: был ли у владельца пацифизм еще до начала передозировки Кровью Земли
 	var/preexisting_earthsblood_pacifism = FALSE
 	/// Флаг: находился ли скрелл в состоянии реальной передозировки Earthsblood (>= 45u)
 	var/earthsblood_overdose_active = FALSE
-	/// Точный снимок урона мозга перед тиком защищенного реагента
-	var/expected_brain_damage = null
-	/// Точный снимок урона сердца перед тиком защищенного реагента
-	var/expected_heart_damage = null
-	/// Точный снимок урона печени перед тиком защищенного алкоголя
-	var/expected_liver_damage = null
-	/// Точный снимок токсического урона перед тиком передозировки Earthsblood
-	var/expected_tox_damage = null
+	/// ID активного таймера сброса защиты органов
+	var/protection_flush_timer = null
+	/// Базовый уровень урона мозга до тика защищенного реагента
+	var/brain_damage_floor = null
+	/// Максимальный лимит компенсации урона мозга за тик реагента
+	var/max_brain_refund = 0
+	/// Базовый уровень урона сердца до тика защищенного реагента
+	var/heart_damage_floor = null
+	/// Максимальный лимит компенсации урона сердца за тик реагента
+	var/max_heart_refund = 0
+	/// Базовый уровень урона печени до тика защищенного алкоголя
+	var/liver_damage_floor = null
+	/// Максимальный лимит компенсации урона печени за тик реагента
+	var/max_liver_refund = 0
+	/// Базовый уровень токсического урона до тика передозировки стимуляторов / Earthsblood
+	var/tox_damage_floor = null
+	/// Максимальный лимит компенсации токсического урона за тик реагента
+	var/max_tox_refund = 0
 
 // MARK: Global Reagent Typecaches for Skrell Metabolism
 
@@ -193,7 +203,7 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 
 /// Безопасная частичная компенсация урона токсинами (не лечит чужой урон ниже порога до тика)
 /obj/item/organ/liver/skrell/proc/refund_reagent_tox_loss(mob/living/carbon/organ_owner, amount_to_refund, min_tox_floor)
-	if(!organ_owner || amount_to_refund <= 0)
+	if(QDELETED(organ_owner) || amount_to_refund <= 0)
 		return
 	var/current_tox = organ_owner.toxloss
 	if(current_tox <= min_tox_floor)
@@ -201,9 +211,9 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 	var/actual_refund = min(amount_to_refund, current_tox - min_tox_floor)
 	organ_owner.adjust_tox_loss(-actual_refund, FALSE, TRUE)
 
-/// Безопасная частичная компенсация урона удушьем (не лечит чужое удушье ниже порога до тика)
+/// Безопасная частичная компенсация урона удушьем (не лечит чужой удушье ниже порога до тика)
 /obj/item/organ/liver/skrell/proc/refund_reagent_oxy_loss(mob/living/carbon/organ_owner, amount_to_refund, min_oxy_floor)
-	if(!organ_owner || amount_to_refund <= 0)
+	if(QDELETED(organ_owner) || amount_to_refund <= 0)
 		return
 	var/current_oxy = organ_owner.oxyloss
 	if(current_oxy <= min_oxy_floor)
@@ -213,10 +223,14 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 
 /// Планирует отложенную компенсацию токсического урона после завершения тика реагента
 /obj/item/organ/liver/skrell/proc/schedule_tox_refund(mob/living/carbon/organ_owner, amount)
+	if(QDELETED(organ_owner) || amount <= 0)
+		return
 	addtimer(CALLBACK(src, PROC_REF(refund_reagent_tox_loss), organ_owner, amount, organ_owner.toxloss), 0)
 
 /// Планирует отложенную компенсацию кислородного урона после завершения тика реагента
 /obj/item/organ/liver/skrell/proc/schedule_oxy_refund(mob/living/carbon/organ_owner, amount)
+	if(QDELETED(organ_owner) || amount <= 0)
+		return
 	addtimer(CALLBACK(src, PROC_REF(refund_reagent_oxy_loss), organ_owner, amount, organ_owner.oxyloss), 0)
 
 /// Надежное снятие передозировки и временной травмы пацифизма от Earthsblood
@@ -225,59 +239,71 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 		earthsblood_chem.overdosed = FALSE
 		earthsblood_chem.overdosed_crit = FALSE
 
-	if(!organ_owner)
-		earthsblood_trauma = null
-		earthsblood_overdose_active = FALSE
-		return
-
-	var/datum/brain_trauma/severe/pacifism/trauma_to_remove = earthsblood_trauma
-	if(!trauma_to_remove && !preexisting_earthsblood_pacifism)
-		trauma_to_remove = organ_owner.has_trauma_type(/datum/brain_trauma/severe/pacifism)
-
-	earthsblood_trauma = null
+	var/datum/brain_trauma/severe/pacifism/trauma_to_remove = earthsblood_trauma_ref?.resolve()
+	earthsblood_trauma_ref = null
 	var/was_active_overdose = earthsblood_overdose_active
 	earthsblood_overdose_active = FALSE
+
+	if(QDELETED(organ_owner))
+		return
+
+	if(!trauma_to_remove && !preexisting_earthsblood_pacifism)
+		trauma_to_remove = organ_owner.has_trauma_type(/datum/brain_trauma/severe/pacifism)
 
 	if(trauma_to_remove && !preexisting_earthsblood_pacifism)
 		qdel(trauma_to_remove)
 		if(show_message && was_active_overdose)
 			to_chat(organ_owner, span_notice("Концентрация Крови Земли снизилась до безопасного уровня, пацифизм отступил."))
 
-/// Синхронный сброс урона мозгу, сердцу, печени и токсинам после тика защищенного реагента
+/// Сброс трекеров защиты и отмена отложенного таймера
+/obj/item/organ/liver/skrell/proc/reset_protection_tracking()
+	if(protection_flush_timer)
+		deltimer(protection_flush_timer)
+		protection_flush_timer = null
+	brain_damage_floor = null
+	max_brain_refund = 0
+	heart_damage_floor = null
+	max_heart_refund = 0
+	liver_damage_floor = null
+	max_liver_refund = 0
+	tox_damage_floor = null
+	max_tox_refund = 0
+
+/// Ограниченная компенсация урона мозгу, сердцу, печени и токсинам после тика защищенного реагента
 /obj/item/organ/liver/skrell/proc/flush_organ_protection(mob/living/carbon/organ_owner)
-	if(!organ_owner)
-		expected_brain_damage = null
-		expected_heart_damage = null
-		expected_liver_damage = null
-		expected_tox_damage = null
+	if(QDELETED(src) || QDELETED(organ_owner))
+		reset_protection_tracking()
 		return
 
-	if(!isnull(expected_liver_damage))
-		if(damage > expected_liver_damage)
-			set_organ_damage(expected_liver_damage)
-		expected_liver_damage = null
+	if(!isnull(liver_damage_floor) && max_liver_refund > 0)
+		var/liver_delta = damage - liver_damage_floor
+		if(liver_delta > 0)
+			set_organ_damage(damage - min(max_liver_refund, liver_delta))
 
-	if(!isnull(expected_brain_damage))
+	if(!isnull(brain_damage_floor) && max_brain_refund > 0)
 		var/obj/item/organ/brain/brain = organ_owner.get_organ_slot(ORGAN_SLOT_BRAIN)
-		if(brain && brain.damage > expected_brain_damage)
-			brain.set_organ_damage(expected_brain_damage)
-		expected_brain_damage = null
+		if(brain)
+			var/brain_delta = brain.damage - brain_damage_floor
+			if(brain_delta > 0)
+				brain.set_organ_damage(brain.damage - min(max_brain_refund, brain_delta))
 
-	if(!isnull(expected_heart_damage))
+	if(!isnull(heart_damage_floor) && max_heart_refund > 0)
 		var/obj/item/organ/heart/heart = organ_owner.get_organ_slot(ORGAN_SLOT_HEART)
-		if(heart && heart.damage > expected_heart_damage)
-			heart.set_organ_damage(expected_heart_damage)
-		expected_heart_damage = null
+		if(heart)
+			var/heart_delta = heart.damage - heart_damage_floor
+			if(heart_delta > 0)
+				heart.set_organ_damage(heart.damage - min(max_heart_refund, heart_delta))
 
-	if(!isnull(expected_tox_damage))
-		var/current_tox = organ_owner.toxloss
-		if(current_tox > expected_tox_damage)
-			organ_owner.adjust_tox_loss(expected_tox_damage - current_tox, FALSE, TRUE)
-		expected_tox_damage = null
+	if(!isnull(tox_damage_floor) && max_tox_refund > 0)
+		var/tox_delta = organ_owner.toxloss - tox_damage_floor
+		if(tox_delta > 0)
+			organ_owner.adjust_tox_loss(-min(max_tox_refund, tox_delta), FALSE, TRUE)
+
+	reset_protection_tracking()
 
 /obj/item/organ/liver/skrell/on_life(seconds_per_tick, times_fired)
 	. = ..()
-	if(!owner)
+	if(QDELETED(owner))
 		return
 
 	var/datum/reagent/earthsblood
@@ -285,7 +311,7 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 		earthsblood = locate(/datum/reagent/medicine/earthsblood) in owner.reagents.reagent_list
 	// Если реагент полностью вывелся (null) или упал ниже порога передозировки (45u)
 	if(!earthsblood || earthsblood.volume < 45)
-		if(earthsblood_overdose_active || earthsblood_trauma || earthsblood?.overdosed)
+		if(earthsblood_overdose_active || earthsblood_trauma_ref?.resolve() || earthsblood?.overdosed)
 			clear_earthsblood_overdose(owner, earthsblood, show_message = TRUE)
 		// Пока реагента нет в передозировке, отслеживаем наличие врожденного пацифизма
 		if(!earthsblood)
@@ -295,8 +321,10 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 	// Сначала синхронно закрываем защиту от предыдущего реагента в списке reagent_list
 	flush_organ_protection(organ_owner)
 
-	if((organ_flags & ORGAN_FAILING) || !organ_owner)
+	if((organ_flags & ORGAN_FAILING) || QDELETED(organ_owner))
 		return ..()
+
+	var/reagent_damage_budget = max(5 * metabolization_rate * seconds_per_tick, 4 * seconds_per_tick)
 
 	// MARK: Stage 1 - Full Metabolism Interception
 
@@ -341,10 +369,12 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 
 	// MARK: Stage 2 - Base Liver Processing & Liver Protection
 
-	// Фиксируем чистый урон печени ДО того, как сработает ..() и ethanol/on_mob_life()
+	// Фиксируем базовый уровень урона печени ДО того, как сработает ..() и ethanol/on_mob_life()
 	if(is_type_in_typecache(chem, GLOB.skrell_liver_protected_reagents))
-		expected_liver_damage = damage
-		addtimer(CALLBACK(src, PROC_REF(flush_organ_protection), organ_owner), 0, TIMER_UNIQUE | TIMER_OVERRIDE)
+		if(isnull(liver_damage_floor))
+			liver_damage_floor = damage
+		max_liver_refund += reagent_damage_budget
+		protection_flush_timer = addtimer(CALLBACK(src, PROC_REF(flush_organ_protection), organ_owner), 0, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_STOPPABLE)
 
 	. = ..()
 
@@ -409,7 +439,9 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 			if(SPT_PROB(12, seconds_per_tick))
 				organ_owner.drop_all_held_items()
 
-			expected_tox_damage = organ_owner.toxloss
+			if(isnull(tox_damage_floor))
+				tox_damage_floor = organ_owner.toxloss
+			max_tox_refund += reagent_damage_budget
 
 			if(SPT_PROB(5, seconds_per_tick))
 				to_chat(organ_owner, span_userdanger("Нервная система перегружена стимуляторами - тело дёргается само по себе!"))
@@ -431,10 +463,12 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 					chem.overdosed = TRUE
 					chem.overdose_start(organ_owner)
 				earthsblood_overdose_active = TRUE
-			if(!preexisting_earthsblood_pacifism && !earthsblood_trauma)
-				earthsblood_trauma = organ_owner.has_trauma_type(/datum/brain_trauma/severe/pacifism)
+			if(!preexisting_earthsblood_pacifism && !earthsblood_trauma_ref?.resolve())
+				var/datum/brain_trauma/severe/pacifism/found_trauma = organ_owner.has_trauma_type(/datum/brain_trauma/severe/pacifism)
+				if(found_trauma)
+					earthsblood_trauma_ref = WEAKREF(found_trauma)
 		else
-			if(earthsblood_overdose_active || earthsblood_trauma || chem.overdosed)
+			if(earthsblood_overdose_active || earthsblood_trauma_ref?.resolve() || chem.overdosed)
 				clear_earthsblood_overdose(organ_owner, chem, show_message = earthsblood_overdose_active)
 			else
 				preexisting_earthsblood_pacifism = !!(organ_owner.has_trauma_type(/datum/brain_trauma/severe/pacifism))
@@ -452,20 +486,26 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 	if(is_type_in_typecache(chem, GLOB.skrell_brain_protected_reagents))
 		var/obj/item/organ/brain/brain = organ_owner.get_organ_slot(ORGAN_SLOT_BRAIN)
 		if(brain)
-			expected_brain_damage = brain.damage
+			if(isnull(brain_damage_floor))
+				brain_damage_floor = brain.damage
+			max_brain_refund += reagent_damage_budget
 
-	// 4.2. Защита от токсического урона при передозировке Earthsblood
-	if(istype(chem, /datum/reagent/medicine/earthsblood))
-		expected_tox_damage = organ_owner.toxloss
+	// 4.2. Защита от токсического урона только при передозировке Earthsblood (>= 45u)
+	if(istype(chem, /datum/reagent/medicine/earthsblood) && (chem.overdosed || chem.volume >= 45))
+		if(isnull(tox_damage_floor))
+			tox_damage_floor = organ_owner.toxloss
+		max_tox_refund += reagent_damage_budget
 
 	// 4.3. Защита сердца
 	if(is_type_in_typecache(chem, GLOB.skrell_heart_protected_reagents))
 		var/obj/item/organ/heart/heart = organ_owner.get_organ_slot(ORGAN_SLOT_HEART)
 		if(heart)
-			expected_heart_damage = heart.damage
+			if(isnull(heart_damage_floor))
+				heart_damage_floor = heart.damage
+			max_heart_refund += reagent_damage_budget
 
-	if(!isnull(expected_brain_damage) || !isnull(expected_heart_damage) || !isnull(expected_tox_damage))
-		addtimer(CALLBACK(src, PROC_REF(flush_organ_protection), organ_owner), 0, TIMER_UNIQUE | TIMER_OVERRIDE)
+	if(max_brain_refund > 0 || max_heart_refund > 0 || max_tox_refund > 0)
+		protection_flush_timer = addtimer(CALLBACK(src, PROC_REF(flush_organ_protection), organ_owner), 0, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_STOPPABLE)
 
 	// MARK: Stage 5 - Side Effect Compensation & Extra Effects
 
@@ -495,12 +535,16 @@ GLOBAL_LIST_INIT(skrell_overdose_thresholds, list(
 		organ_owner.add_mood_event("moonshine_high", /datum/mood_event/high)
 		schedule_tox_refund(organ_owner, 1 * metabolization_rate * seconds_per_tick)
 
+/obj/item/organ/liver/skrell/on_mob_remove(mob/living/carbon/organ_owner, special = FALSE)
+	reset_protection_tracking()
+	earthsblood_trauma_ref = null
+	earthsblood_overdose_active = FALSE
+	preexisting_earthsblood_pacifism = FALSE
+	return ..()
+
 /obj/item/organ/liver/skrell/Destroy()
-	expected_brain_damage = null
-	expected_heart_damage = null
-	expected_liver_damage = null
-	expected_tox_damage = null
-	if(earthsblood_trauma)
-		qdel(earthsblood_trauma)
-	earthsblood_trauma = null
+	reset_protection_tracking()
+	earthsblood_trauma_ref = null
+	earthsblood_overdose_active = FALSE
+	preexisting_earthsblood_pacifism = FALSE
 	return ..()
