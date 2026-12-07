@@ -133,7 +133,7 @@
 		target_human.stop_sound_channel(CHANNEL_VAMPIRE_BITE_HEARTBEAT)
 	if(!QDELETED(src))
 		draining = null
-	if(blood_drained_total > VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD && !QDELETED(target_human) && target_human.stat != DEAD)
+	if(blood_drained_total >= VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD && !QDELETED(target_human) && target_human.stat != DEAD)
 	// BANDASTATION EDIT START: Vampire bite amnesia effect
 		var/datum/status_effect/incapacitating/unconscious/unconsciousness = target_human.Unconscious(VAMPIRE_BITE_UNCONSCIOUS_DURATION)
 		if(unconsciousness)
