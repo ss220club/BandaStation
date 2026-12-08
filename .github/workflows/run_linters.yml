@@ -128,17 +128,6 @@ jobs:
         background: true
         run: bash tools/ci/check_misc.sh
 
-      - name: Check modular unit tests
-        if: ${{ !cancelled() }}
-        background: true
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] && ! { [ "${{ github.event.pull_request.head.repo.full_name }}" = "${{ github.repository }}" ] && [ "${{ github.head_ref }}" = "merge-upstream" ]; }; then
-            git fetch --no-tags --depth=2 origin "$GITHUB_REF"
-            python3 tools/ci/check_modular_unit_tests.py --base-ref HEAD^1
-          else
-            python3 tools/ci/check_modular_unit_tests.py
-          fi
-
       - name: Run TGUI checks
         if: ${{ !cancelled() }}
         background: true

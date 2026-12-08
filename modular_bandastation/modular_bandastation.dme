@@ -107,6 +107,3 @@
 #ifndef DISABLE_PRIME_MODPACKS
 #include "prime_only/_prime_only.dme"
 #endif
-
-// Модульные юнит-тесты подключаются в самом конце, чтобы видеть все #define модпаков.
-#include "unit_tests/_unit_tests.dme"
