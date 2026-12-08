@@ -48,6 +48,8 @@ jobs:
             dependencies.sh
             SQL/tgstation_schema.sql
             SQL/tgstation_schema_prefixed.sql
+            tools/ci/coverage_report.py
+            tools/ci/install_auxtools.sh
             tools/ci/install_byond.sh
             tools/ci/install_dreamluau.sh
             tools/ci/install_rust_g.sh
@@ -72,6 +74,18 @@ jobs:
           run: |
             bash tools/ci/install_dreamluau.sh
 
+        - name: Restore auxtools cache
+          if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major
+          uses: actions/cache@v6
+          with:
+            path: ~/auxtools
+            key: ${{ runner.os }}-auxtools-${{ hashFiles('dependencies.sh') }}
+
+      - name: Install auxtools for PR diff coverage
+        if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major
+        continue-on-error: true
+        run: bash tools/ci/install_auxtools.sh
+
       # Excluded from the above parallel group because it reads event.json as it loads, and the runner empties and rewrites that file whenever another step starts (actions/runner#4641)
       - name: Download build artifact
         uses: actions/download-artifact@v8
@@ -93,9 +107,49 @@ jobs:
 
       - name: Run unit tests
         id: run_tests
+        env:
+          COVERAGE_OUTPUT: ${{ github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major && 'data/coverage.info' || '' }}
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
           bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
+
+      - name: Generate PR diff coverage report
+        if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major && steps.run_tests.outcome == 'success'
+        continue-on-error: true
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -s data/coverage.info ]; then
+            echo "data/coverage.info not found; skipping coverage report."
+            exit 0
+          fi
+          git sparse-checkout add code
+          git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+          python3 tools/ci/coverage_report.py \
+            --lcov data/coverage.info \
+            --base-ref "$PR_BASE_SHA" \
+            --map-name "${{ inputs.map }}" \
+            --commit-sha "$PR_HEAD_SHA" \
+            --output-md data/coverage_report.md \
+            --output-json data/coverage_summary.json
+          echo "$PR_NUMBER" > data/pr_number.txt
+          cat data/coverage_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload PR coverage report
+        if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major && steps.run_tests.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-coverage-report
+          path: |
+            data/pr_number.txt
+            data/coverage_report.md
+            data/coverage_summary.json
+            data/coverage.info
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Upload screenshot tests
         if: always()
