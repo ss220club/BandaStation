@@ -316,6 +316,15 @@
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/nutriment/vitamin = 4, /datum/reagent/consumable/nutriment/protein = 8, /datum/reagent/consumable/capsaicin = 4)
 	tastes = list("жареное мясо" = 2, "пряная зелень" = 1)
 
+/obj/item/food/slavic/blini/meat_based/rat
+	name = "meat blin with rat"
+	desc = "Мясной блин с начинкой из крысы."
+	icon_state = "meat_blini_rat"
+	food_reagents = list(/datum/reagent/consumable/nutriment = 3, /datum/reagent/consumable/nutriment/protein = 7)
+	foodtypes = MEAT | GROSS | RAW
+	crafting_complexity = FOOD_COMPLEXITY_2
+	tastes = list("жареное мясо" = 2, "дохлая крыса" = 1)
+
 // --- Tvorog, smetana, condensed milk, sochnik ---
 
 /obj/item/food/slavic/smetana

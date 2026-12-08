@@ -182,6 +182,13 @@
 	reqs = list(/obj/item/food/slavic/meat_blini = 1, /obj/item/food/grown/ambrosia/vulgaris = 2, /obj/item/food/grown/bell_pepper = 1, /obj/item/food/grown/potato = 1)
 	result = /obj/item/food/slavic/blini/meat_based/ambrosia
 
+/datum/crafting_recipe/food/slavic/blini/meat_rat
+	name = "Мясной блин с крысой"
+	reqs = list(/obj/item/food/slavic/meat_blini = 1, /obj/item/food/deadmouse = 1)
+	result = /obj/item/food/slavic/blini/meat_based/rat
+	added_foodtypes = GROSS
+	removed_foodtypes = GORE
+
 /datum/crafting_recipe/food/grill/slavic_meat_blini
 	name = "Мясной блин"
 	reqs = list(/datum/reagent/consumable/pancakebatter/meat = 5)
