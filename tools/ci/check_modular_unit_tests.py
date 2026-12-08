@@ -95,12 +95,20 @@ def parse_hub_dme(dme_path: Path) -> tuple[set[str], list[str]]:
                 "`#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)`."
             )
             continue
-        guarded_includes.add(inc)
-        target = UNIT_TESTS_HUB / inc
+        target = (UNIT_TESTS_HUB / inc).resolve()
+        hub_resolved = UNIT_TESTS_HUB.resolve()
+        if ".." in Path(inc).parts or not target.is_relative_to(hub_resolved):
+            errors.append(
+                f"{dme_path.as_posix()}:{line_no}: `#include \"{inc}\"` must stay inside "
+                f"`{UNIT_TESTS_HUB.as_posix()}/`."
+            )
+            continue
         if not target.is_file():
             errors.append(
-                f"{dme_path.as_posix()}:{line_no}: included file does not exist: {target.as_posix()}"
+                f"{dme_path.as_posix()}:{line_no}: included file does not exist: {(UNIT_TESTS_HUB / inc).as_posix()}"
             )
+            continue
+        guarded_includes.add(inc)
 
     return guarded_includes, errors
 

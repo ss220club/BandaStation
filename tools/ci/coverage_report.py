@@ -16,10 +16,10 @@ COMMENT_MARKER = "<!-- bandastation-coverage-report -->"
 
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 TOP_PROC_RE = re.compile(
-    r"^(/proc/[A-Za-z0-9_]+|/[A-Za-z0-9_/]+/(?:proc|verb)/[A-Za-z0-9_]+|/[A-Za-z0-9_/]+/[A-Za-z0-9_]+)\s*\("
+    r"^(/proc/(?:operator[^\s(]+|[A-Za-z0-9_]+)|/[A-Za-z0-9_/]+/(?:proc|verb)/(?:operator[^\s(]+|[A-Za-z0-9_]+)|/[A-Za-z0-9_/]+/[A-Za-z0-9_]+)\s*\("
 )
 TOP_TYPE_RE = re.compile(r"^(/[A-Za-z0-9_/]+)\s*(?://.*)?$")
-INDENTED_PROC_RE = re.compile(r"^(\t+)((?:(?:proc|verb)/)?[A-Za-z0-9_]+)\s*\(")
+INDENTED_PROC_RE = re.compile(r"^(\t+)((?:(?:proc|verb)/)?(?:operator[^\s(]+|[A-Za-z0-9_]+))\s*\(")
 INDENTED_SUBTYPE_RE = re.compile(r"^(\t+)([A-Za-z0-9_/]+)\s*(?://.*)?$")
 NON_TYPE_KEYWORDS = {
     "var",

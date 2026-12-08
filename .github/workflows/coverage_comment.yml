@@ -8,6 +8,7 @@ on:
 permissions:
   pull-requests: write
   actions: read
+  checks: read
 
 jobs:
   comment:

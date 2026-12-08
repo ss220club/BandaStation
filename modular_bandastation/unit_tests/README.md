@@ -20,4 +20,4 @@
 ## Проверки CI
 
 - Добавление новых тестов в `code/modules/unit_tests/` запрещено в обычных PR (пропускается только для штатной ветки `merge-upstream` в основном репозитории).
-- Все файлы в `modular_bandastation/unit_tests/` обязаны быть подключены в `_unit_tests.dme` и соблюдать схему именования `/datum/unit_test/banda/<modpack>__<case>`.
+- Все `.dm`-файлы тестов в `modular_bandastation/unit_tests/<modpack>/` обязаны быть подключены в `_unit_tests.dme` и соблюдать схему именования `/datum/unit_test/banda/<modpack>__<case>`.
