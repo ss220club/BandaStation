@@ -181,7 +181,7 @@
 	name = "X-02 Energy Magazines"
 	crate_name = "X-02 energy magazines crate"
 	desc = "В этом ящике находятся энергетические магазины для лазерного пистолета X-02"
-	cost = CARGO_CRATE_VALUE * 13
+	cost = CARGO_CRATE_VALUE * 32
 	access_view = ACCESS_WEAPONS
 	contains = list(
 		/obj/item/ammo_box/magazine/recharge/small = 2

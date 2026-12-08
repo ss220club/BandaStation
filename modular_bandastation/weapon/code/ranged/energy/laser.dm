@@ -14,6 +14,13 @@
 	lock_back_sound = 'modular_bandastation/weapon/sound/ranged/pulse_pull.ogg'
 	bolt_drop_sound = 'modular_bandastation/weapon/sound/ranged/pulse_push.ogg'
 
+/obj/item/gun/ballistic/automatic/laser/pistol/add_seclight_point()
+    AddComponent(/datum/component/seclite_attachable, \
+        light_overlay_icon = 'icons/obj/weapons/guns/flashlights.dmi', \
+        light_overlay = "mini-light", \
+        overlay_x = 18, \
+        overlay_y = 14)
+
 /obj/item/ammo_box/magazine/recharge
 	icon = 'modular_bandastation/weapon/icons/ranged/ammo.dmi'
 	icon_state = "recharge-4"
