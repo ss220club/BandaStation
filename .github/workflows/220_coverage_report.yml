@@ -16,7 +16,8 @@ jobs:
           sparse-checkout: |
             code
             modular_bandastation
-            tools/ci/220_code_coverage/coverage_report.py
+            tools/ci/220_code_coverage
+            tgstation.dme
 
       - name: Download coverage data
         uses: actions/download-artifact@v8
@@ -26,7 +27,7 @@ jobs:
 
       - name: Generate PR diff coverage report
         run: |
-          python3 tools/ci/220_code_coverage/coverage_report.py \
+          PYTHONPATH=tools/ci/220_code_coverage python3 -m report \
             --lcov data/coverage.info \
             --base-ref HEAD^1 \
             --commit-sha "${{ github.event.pull_request.head.sha }}" \
