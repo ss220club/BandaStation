@@ -13,17 +13,37 @@
 	results = list(/datum/reagent/consumable/pancakebatter/meat = 15)
 	required_reagents = list(/datum/reagent/consumable/eggyolk = 6, /datum/reagent/consumable/eggwhite = 12, /datum/reagent/consumable/flour = 5, /datum/reagent/consumable/nutriment/protein = 5, /datum/reagent/water = 10)
 
+/proc/return_slavic_ingredient_bowls(list/components, obj/item/food/result)
+	var/reuse_bowl = result.trash_type == /obj/item/reagent_containers/cup/bowl
+	for(var/obj/item/food/ingredient in components)
+		if(ingredient.trash_type != /obj/item/reagent_containers/cup/bowl)
+			continue
+		if(reuse_bowl)
+			reuse_bowl = FALSE
+			continue
+		SEND_SIGNAL(ingredient, COMSIG_ITEM_USED_AS_INGREDIENT, result)
+
 /obj/item/food/slavic
 	abstract_type = /obj/item/food/slavic
 	icon = 'modular_bandastation/food_and_drinks/icons/station_food.dmi'
-	inhand_icon_state = null
 	venue_value = FOOD_PRICE_CHEAP
+	var/bake_result
+
+/obj/item/food/slavic/make_bakeable()
+	if(bake_result)
+		AddComponent(/datum/component/bakeable, bake_result, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
+	else
+		return ..()
+
+/obj/item/food/slavic/food_grilled(datum/source, obj/item/food/grill_result)
+	. = ..()
+	for(var/datum/reagent/consumable/nutriment/nutriment in grill_result.reagents.reagent_list)
+		if(nutriment.carry_food_tastes)
+			nutriment.data = counterlist_normalise(grill_result.tastes.Copy())
 
 /obj/item/food/slavic/on_craft_completion(list/components, datum/crafting_recipe/current_recipe, atom/crafter)
 	. = ..()
-	if(istype(current_recipe, /datum/crafting_recipe/food/slavic))
-		var/datum/crafting_recipe/food/slavic/recipe = current_recipe
-		recipe.return_ingredient_bowls(components, src)
+	return_slavic_ingredient_bowls(components, src)
 
 // --- Blini ---
 
@@ -47,12 +67,6 @@
 
 /obj/item/food/slavic/meat_blini_raw/make_grillable()
 	AddComponent(/datum/component/grillable, /obj/item/food/slavic/meat_blini, rand(20 SECONDS, 30 SECONDS), TRUE, TRUE)
-
-/obj/item/food/slavic/meat_blini_raw/food_grilled(datum/source, obj/item/food/grill_result)
-	. = ..()
-	for(var/datum/reagent/consumable/nutriment/nutriment in grill_result.reagents.reagent_list)
-		if(nutriment.carry_food_tastes)
-			nutriment.data = counterlist_normalise(grill_result.tastes.Copy())
 
 /obj/item/food/slavic/blini
 	abstract_type = /obj/item/food/slavic/blini
@@ -333,57 +347,57 @@
 	crafting_complexity = FOOD_COMPLEXITY_2
 	tastes = list("свежий творог" = 2, "молочная кислинка" = 1)
 
+/obj/item/food/slavic/tvorog_dish
+	abstract_type = /obj/item/food/slavic/tvorog_dish
+	foodtypes = DAIRY|SUGAR
+	crafting_complexity = FOOD_COMPLEXITY_3
+	trash_type = /obj/item/reagent_containers/cup/bowl
+
 /obj/item/food/slavic/tvorog_porridge
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese porridge"
 	desc = "Мягкий творог, смешанный со сметаной и сахаром до нежной консистенции."
 	icon_state = "tvorog_porridge"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 7, /datum/reagent/consumable/nutriment/vitamin = 5, /datum/reagent/consumable/sugar = 5, /datum/reagent/consumable/nutriment/protein = 4)
-	foodtypes = DAIRY|SUGAR
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "сметана и сахар" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_pumpkin
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with pumpkin"
 	desc = "Творог с тыквой. Мягкая овощная добавка придаёт блюду сладковатый вкус."
 	icon_state = "tvorog_pumpkin"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/nutriment/vitamin = 3, /datum/reagent/consumable/sugar = 5, /datum/reagent/consumable/nutriment/protein = 4)
 	foodtypes = DAIRY|SUGAR|VEGETABLES
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "тыква" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_chocolate
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with chocolate"
 	desc = "Творожный десерт с шоколадом. Сочетание лёгкой кислинки и насыщенной шоколадной сладости."
 	icon_state = "tvorog_chocolate"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/nutriment/vitamin = 5, /datum/reagent/consumable/sugar = 7, /datum/reagent/consumable/nutriment/protein = 4)
-	foodtypes = DAIRY|SUGAR
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "шоколад" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_orange
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with orange"
 	desc = "Творог с сочным апельсином. Цитрус добавляет свежий аромат и кисло-сладкий вкус."
 	icon_state = "tvorog_orange"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 7, /datum/reagent/consumable/nutriment/vitamin = 7, /datum/reagent/consumable/sugar = 5, /datum/reagent/consumable/nutriment/protein = 4)
 	foodtypes = DAIRY|SUGAR|FRUIT|ORANGES
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "апельсин" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_cherry
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with cherry"
 	desc = "Творог с вишней. Сочные ягоды придают десерту выраженную кислинку."
 	icon_state = "tvorog_cherry"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 7, /datum/reagent/consumable/nutriment/vitamin = 7, /datum/reagent/consumable/sugar = 7, /datum/reagent/consumable/nutriment/protein = 4)
 	foodtypes = DAIRY|SUGAR|FRUIT
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "вишня" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_fruit
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with fruit"
 	desc = "Творожный десерт с цитрусовыми и ягодами. Сочная фруктовая добавка дополняет мягкую основу."
 	icon_state = "tvorog_fruit"
@@ -391,29 +405,27 @@
 	foodtypes = DAIRY|SUGAR|FRUIT|ORANGES
 	crafting_complexity = FOOD_COMPLEXITY_4
 	tastes = list("творог" = 2, "цитрусовые и ягоды" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_banana
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with banana"
 	desc = "Творог с бананом. Мягкая фруктовая мякоть придаёт десерту сладость и густую текстуру."
 	icon_state = "tvorog_banana"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 9, /datum/reagent/consumable/nutriment/vitamin = 3, /datum/reagent/consumable/sugar = 5, /datum/reagent/consumable/nutriment/protein = 4)
 	foodtypes = DAIRY|SUGAR|FRUIT
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "банан" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_berries
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with berries"
 	desc = "Творог с ягодами. Лёгкая молочная кислинка сочетается с ягодной сладостью."
 	icon_state = "tvorog_berries"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/nutriment/vitamin = 7, /datum/reagent/consumable/sugar = 5, /datum/reagent/consumable/nutriment/protein = 4)
 	foodtypes = DAIRY|SUGAR|FRUIT
-	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("творог" = 2, "ягоды" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_nuts_honey
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with nuts and honey"
 	desc = "Творожный десерт с орехами, мёдом и печеньем. Мягкая основа дополнена хрустящими кусочками."
 	icon_state = "tvorog_nuts_honey"
@@ -421,9 +433,9 @@
 	foodtypes = DAIRY|SUGAR|NUTS|GRAIN
 	crafting_complexity = FOOD_COMPLEXITY_4
 	tastes = list("творог" = 2, "орехи и мёд" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/tvorog_apple_berries
+	parent_type = /obj/item/food/slavic/tvorog_dish
 	name = "cottage cheese with apple and berries"
 	desc = "Творог с яблоком и ягодами. Сочная начинка добавляет свежий кисло-сладкий вкус."
 	icon_state = "tvorog_apple_berries"
@@ -431,7 +443,6 @@
 	foodtypes = DAIRY|SUGAR|FRUIT|NUTS
 	crafting_complexity = FOOD_COMPLEXITY_4
 	tastes = list("творог" = 2, "яблоко и ягоды" = 1)
-	trash_type = /obj/item/reagent_containers/cup/bowl
 
 /obj/item/food/slavic/sochnik
 	food_flags = FOOD_FINGER_FOOD
@@ -451,10 +462,7 @@
 	foodtypes = DAIRY|SUGAR|GRAIN|RAW
 	crafting_complexity = FOOD_COMPLEXITY_2
 	tastes = list("сырое творожное тесто" = 1)
-	foodtypes_removed_when_cooked = RAW
-
-/obj/item/food/slavic/sochnik_raw/make_bakeable()
-	AddComponent(/datum/component/bakeable, /obj/item/food/slavic/sochnik, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
+	bake_result = /obj/item/food/slavic/sochnik
 
 // --- Syrniki ---
 
@@ -479,19 +487,15 @@
 	foodtypes = DAIRY|SUGAR|RAW
 	crafting_complexity = FOOD_COMPLEXITY_1
 	tastes = list("сырой творог" = 2, "тесто" = 1)
-	foodtypes_removed_when_cooked = RAW
 
 /obj/item/food/slavic/syrnik/raw/make_grillable()
 	AddComponent(/datum/component/grillable, /obj/item/food/slavic/syrnik/cooked, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
 
 /obj/item/food/slavic/syrnik/raw/food_grilled(datum/source, obj/item/food/grill_result)
-	. = ..()
 	grill_result.reagents.convert_reagent(/datum/reagent/consumable/flour, /datum/reagent/consumable/nutriment)
 	grill_result.reagents.convert_reagent(/datum/reagent/consumable/eggyolk, /datum/reagent/consumable/nutriment/protein)
 	grill_result.reagents.convert_reagent(/datum/reagent/consumable/eggwhite, /datum/reagent/consumable/nutriment/protein)
-	for(var/datum/reagent/consumable/nutriment/nutriment in grill_result.reagents.reagent_list)
-		if(nutriment.carry_food_tastes)
-			nutriment.data = counterlist_normalise(grill_result.tastes.Copy())
+	return ..()
 
 /obj/item/food/slavic/syrnik/serving
 	abstract_type = /obj/item/food/slavic/syrnik/serving
@@ -618,7 +622,7 @@
 
 /obj/item/food/slavic/cookie/Initialize(mapload)
 	. = ..()
-	if(shape_prefix && !cookie_shape)
+	if(shape_prefix)
 		set_shape(pick("heart", "star_big", "star_small", "round", "pendant", "stick", "fish"))
 
 /obj/item/food/slavic/cookie/proc/set_shape(new_shape)
@@ -643,11 +647,6 @@
 	abstract_type = /obj/item/food/slavic/cookie/raw
 	icon_state = "cookie_raw_round"
 	foodtypes = GRAIN|DAIRY|SUGAR|RAW
-	foodtypes_removed_when_cooked = RAW
-	var/obj/item/food/cooked_result
-
-/obj/item/food/slavic/cookie/raw/make_bakeable()
-	AddComponent(/datum/component/bakeable, cooked_result, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
 
 /obj/item/food/slavic/cookie/raw/food_baked(datum/source, obj/item/food/baked_result)
 	. = ..()
@@ -659,7 +658,7 @@
 	name = "raw shortbread cookie"
 	desc = "Фигурная заготовка из песочного теста. Перед подачей её нужно испечь."
 	shape_prefix = "cookie_raw_"
-	cooked_result = /obj/item/food/slavic/cookie/cooked/plain
+	bake_result = /obj/item/food/slavic/cookie/cooked/plain
 	food_reagents = list(/datum/reagent/consumable/nutriment = 5, /datum/reagent/consumable/sugar = 2)
 	tastes = list("сырое песочное тесто" = 1)
 
@@ -692,7 +691,7 @@
 	desc = "Фигурная заготовка с чередующимися участками обычного и шоколадного теста. Готова к выпечке."
 	icon_state = "cookie_zebra_raw_round"
 	shape_prefix = "cookie_zebra_raw_"
-	cooked_result = /obj/item/food/slavic/cookie/cooked/zebra
+	bake_result = /obj/item/food/slavic/cookie/cooked/zebra
 	food_reagents = list(/datum/reagent/consumable/nutriment = 5, /datum/reagent/consumable/sugar = 3)
 	tastes = list("сырое шоколадное тесто" = 1)
 
@@ -709,7 +708,6 @@
 /obj/item/food/cake/slavic
 	abstract_type = /obj/item/food/cake/slavic
 	icon = 'modular_bandastation/food_and_drinks/icons/station_food.dmi'
-	inhand_icon_state = null
 	venue_value = FOOD_PRICE_CHEAP
 	foodtypes = DAIRY|SUGAR|GRAIN
 	crafting_complexity = FOOD_COMPLEXITY_3
@@ -717,17 +715,13 @@
 
 /obj/item/food/cake/slavic/on_craft_completion(list/components, datum/crafting_recipe/current_recipe, atom/crafter)
 	. = ..()
-	if(istype(current_recipe, /datum/crafting_recipe/food/slavic))
-		var/datum/crafting_recipe/food/slavic/recipe = current_recipe
-		recipe.return_ingredient_bowls(components, src)
+	return_slavic_ingredient_bowls(components, src)
 
 /obj/item/food/cakeslice/slavic
 	abstract_type = /obj/item/food/cakeslice/slavic
 	icon = 'modular_bandastation/food_and_drinks/icons/station_food.dmi'
-	inhand_icon_state = null
 	venue_value = FOOD_PRICE_CHEAP
 	foodtypes = DAIRY|SUGAR|GRAIN
-	crafting_complexity = FOOD_COMPLEXITY_2
 
 /obj/item/food/cake/slavic/smetannik_choco
 	slice_type = /obj/item/food/cakeslice/slavic/smetannik_choco
@@ -752,10 +746,7 @@
 	foodtypes = DAIRY|SUGAR|GRAIN|RAW
 	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("сырое тесто" = 2, "сметана" = 1)
-	foodtypes_removed_when_cooked = RAW
-
-/obj/item/food/slavic/smetannik_choco_raw/make_bakeable()
-	AddComponent(/datum/component/bakeable, /obj/item/food/cake/slavic/smetannik_choco, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
+	bake_result = /obj/item/food/cake/slavic/smetannik_choco
 
 /obj/item/food/cake/slavic/smetannik
 	slice_type = /obj/item/food/cakeslice/slavic/smetannik
@@ -780,10 +771,7 @@
 	foodtypes = DAIRY|SUGAR|GRAIN|RAW
 	crafting_complexity = FOOD_COMPLEXITY_3
 	tastes = list("сырое тесто" = 2, "сметана" = 1)
-	foodtypes_removed_when_cooked = RAW
-
-/obj/item/food/slavic/smetannik_raw/make_bakeable()
-	AddComponent(/datum/component/bakeable, /obj/item/food/cake/slavic/smetannik, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
+	bake_result = /obj/item/food/cake/slavic/smetannik
 
 /obj/item/food/slavic/blini_cake
 	name = "blini cake"
@@ -841,7 +829,6 @@
 	icon_state = "tvorozhnik"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 20, /datum/reagent/consumable/nutriment/vitamin = 3, /datum/reagent/consumable/sugar = 9, /datum/reagent/consumable/nutriment/protein = 9)
 	tastes = list("запечённый творог" = 2, "сладкое тесто" = 1)
-	max_volume = 100
 
 /obj/item/food/cake/slavic/tvorozhnik_berries
 	slice_type = /obj/item/food/cakeslice/slavic/tvorozhnik_berries
@@ -877,7 +864,4 @@
 	foodtypes = DAIRY|SUGAR|GRAIN|RAW
 	crafting_complexity = FOOD_COMPLEXITY_2
 	tastes = list("сырое творожное тесто" = 1)
-	foodtypes_removed_when_cooked = RAW
-
-/obj/item/food/slavic/tvorozhnik_raw/make_bakeable()
-	AddComponent(/datum/component/bakeable, /obj/item/food/cake/slavic/tvorozhnik, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
+	bake_result = /obj/item/food/cake/slavic/tvorozhnik

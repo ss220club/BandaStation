@@ -2,17 +2,6 @@
 	abstract_type = /datum/crafting_recipe/food/slavic
 	dish_category = DISH_PASTRY
 
-/** Reuses one ingredient bowl for a plated result and returns any remaining bowls. */
-/datum/crafting_recipe/food/slavic/proc/return_ingredient_bowls(list/components, obj/item/food/result)
-	var/reuse_bowl = result.trash_type == /obj/item/reagent_containers/cup/bowl
-	for(var/obj/item/food/ingredient in components)
-		if(ingredient.trash_type != /obj/item/reagent_containers/cup/bowl)
-			continue
-		if(reuse_bowl)
-			reuse_bowl = FALSE
-			continue
-		SEND_SIGNAL(ingredient, COMSIG_ITEM_USED_AS_INGREDIENT, result)
-
 // --- Blini ---
 
 /datum/crafting_recipe/food/slavic/blini
@@ -22,6 +11,10 @@
 /datum/crafting_recipe/food/slavic/blini/breakfast
 	abstract_type = /datum/crafting_recipe/food/slavic/blini/breakfast
 	meal_category = MEAL_BREAKFAST
+
+/datum/crafting_recipe/food/slavic/blini/savory
+	abstract_type = /datum/crafting_recipe/food/slavic/blini/savory
+	removed_foodtypes = SUGAR|BREAKFAST
 
 /datum/crafting_recipe/food/slavic/blini/dessert
 	abstract_type = /datum/crafting_recipe/food/slavic/blini/dessert
@@ -89,29 +82,25 @@
 	result = /obj/item/food/slavic/blini/ham_cheese
 	removed_foodtypes = SUGAR
 
-/datum/crafting_recipe/food/slavic/blini/fish_cucumber
+/datum/crafting_recipe/food/slavic/blini/savory/fish_cucumber
 	name = "Блины с рыбой"
 	reqs = list(/obj/item/food/pancakes = 2, /obj/item/food/fishmeat = 1, /obj/item/food/grown/cucumber = 1, /obj/item/food/cheese/curd_cheese = 1)
 	result = /obj/item/food/slavic/blini/fish_cucumber
-	removed_foodtypes = SUGAR|BREAKFAST
 
-/datum/crafting_recipe/food/slavic/blini/meat
+/datum/crafting_recipe/food/slavic/blini/savory/meat
 	name = "Блины с мясом"
 	reqs = list(/obj/item/food/pancakes = 2, /obj/item/food/meat/cutlet/plain = 2, /obj/item/food/grown/herbs = 1)
 	result = /obj/item/food/slavic/blini/meat
-	removed_foodtypes = SUGAR|BREAKFAST
 
-/datum/crafting_recipe/food/slavic/blini/potato_mushroom
+/datum/crafting_recipe/food/slavic/blini/savory/potato_mushroom
 	name = "Блины с картошкой и грибами"
 	reqs = list(/obj/item/food/pancakes = 2, /obj/item/food/grown/potato = 1, /obj/item/food/grown/mushroom/plumphelmet = 1)
 	result = /obj/item/food/slavic/blini/potato_mushroom
-	removed_foodtypes = SUGAR|BREAKFAST
 
-/datum/crafting_recipe/food/slavic/blini/beetroot
+/datum/crafting_recipe/food/slavic/blini/savory/beetroot
 	name = "Блины со свеклой"
 	reqs = list(/obj/item/food/pancakes = 2, /obj/item/food/grown/redbeet = 1, /obj/item/food/grown/garlic = 1, /datum/reagent/consumable/mayonnaise = 5)
 	result = /obj/item/food/slavic/blini/beetroot
-	removed_foodtypes = SUGAR|BREAKFAST
 
 /datum/crafting_recipe/food/slavic/blini/meat_cucumber
 	name = "Мясные блины с огурцом"
@@ -146,30 +135,26 @@
 	result = /obj/item/food/slavic/blini/breakfast
 	removed_foodtypes = SUGAR|FRIED
 
-/datum/crafting_recipe/food/slavic/blini/sausage
+/datum/crafting_recipe/food/slavic/blini/savory/sausage
 	name = "Блин с сарделькой"
 	reqs = list(/obj/item/food/pancakes = 1, /obj/item/food/sausage = 1, /obj/item/food/onion_slice = 1, /datum/reagent/consumable/ketchup = 5)
 	result = /obj/item/food/slavic/blini/sausage
-	removed_foodtypes = SUGAR|BREAKFAST
 
-/datum/crafting_recipe/food/slavic/blini/veggie
+/datum/crafting_recipe/food/slavic/blini/savory/veggie
 	name = "Блин с овощами"
 	reqs = list(/obj/item/food/pancakes = 1, /obj/item/food/grown/eggplant = 1, /obj/item/food/grown/onion = 1, /obj/item/food/grown/cucumber = 1, /obj/item/food/grown/tomato = 1)
 	result = /obj/item/food/slavic/blini/veggie
-	removed_foodtypes = SUGAR|BREAKFAST
 
-/datum/crafting_recipe/food/slavic/blini/chicken_cream
+/datum/crafting_recipe/food/slavic/blini/savory/chicken_cream
 	name = "Блин курица со сливками"
 	reqs = list(/obj/item/food/pancakes = 1, /obj/item/food/meat/steak/chicken = 1, /datum/reagent/consumable/cream = 5, /obj/item/food/grown/herbs = 1)
 	result = /obj/item/food/slavic/blini/chicken_cream
 	added_foodtypes = DAIRY
-	removed_foodtypes = SUGAR|BREAKFAST
 
-/datum/crafting_recipe/food/slavic/blini/caesar
+/datum/crafting_recipe/food/slavic/blini/savory/caesar
 	name = "Блин цезарь"
 	reqs = list(/obj/item/food/pancakes = 1, /obj/item/food/meat/steak/chicken = 1, /obj/item/food/grown/tomato = 1, /obj/item/food/grown/cabbage = 1)
 	result = /obj/item/food/slavic/blini/caesar
-	removed_foodtypes = SUGAR|BREAKFAST
 
 /datum/crafting_recipe/food/slavic/blini/meat_shashlik
 	name = "Мясной блин Шашлык"
@@ -247,85 +232,81 @@
 	dish_category = DISH_PASTRY
 	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_porridge
+/datum/crafting_recipe/food/slavic/tvorog_dish
+	abstract_type = /datum/crafting_recipe/food/slavic/tvorog_dish
+	added_foodtypes = SUGAR
+	meal_category = MEAL_DESSERT
+
+/datum/crafting_recipe/food/slavic/tvorog_dish/porridge
 	name = "Творог каша"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5)
 	result = /obj/item/food/slavic/tvorog_porridge
-	added_foodtypes = SUGAR
 	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/tvorog_pumpkin
+/datum/crafting_recipe/food/slavic/tvorog_dish/pumpkin
 	name = "Творог с тыквой"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/pumpkin = 1)
 	result = /obj/item/food/slavic/tvorog_pumpkin
-	added_foodtypes = SUGAR
 	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/tvorog_chocolate
+/datum/crafting_recipe/food/slavic/tvorog_dish/chocolate
 	name = "Творог с шоколадом"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/chocolatebar = 1)
 	result = /obj/item/food/slavic/tvorog_chocolate
+	added_foodtypes = NONE
 	removed_foodtypes = JUNKFOOD
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_orange
+/datum/crafting_recipe/food/slavic/tvorog_dish/orange
 	name = "Творог с апельсином"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/citrus/orange = 1)
 	result = /obj/item/food/slavic/tvorog_orange
-	added_foodtypes = SUGAR
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_cherry
+/datum/crafting_recipe/food/slavic/tvorog_dish/cherry
 	name = "Творог с вишней"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/cherries = 1, /obj/item/food/chocolatebar = 1)
 	result = /obj/item/food/slavic/tvorog_cherry
+	added_foodtypes = NONE
 	removed_foodtypes = JUNKFOOD
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_fruit
+/datum/crafting_recipe/food/slavic/tvorog_dish/fruit
 	name = "Творог с фруктами"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/citrus/lemon = 1, /obj/item/food/grown/berries = 1, /obj/item/food/grown/citrus/orange = 1)
 	result = /obj/item/food/slavic/tvorog_fruit
-	added_foodtypes = SUGAR
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_banana
+/datum/crafting_recipe/food/slavic/tvorog_dish/banana
 	name = "Творог с бананом"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/banana = 1)
 	result = /obj/item/food/slavic/tvorog_banana
-	added_foodtypes = SUGAR
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_berries
+/datum/crafting_recipe/food/slavic/tvorog_dish/berries
 	name = "Творог с ягодами"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/berries = 1)
 	result = /obj/item/food/slavic/tvorog_berries
-	added_foodtypes = SUGAR
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_nuts_honey
+/datum/crafting_recipe/food/slavic/tvorog_dish/nuts_honey
 	name = "Творог с орехами и медом"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/korta_nut = 1, /obj/item/food/slavic/cookie/cooked = 1, /datum/reagent/consumable/honey = 5)
 	result = /obj/item/food/slavic/tvorog_nuts_honey
+	added_foodtypes = NONE
 	unit_test_spawn_extras = list(/obj/item/food/slavic/cookie/cooked/plain = 1)
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorog_apple_berries
+/datum/crafting_recipe/food/slavic/tvorog_dish/apple_berries
 	name = "Творог с яблоком и ягодами"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/slavic/smetana = 1, /datum/reagent/consumable/sugar = 5, /obj/item/food/grown/apple = 1, /obj/item/food/grown/berries = 1, /obj/item/food/grown/korta_nut = 1)
 	result = /obj/item/food/slavic/tvorog_apple_berries
-	added_foodtypes = SUGAR
-	meal_category = MEAL_DESSERT
 
 // --- Syrniki ---
 
-/datum/crafting_recipe/food/slavic/syrnik_raw
+/datum/crafting_recipe/food/slavic/syrnik
+	abstract_type = /datum/crafting_recipe/food/slavic/syrnik
+	meal_category = MEAL_BREAKFAST
+
+/datum/crafting_recipe/food/slavic/syrnik/raw
 	name = "Сырой сырник"
 	reqs = list(/obj/item/food/slavic/tvorog = 1, /obj/item/food/egg = 1, /datum/reagent/consumable/flour = 5, /datum/reagent/consumable/sugar = 5)
 	result = /obj/item/food/slavic/syrnik/raw
 	added_foodtypes = SUGAR|RAW
 	removed_foodtypes = MEAT|EGG
-	meal_category = MEAL_BREAKFAST
 
 /datum/crafting_recipe/food/grill/slavic_syrnik
 	name = "Сырник"
@@ -334,44 +315,38 @@
 	dish_category = DISH_PASTRY
 	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/syrnik_honey
+/datum/crafting_recipe/food/slavic/syrnik/honey
 	name = "Сырники с медом"
 	reqs = list(/obj/item/food/slavic/syrnik/cooked = 3, /datum/reagent/consumable/honey = 5)
 	result = /obj/item/food/slavic/syrnik/serving/honey
-	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/syrnik_berries
+/datum/crafting_recipe/food/slavic/syrnik/berries
 	name = "Сырники с ягодами"
 	reqs = list(/obj/item/food/slavic/syrnik/cooked = 3, /datum/reagent/consumable/berryjuice = 5)
 	result = /obj/item/food/slavic/syrnik/serving/berries
 	added_foodtypes = FRUIT
-	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/syrnik_chocolate
+/datum/crafting_recipe/food/slavic/syrnik/chocolate
 	name = "Сырники с шоколадом"
 	reqs = list(/obj/item/food/slavic/syrnik/cooked = 3, /obj/item/food/chocolatebar = 1)
 	result = /obj/item/food/slavic/syrnik/serving/chocolate
 	removed_foodtypes = JUNKFOOD
-	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/syrnik_condensed_milk
+/datum/crafting_recipe/food/slavic/syrnik/condensed_milk
 	name = "Сырники со сгущенкой"
 	reqs = list(/obj/item/food/slavic/syrnik/cooked = 3, /obj/item/food/slavic/condensed_milk = 1)
 	result = /obj/item/food/slavic/syrnik/serving/condensed_milk
-	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/syrnik_smetana
+/datum/crafting_recipe/food/slavic/syrnik/smetana
 	name = "Сырники со сметаной"
 	reqs = list(/obj/item/food/slavic/syrnik/cooked = 3, /obj/item/food/slavic/smetana = 1)
 	result = /obj/item/food/slavic/syrnik/serving/smetana
-	meal_category = MEAL_BREAKFAST
 
-/datum/crafting_recipe/food/slavic/syrnik_peanut
+/datum/crafting_recipe/food/slavic/syrnik/peanut
 	name = "Сырники с арахисовой пастой"
 	reqs = list(/obj/item/food/slavic/syrnik/cooked = 3, /datum/reagent/consumable/peanut_butter = 5)
 	result = /obj/item/food/slavic/syrnik/serving/peanut
 	added_foodtypes = NUTS
-	meal_category = MEAL_BREAKFAST
 
 // --- Shortbread dough & cookies ---
 
@@ -418,11 +393,15 @@
 	dish_category = DISH_COOKIE
 	meal_category = MEAL_COMPONENT
 
-/datum/crafting_recipe/food/slavic/cookie_raw
+/datum/crafting_recipe/food/slavic/cookie
+	abstract_type = /datum/crafting_recipe/food/slavic/cookie
+	dish_category = DISH_COOKIE
+	meal_category = MEAL_SNACK
+
+/datum/crafting_recipe/food/slavic/cookie/raw
 	name = "Сырое песочное печенье"
 	reqs = list(/obj/item/food/slavic/shortbread_dough_slice = 1)
 	result = /obj/item/food/slavic/cookie/raw/plain
-	dish_category = DISH_COOKIE
 	meal_category = MEAL_COMPONENT
 
 /datum/crafting_recipe/food/oven/slavic_cookie
@@ -432,27 +411,22 @@
 	dish_category = DISH_COOKIE
 	meal_category = MEAL_SNACK
 
-/datum/crafting_recipe/food/slavic/cookie_glazed
+/datum/crafting_recipe/food/slavic/cookie/glazed
 	name = "Песочное печенье с глазурью"
 	reqs = list(/obj/item/food/slavic/cookie/cooked/plain = 1, /obj/item/food/chocolatebar = 1)
 	result = /obj/item/food/slavic/cookie/cooked/glazed
 	removed_foodtypes = JUNKFOOD
-	dish_category = DISH_COOKIE
-	meal_category = MEAL_SNACK
 
-/datum/crafting_recipe/food/slavic/cookie_jam
+/datum/crafting_recipe/food/slavic/cookie/jam
 	name = "Песочное печенье с джемом"
 	reqs = list(/obj/item/food/slavic/cookie/cooked/plain = 1, /datum/reagent/consumable/berryjuice = 2)
 	result = /obj/item/food/slavic/cookie/cooked/jam
 	added_foodtypes = FRUIT
-	dish_category = DISH_COOKIE
-	meal_category = MEAL_SNACK
 
-/datum/crafting_recipe/food/slavic/cookie_zebra_raw
+/datum/crafting_recipe/food/slavic/cookie/zebra_raw
 	name = "Сырое песочное печенье зебра"
 	reqs = list(/obj/item/food/slavic/shortbread_dough_slice = 1, /obj/item/food/slavic/choco_shortbread_dough_slice = 1)
 	result = /obj/item/food/slavic/cookie/raw/zebra
-	dish_category = DISH_COOKIE
 	meal_category = MEAL_COMPONENT
 
 /datum/crafting_recipe/food/oven/slavic_cookie_zebra
@@ -539,26 +513,25 @@
 	dish_category = DISH_CAKE
 	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorozhnik_berries
+/datum/crafting_recipe/food/slavic/cake
+	abstract_type = /datum/crafting_recipe/food/slavic/cake
+	dish_category = DISH_CAKE
+	meal_category = MEAL_DESSERT
+
+/datum/crafting_recipe/food/slavic/cake/tvorozhnik_berries
 	name = "Творожник с ягодами"
 	reqs = list(/obj/item/food/cake/slavic/tvorozhnik = 1, /obj/item/food/grown/berries = 1)
 	result = /obj/item/food/cake/slavic/tvorozhnik_berries
-	dish_category = DISH_CAKE
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorozhnik_condensed_milk
+/datum/crafting_recipe/food/slavic/cake/tvorozhnik_condensed_milk
 	name = "Творожник со сгущенкой"
 	reqs = list(/obj/item/food/cake/slavic/tvorozhnik = 1, /obj/item/food/slavic/condensed_milk = 1)
 	result = /obj/item/food/cake/slavic/tvorozhnik_condensed_milk
-	dish_category = DISH_CAKE
-	meal_category = MEAL_DESSERT
 
-/datum/crafting_recipe/food/slavic/tvorozhnik_berry_smetana
+/datum/crafting_recipe/food/slavic/cake/tvorozhnik_berry_smetana
 	name = "Творожник с ягодами и сметаной"
 	reqs = list(/obj/item/food/cake/slavic/tvorozhnik = 1, /obj/item/food/slavic/smetana = 1, /obj/item/food/grown/berries = 1)
 	result = /obj/item/food/cake/slavic/tvorozhnik_berry_smetana
-	dish_category = DISH_CAKE
-	meal_category = MEAL_DESSERT
 
 /datum/crafting_recipe/food/knife/slavic_tvorozhnik_slice
 	name = "Кусок творожника"
