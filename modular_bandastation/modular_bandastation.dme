@@ -94,7 +94,6 @@
 #include "translations/_translations.dme"
 #include "tts/_tts.dme"
 #include "turfs/_turfs.dme"
-#include "unit_tests/_unit_tests.dme"
 #include "uplink_items/_uplink_items.dme"
 #include "vampire/_vampire.dme"
 #include "weapon/_weapon.dme"
@@ -108,3 +107,6 @@
 #ifndef DISABLE_PRIME_MODPACKS
 #include "prime_only/_prime_only.dme"
 #endif
+
+// Модульные юнит-тесты подключаются в самом конце, чтобы видеть все #define модпаков.
+#include "unit_tests/_unit_tests.dme"

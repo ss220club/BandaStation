@@ -4,264 +4,138 @@
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 MODULAR_ROOT = Path("modular_bandastation")
-UNIT_TESTS_HUB = MODULAR_ROOT / "unit_tests"
-HUB_DME = UNIT_TESTS_HUB / "_unit_tests.dme"
-HUB_DESCRIPTOR = UNIT_TESTS_HUB / "_unit_tests.dm"
-UPSTREAM_UNIT_TESTS_DIR = Path("code/modules/unit_tests")
-
+HUB = MODULAR_ROOT / "unit_tests"
+HUB_DME = HUB / "_unit_tests.dme"
 UNIT_TEST_LINE_RE = re.compile(r"^(/datum/unit_test(?:/[A-Za-z0-9_]+)+)(\s*\(|\s*(?://.*)?$)")
 INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"')
-IF_GUARD_RE = re.compile(
-    r"^\s*#if\s+defined\(UNIT_TESTS\)\s*\|\|\s*defined\(SPACEMAN_DMM\)\s*(?://.*)?$"
-)
+IF_GUARD_RE = re.compile(r"^\s*#if\s+defined\(UNIT_TESTS\)\s*\|\|\s*defined\(SPACEMAN_DMM\)\s*(?://.*)?$")
 ANY_IF_RE = re.compile(r"^\s*#if(?:def|ndef)?\b")
-ELSE_OR_ELIF_RE = re.compile(r"^\s*#(?:else|elif)\b")
+ELSE_RE = re.compile(r"^\s*#(?:else|elif)\b")
 ENDIF_RE = re.compile(r"^\s*#endif\b")
 
 
 def extract_unit_test_types(text: str) -> set[str]:
-    """Return all /datum/unit_test/<...> typepaths declared at top level in DM text."""
     types: set[str] = set()
     for line in text.splitlines():
-        match = UNIT_TEST_LINE_RE.match(line)
-        if not match:
+        m = UNIT_TEST_LINE_RE.match(line)
+        if not m:
             continue
-        type_path = match.group(1)
-        is_proc_header = "(" in match.group(2)
-
+        tp, is_proc = m.group(1), "(" in m.group(2)
         for marker in ("/proc/", "/verb/"):
-            idx = type_path.find(marker)
-            if idx != -1:
-                type_path = type_path[:idx]
-                is_proc_header = False
+            if marker in tp:
+                tp, is_proc = tp.split(marker, 1)[0], False
                 break
-
-        if is_proc_header:
-            parts = type_path.split("/")
-            if len(parts) > 3:
-                type_path = "/".join(parts[:-1])
-
-        if type_path != "/datum/unit_test":
-            types.add(type_path)
+        if is_proc and tp.count("/") > 3:
+            tp = tp.rsplit("/", 1)[0]
+        if tp != "/datum/unit_test":
+            types.add(tp)
     return types
 
 
 def parse_hub_dme(dme_path: Path) -> tuple[set[str], list[str]]:
-    """Return guarded includes from _unit_tests.dme and any structural errors."""
-    errors: list[str] = []
     if not dme_path.is_file():
-        return set(), [f"Missing hub DME file: {dme_path.as_posix()}"]
+        return set(), [f"Missing hub DME: {dme_path.as_posix()}"]
+    hub_root = dme_path.parent.resolve()
+    includes, errors = set(), []
+    guard_depth, in_guard, depth = None, False, 0
 
-    guarded_includes: set[str] = set()
-    guard_depth: int | None = None
-    in_guard_true_branch = False
-    depth = 0
-    for line_no, line in enumerate(dme_path.read_text(encoding="utf-8").splitlines(), 1):
+    for lineno, line in enumerate(dme_path.read_text(encoding="utf-8").splitlines(), 1):
         if IF_GUARD_RE.match(line):
             depth += 1
             if guard_depth is None:
-                guard_depth = depth
-                in_guard_true_branch = True
-            continue
-        if ANY_IF_RE.match(line):
+                guard_depth, in_guard = depth, True
+        elif ANY_IF_RE.match(line):
             depth += 1
-            continue
-        if ELSE_OR_ELIF_RE.match(line):
+        elif ELSE_RE.match(line):
             if guard_depth == depth:
-                in_guard_true_branch = False
-            continue
-        if ENDIF_RE.match(line):
+                in_guard = False
+        elif ENDIF_RE.match(line):
             if guard_depth == depth:
-                guard_depth = None
-                in_guard_true_branch = False
+                guard_depth, in_guard = None, False
             depth = max(0, depth - 1)
-            continue
-        match = INCLUDE_RE.match(line)
-        if not match:
-            continue
-        inc = match.group(1).replace("\\", "/")
-        if inc == "_unit_tests.dm":
-            continue
-        if not in_guard_true_branch:
-            errors.append(
-                f"{dme_path.as_posix()}:{line_no}: `#include \"{inc}\"` must be inside "
-                "`#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)`."
-            )
-            continue
-        target = (UNIT_TESTS_HUB / inc).resolve()
-        hub_resolved = UNIT_TESTS_HUB.resolve()
-        if ".." in Path(inc).parts or not target.is_relative_to(hub_resolved):
-            errors.append(
-                f"{dme_path.as_posix()}:{line_no}: `#include \"{inc}\"` must stay inside "
-                f"`{UNIT_TESTS_HUB.as_posix()}/`."
-            )
-            continue
-        if not target.is_file():
-            errors.append(
-                f"{dme_path.as_posix()}:{line_no}: included file does not exist: {(UNIT_TESTS_HUB / inc).as_posix()}"
-            )
-            continue
-        guarded_includes.add(inc)
-
-    return guarded_includes, errors
+        elif m := INCLUDE_RE.match(line):
+            inc = m.group(1).replace("\\", "/")
+            if inc == "_unit_tests.dm":
+                continue
+            if not in_guard:
+                errors.append(f'{dme_path.as_posix()}:{lineno}: `#include "{inc}"` must be inside UNIT_TESTS guard.')
+                continue
+            target = (dme_path.parent / inc).resolve()
+            if ".." in Path(inc).parts or not target.is_relative_to(hub_root):
+                errors.append(f'{dme_path.as_posix()}:{lineno}: `#include "{inc}"` escapes unit_tests hub.')
+            elif not target.is_file():
+                errors.append(f'{dme_path.as_posix()}:{lineno}: missing included file `{inc}`.')
+            elif inc in includes:
+                errors.append(f'{dme_path.as_posix()}:{lineno}: duplicate `#include "{inc}"`.')
+            else:
+                includes.add(inc)
+    return includes, errors
 
 
-def check_modular_hub() -> list[str]:
-    errors: list[str] = []
-    if not UNIT_TESTS_HUB.is_dir():
-        return [f"Missing modular unit tests hub directory: {UNIT_TESTS_HUB.as_posix()}"]
-
-    valid_modpacks = {
-        p.name
-        for p in MODULAR_ROOT.iterdir()
-        if p.is_dir() and p.name != "unit_tests"
+def check_hub() -> list[str]:
+    modpacks = {
+        m.group(1).split("/", 1)[0]
+        for line in (MODULAR_ROOT / "modular_bandastation.dme").read_text(encoding="utf-8").splitlines()
+        if (m := INCLUDE_RE.match(line)) and "/" in m.group(1) and not m.group(1).startswith("unit_tests/")
     }
+    includes, errors = parse_hub_dme(HUB_DME)
 
-    included_rel_paths, dme_errors = parse_hub_dme(HUB_DME)
-    errors.extend(dme_errors)
-
-    for dm_file in sorted(UNIT_TESTS_HUB.rglob("*.dm")):
-        if dm_file == HUB_DESCRIPTOR:
+    for dm in sorted(HUB.rglob("*.dm")):
+        if dm.name == "_unit_tests.dm":
             continue
-
-        rel_from_hub = dm_file.relative_to(UNIT_TESTS_HUB)
-        rel_posix = rel_from_hub.as_posix()
-        parts = rel_from_hub.parts
-
-        if len(parts) < 2:
-            errors.append(
-                f"{dm_file.as_posix()}: modular unit tests must live in "
-                "`modular_bandastation/unit_tests/<modpack>/<file>.dm`."
-            )
+        rel = dm.relative_to(HUB)
+        if len(rel.parts) < 2 or rel.parts[0] not in modpacks:
+            errors.append(f"{dm.as_posix()}: must live under `modular_bandastation/unit_tests/<modpack>/`.")
             continue
-
-        modpack = parts[0]
-        if modpack not in valid_modpacks:
-            errors.append(
-                f"{dm_file.as_posix()}: directory `{modpack}` does not match any modpack "
-                f"under `{MODULAR_ROOT.as_posix()}/`."
-            )
-
-        if rel_posix not in included_rel_paths:
-            errors.append(
-                f"{dm_file.as_posix()}: file is not included in `{HUB_DME.as_posix()}` "
-                f"(`#include \"{rel_posix}\"`)."
-            )
-
-        expected_re = re.compile(
-            rf"^/datum/unit_test/banda/{re.escape(modpack)}__[A-Za-z0-9_]+$"
-        )
-        text = dm_file.read_text(encoding="utf-8")
-        for test_type in sorted(extract_unit_test_types(text)):
-            if not expected_re.match(test_type):
-                errors.append(
-                    f"{dm_file.as_posix()}: unit test `{test_type}` must match "
-                    f"`/datum/unit_test/banda/{modpack}__<case>` (no extra `/` segments)."
-                )
-
+        if rel.as_posix() not in includes:
+            errors.append(f'{dm.as_posix()}: not included in `{HUB_DME.as_posix()}`.')
+        modpack_id = rel.parts[0].lstrip("~_")
+        expected = re.compile(rf"^/datum/unit_test/banda/{re.escape(modpack_id)}__[A-Za-z0-9_]+$")
+        types = sorted(extract_unit_test_types(dm.read_text(encoding="utf-8")))
+        if not types:
+            errors.append(f"{dm.as_posix()}: no `/datum/unit_test/banda/{modpack_id}__<case>` declared.")
+        for tp in types:
+            if not expected.match(tp):
+                errors.append(f"{dm.as_posix()}: `{tp}` must match `/datum/unit_test/banda/{modpack_id}__<case>`.")
     return errors
 
 
-def is_upstream_merge_pr() -> bool:
-    head_ref = os.environ.get("GITHUB_HEAD_REF", "")
-    head_repo = os.environ.get("PR_HEAD_REPO", "")
-    target_repo = os.environ.get("GITHUB_REPOSITORY", "")
-    return bool(target_repo) and head_repo == target_repo and head_ref == "merge-upstream"
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
 
-def run_git(args: list[str]) -> str:
-    proc = subprocess.run(
-        ["git", *args],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    return proc.stdout
-
-
-def resolve_diff_base(base_ref: str) -> str:
-    try:
-        return run_git(["merge-base", base_ref, "HEAD"]).strip()
-    except subprocess.CalledProcessError:
-        return base_ref
-
-
-def check_upstream_unit_tests_diff(base_ref: str) -> list[str]:
-    if is_upstream_merge_pr():
-        print("Skipping upstream unit_tests ban check for upstream merge PR.")
-        return []
-
+def check_diff(base_ref: str) -> list[str]:
     errors: list[str] = []
-    resolved_base = resolve_diff_base(base_ref)
-
-    name_status = run_git(
-        ["diff", "--name-status", resolved_base, "HEAD", "--", UPSTREAM_UNIT_TESTS_DIR.as_posix()]
-    )
-    for raw_line in name_status.splitlines():
-        if not raw_line.strip():
+    for raw in git("diff", "--no-renames", "--name-status", base_ref, "HEAD", "--", "*.dm").splitlines():
+        if not raw.strip():
             continue
-        parts = raw_line.split("\t")
-        status = parts[0]
-        file_path = parts[-1]
-        if not file_path.endswith(".dm"):
+        status, path = raw.split("\t", 1)
+        if path.startswith("modular_bandastation/unit_tests/"):
             continue
-
-        if status.startswith("A"):
-            errors.append(
-                f"{file_path}: adding new unit test files in `{UPSTREAM_UNIT_TESTS_DIR.as_posix()}/` "
-                f"is forbidden. Put BandaStation tests in `{UNIT_TESTS_HUB.as_posix()}/<modpack>/`."
-            )
+        if status == "A" and path.startswith("code/modules/unit_tests/"):
+            errors.append(f"{path}: new unit tests must be added under `modular_bandastation/unit_tests/<modpack>/`.")
             continue
-
-        if status.startswith(("M", "R")):
-            old_path = parts[1] if status.startswith("R") else file_path
-            try:
-                old_text = run_git(["show", f"{resolved_base}:{old_path}"])
-            except subprocess.CalledProcessError:
-                old_text = ""
-            new_path = Path(file_path)
-            if not new_path.is_file():
-                continue
-            new_text = new_path.read_text(encoding="utf-8")
-            added_types = extract_unit_test_types(new_text) - extract_unit_test_types(old_text)
-            for test_type in sorted(added_types):
-                errors.append(
-                    f"{file_path}: adding new unit test `{test_type}` in upstream "
-                    f"`{UPSTREAM_UNIT_TESTS_DIR.as_posix()}/` is forbidden. "
-                    f"Use `{UNIT_TESTS_HUB.as_posix()}/<modpack>/` instead."
-                )
-
+        if status in {"A", "M"} and Path(path).is_file():
+            old = git("show", f"{base_ref}:{path}") if status == "M" else ""
+            for tp in sorted(extract_unit_test_types(Path(path).read_text(encoding="utf-8")) - extract_unit_test_types(old)):
+                errors.append(f"{path}: new unit test `{tp}` must live under `modular_bandastation/unit_tests/<modpack>/`.")
     return errors
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--base-ref",
-        default=None,
-        help="Git base ref (e.g. origin/master) to enforce no new upstream unit tests.",
-    )
-    args = parser.parse_args()
-
-    errors = check_modular_hub()
-    if args.base_ref:
-        errors.extend(check_upstream_unit_tests_diff(args.base_ref))
-
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base-ref", default=None)
+    args = ap.parse_args()
+    errors = check_hub() + (check_diff(args.base_ref) if args.base_ref else [])
     if errors:
-        print("Modular unit test check failed:", file=sys.stderr)
-        for err in errors:
-            print(f"  - {err}", file=sys.stderr)
+        print("\n".join(f"- {e}" for e in errors), file=sys.stderr)
         return 1
-
     print("Modular unit test check passed.")
     return 0
 

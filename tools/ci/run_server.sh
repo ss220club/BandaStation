@@ -20,20 +20,24 @@ fi
 #set the map
 cp _maps/map_jsons/$MAP.json ci_test/data/next_map.json
 
+DD_ARGS=(-close -trusted -verbose -params "log-directory=ci")
 AUXTOOLS_BIN="${AUXTOOLS_DIR:-$HOME/auxtools}/auxtools"
+cd ci_test
 if [ -n "${COVERAGE_OUTPUT:-}" ] && [ -x "$AUXTOOLS_BIN" ]; then
-    COVERAGE_ABS="$(realpath -m "$COVERAGE_OUTPUT")"
+    COVERAGE_ABS="$(realpath -m "../$COVERAGE_OUTPUT")"
     mkdir -p "$(dirname "$COVERAGE_ABS")"
     rm -f "$COVERAGE_ABS"
-    cd ci_test
-    "$AUXTOOLS_BIN" launch tgstation.dmb \
-        --byond "$HOME/BYOND/byond" \
-        --no-hot-reload \
-        --lcov "$COVERAGE_ABS" \
-        -- -close -trusted -verbose -params "log-directory=ci"
+    if ! "$AUXTOOLS_BIN" launch tgstation.dmb --byond "$HOME/BYOND/byond" --no-hot-reload --lcov "$COVERAGE_ABS" -- "${DD_ARGS[@]}"; then
+        if [ ! -d data/logs/ci ] && [ ! -f data/unit_tests.json ]; then
+            echo "::warning::auxtools launch failed before server startup; falling back to DreamDaemon."
+            rm -f "$COVERAGE_ABS"
+            DreamDaemon tgstation.dmb "${DD_ARGS[@]}"
+        else
+            exit 1
+        fi
+    fi
 else
-    cd ci_test
-    DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci"
+    DreamDaemon tgstation.dmb "${DD_ARGS[@]}"
 fi
 
 cd ..
