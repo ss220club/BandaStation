@@ -20,6 +20,10 @@ on:
       max_required_byond_client:
         required: true
         type: string
+      collect_coverage:
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   run_integration_tests:
@@ -48,7 +52,7 @@ jobs:
             dependencies.sh
             SQL/tgstation_schema.sql
             SQL/tgstation_schema_prefixed.sql
-            tools/ci/coverage_report.py
+            tools/ci/220_code_coverage/install_auxtools.sh
             tools/ci/install_byond.sh
             tools/ci/install_dreamluau.sh
             tools/ci/install_rust_g.sh
@@ -74,13 +78,9 @@ jobs:
             bash tools/ci/install_dreamluau.sh
 
         - name: Install auxtools for PR diff coverage
-          if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major
-          continue-on-error: true
+          if: inputs.collect_coverage
           run: |
-            source dependencies.sh
-            mkdir -p "$HOME/auxtools"
-            wget -qO- "https://github.com/auxtools/auxtools/releases/download/v${AUXTOOLS_VERSION}/auxtools-linux.tar.gz" | tar -xz -C "$HOME/auxtools"
-            chmod +x "$HOME/auxtools/auxtools"
+            bash tools/ci/220_code_coverage/install_auxtools.sh
 
       # Excluded from the above parallel group because it reads event.json as it loads, and the runner empties and rewrites that file whenever another step starts (actions/runner#4641)
       - name: Download build artifact
@@ -104,33 +104,18 @@ jobs:
       - name: Run unit tests
         id: run_tests
         env:
-          COVERAGE_OUTPUT: ${{ github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major && 'data/coverage.info' || '' }}
+          COLLECT_COVERAGE: ${{ inputs.collect_coverage }}
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
           bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
 
-      - name: Generate PR diff coverage report
-        if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major && steps.run_tests.outcome == 'success'
-        continue-on-error: true
-        run: |
-          [ -s data/coverage.info ] || exit 0
-          git sparse-checkout add code
-          git fetch --no-tags --depth=2 origin "$GITHUB_REF"
-          python3 tools/ci/coverage_report.py --lcov data/coverage.info --base-ref HEAD^1 --commit-sha "${{ github.event.pull_request.head.sha }}" --output-md data/coverage_report.md
-          echo "${{ github.event.pull_request.number }}" > data/pr_number.txt
-          cat data/coverage_report.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload PR coverage report
-        if: github.event_name == 'pull_request' && inputs.map == 'runtimestation_minimal' && !inputs.major && steps.run_tests.outcome == 'success'
-        continue-on-error: true
+      - name: Upload coverage data
+        if: inputs.collect_coverage
         uses: actions/upload-artifact@v7
         with:
-          name: pr-coverage-report
-          path: |
-            data/pr_number.txt
-            data/coverage_report.md
-          retention-days: 3
-          if-no-files-found: ignore
+          name: coverage-info
+          path: data/coverage.info
+          retention-days: 1
 
       - name: Upload screenshot tests
         if: always()
