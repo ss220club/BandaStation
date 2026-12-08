@@ -19,6 +19,12 @@
 	inhand_icon_state = null
 	venue_value = FOOD_PRICE_CHEAP
 
+/obj/item/food/slavic/on_craft_completion(list/components, datum/crafting_recipe/current_recipe, atom/crafter)
+	. = ..()
+	if(istype(current_recipe, /datum/crafting_recipe/food/slavic))
+		var/datum/crafting_recipe/food/slavic/recipe = current_recipe
+		recipe.return_ingredient_bowls(components, src)
+
 // --- Blini ---
 
 /obj/item/food/slavic/meat_blini
@@ -41,6 +47,12 @@
 
 /obj/item/food/slavic/meat_blini_raw/make_grillable()
 	AddComponent(/datum/component/grillable, /obj/item/food/slavic/meat_blini, rand(20 SECONDS, 30 SECONDS), TRUE, TRUE)
+
+/obj/item/food/slavic/meat_blini_raw/food_grilled(datum/source, obj/item/food/grill_result)
+	. = ..()
+	for(var/datum/reagent/consumable/nutriment/nutriment in grill_result.reagents.reagent_list)
+		if(nutriment.carry_food_tastes)
+			nutriment.data = counterlist_normalise(grill_result.tastes.Copy())
 
 /obj/item/food/slavic/blini
 	abstract_type = /obj/item/food/slavic/blini
@@ -472,6 +484,15 @@
 /obj/item/food/slavic/syrnik/raw/make_grillable()
 	AddComponent(/datum/component/grillable, /obj/item/food/slavic/syrnik/cooked, rand(30 SECONDS, 40 SECONDS), TRUE, TRUE)
 
+/obj/item/food/slavic/syrnik/raw/food_grilled(datum/source, obj/item/food/grill_result)
+	. = ..()
+	grill_result.reagents.convert_reagent(/datum/reagent/consumable/flour, /datum/reagent/consumable/nutriment)
+	grill_result.reagents.convert_reagent(/datum/reagent/consumable/eggyolk, /datum/reagent/consumable/nutriment/protein)
+	grill_result.reagents.convert_reagent(/datum/reagent/consumable/eggwhite, /datum/reagent/consumable/nutriment/protein)
+	for(var/datum/reagent/consumable/nutriment/nutriment in grill_result.reagents.reagent_list)
+		if(nutriment.carry_food_tastes)
+			nutriment.data = counterlist_normalise(grill_result.tastes.Copy())
+
 /obj/item/food/slavic/syrnik/serving
 	abstract_type = /obj/item/food/slavic/syrnik/serving
 	crafting_complexity = FOOD_COMPLEXITY_3
@@ -693,6 +714,12 @@
 	foodtypes = DAIRY|SUGAR|GRAIN
 	crafting_complexity = FOOD_COMPLEXITY_3
 	yield = 6
+
+/obj/item/food/cake/slavic/on_craft_completion(list/components, datum/crafting_recipe/current_recipe, atom/crafter)
+	. = ..()
+	if(istype(current_recipe, /datum/crafting_recipe/food/slavic))
+		var/datum/crafting_recipe/food/slavic/recipe = current_recipe
+		recipe.return_ingredient_bowls(components, src)
 
 /obj/item/food/cakeslice/slavic
 	abstract_type = /obj/item/food/cakeslice/slavic

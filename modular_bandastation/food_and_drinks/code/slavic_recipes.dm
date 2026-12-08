@@ -2,6 +2,17 @@
 	abstract_type = /datum/crafting_recipe/food/slavic
 	dish_category = DISH_PASTRY
 
+/** Reuses one ingredient bowl for a plated result and returns any remaining bowls. */
+/datum/crafting_recipe/food/slavic/proc/return_ingredient_bowls(list/components, obj/item/food/result)
+	var/reuse_bowl = result.trash_type == /obj/item/reagent_containers/cup/bowl
+	for(var/obj/item/food/ingredient in components)
+		if(ingredient.trash_type != /obj/item/reagent_containers/cup/bowl)
+			continue
+		if(reuse_bowl)
+			reuse_bowl = FALSE
+			continue
+		SEND_SIGNAL(ingredient, COMSIG_ITEM_USED_AS_INGREDIENT, result)
+
 // --- Blini ---
 
 /datum/crafting_recipe/food/slavic/blini
