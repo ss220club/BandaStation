@@ -142,25 +142,35 @@ def parse_dm_procs(text: str) -> list[tuple[str, str, int, int]]:
     return spans
 
 
-def fmt_ranges(lines: list[int]) -> str:
-    if not lines:
-        return "—"
-    sl = sorted(set(lines))
-    out, a, b = [], sl[0], sl[0]
-    for x in sl[1:]:
-        if x == b + 1:
-            b = x
-        else:
-            out.append(f"{a}" if a == b else f"{a}-{b}")
-            a = b = x
-    return ", ".join(out + [f"{a}" if a == b else f"{a}-{b}"])
+def dot(pct: float) -> str:
+    return "🔴" if pct == 0 else ("🟡" if pct < 80 else "🟢")
+
+
+def render_category(title: str, groups: dict[str, list[tuple[str, bool, int, int]]]) -> list[str]:
+    if not groups:
+        return []
+    out = [f"#### {title}", ""]
+    for label, plist in sorted(groups.items(), key=lambda kv: (sum(x[2] for x in kv[1]) / max(1, sum(x[3] for x in kv[1])), kv[0])):
+        c, t = sum(x[2] for x in plist), sum(x[3] for x in plist)
+        pct = c / t * 100
+        out += [
+            "<details>",
+            f"<summary><code>{label}</code> — {dot(pct)} <b>{pct:.1f}%</b> ({c}/{t} строк · {len(plist)} проков)</summary>",
+            "",
+            "| Статус | Proc | Покрытие |",
+            "| --- | --- | --- |",
+        ]
+        for pn, is_new, pc, pt in sorted(plist, key=lambda x: (x[2] / x[3], x[0])):
+            pp = pc / pt * 100
+            out.append(f"| `{'NEW' if is_new else 'CHANGED'}` | `{pn}` | {dot(pp)} {pp:.0f}% ({pc}/{pt}) |")
+        out += ["", "</details>", ""]
+    return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--lcov", required=True)
     ap.add_argument("--base-ref", required=True)
-    ap.add_argument("--map-name", default="runtimestation_minimal")
     ap.add_argument("--commit-sha", default="HEAD")
     ap.add_argument("--output-md", default=None)
     args = ap.parse_args()
@@ -168,7 +178,8 @@ def main() -> int:
     root = Path(".")
     lcov = parse_lcov(Path(args.lcov))
     raw_to_paths, path_to_raw = build_include_index(root)
-    rows: list[tuple[str, str, str, bool, bool, list[int], list[int]]] = []
+    # (file, type, proc, is_new, never_called, cov, total)
+    rows: list[tuple[str, str, str, bool, bool, int, int]] = []
     tot_cov = tot_exec = 0
 
     for fpath, ch_lines in sorted(parse_diff(args.base_ref).items()):
@@ -177,37 +188,50 @@ def main() -> int:
         if not exec_ch:
             continue
         spans = parse_dm_procs((root / fpath).read_text(encoding="utf-8", errors="replace")) if (root / fpath).is_file() else []
-        grouped: dict[tuple[str, str, int, int], tuple[list[int], list[int]]] = defaultdict(lambda: ([], []))
+        grouped: dict[tuple[str, str, int, int], list[int]] = defaultdict(list)
         for ln in exec_ch:
             sp = next((s for s in spans if s[2] <= ln <= s[3]), ("(file-level)", fpath, 0, 0))
-            (grouped[sp][0] if fcov[ln] > 0 else grouped[sp][1]).append(ln)
+            grouped[sp].append(ln)
             tot_cov += int(fcov[ln] > 0)
             tot_exec += 1
-        for (tp, pn, s_ln, e_ln), (cov_l, uncov_l) in sorted(grouped.items()):
-            sp_exec = [l for l in fcov if s_ln <= l <= e_ln] if s_ln else (cov_l + uncov_l)
-            rows.append((fpath, tp, pn, bool(s_ln) and s_ln in ch_lines and bool(sp_exec) and all(l in ch_lines for l in sp_exec), bool(sp_exec) and all(fcov[l] == 0 for l in sp_exec), cov_l, uncov_l))
+        for (tp, pn, s_ln, e_ln), lns in sorted(grouped.items()):
+            sp_exec = [l for l in fcov if s_ln <= l <= e_ln] if s_ln else lns
+            is_new = bool(s_ln) and s_ln in ch_lines and bool(sp_exec) and all(l in ch_lines for l in sp_exec)
+            never_called = bool(sp_exec) and all(fcov[l] == 0 for l in sp_exec)
+            rows.append((fpath, tp, pn, is_new, never_called, sum(1 for l in lns if fcov[l] > 0), len(lns)))
 
     out = [MARKER]
     if not tot_exec:
-        out += ["## PR Diff Coverage: N/A", "", f"В этом PR нет изменённых исполняемых строк `.dm` (карта: `{args.map_name}`, коммит `{args.commit_sha[:7]}`)."]
+        out += ["## PR Diff Coverage: N/A", "", f"В этом PR нет изменённых исполняемых строк `.dm` (коммит `{args.commit_sha[:7]}`)."]
     else:
-        out += [f"## PR Diff Coverage: **{tot_cov / tot_exec * 100:.1f}%** ({tot_cov}/{tot_exec} строк)", "", f"Карта: `{args.map_name}` | Коммит: `{args.commit_sha[:7]}` | Затронуто проков: **{len(rows)}**", ""]
-        if zeros := [r for r in rows if r[4]]:
-            out += [f"### Невызванные проки (0%): {len(zeros)}", ""] + [
-                f"- `{tp}` → `[{'NEW' if nw else 'CHANGED'}] {pn}` — `0/{len(ul)}` (`{fp}`: {fmt_ranges(ul)})"
-                for fp, tp, pn, nw, _, _, ul in sorted(zeros, key=lambda r: (r[1], r[2]))
-            ] + [""]
-        by_type: dict[str, list[tuple[str, str, str, bool, bool, list[int], list[int]]]] = defaultdict(list)
-        for r in rows:
-            by_type[r[1]].append(r)
-        out += ["<details>", "<summary>Подробная разбивка по типам и прокам</summary>", ""]
-        for tp, plist in sorted(by_type.items(), key=lambda kv: (sum(len(x[5]) for x in kv[1]) / max(1, sum(len(x[5]) + len(x[6]) for x in kv[1])), kv[0])):
-            tc, tt = sum(len(x[5]) for x in plist), sum(len(x[5]) + len(x[6]) for x in plist)
-            out += [f"#### `{tp}` ({tc / tt * 100:.1f}%, {tc}/{tt})", "| Статус | Proc | Покрытие | Непокрытые строки | Файл |", "| --- | --- | --- | --- | --- |"] + [
-                f"| `{'NEW' if nw else 'CHANGED'}` | `{pn}` | {len(cl) / (len(cl) + len(ul)) * 100:.0f}% ({len(cl)}/{len(cl) + len(ul)}) | {fmt_ranges(ul)} | `{fp}` |"
-                for fp, _, pn, nw, _, cl, ul in sorted(plist, key=lambda x: (len(x[5]) / (len(x[5]) + len(x[6])), x[2]))
-            ] + [""]
-        out += ["</details>", "", "> ℹ️ Покрытие фиксирует исполнение строк (`auxtools --lcov`). `Initialize()`/`Destroy()` атомов вызываются в `create_and_destroy`."]
+        pct = tot_cov / tot_exec * 100
+        new_r = [r for r in rows if r[3]]
+        chg_r = [r for r in rows if not r[3]]
+        out += [
+            f"## PR Diff Coverage: {dot(pct)} **{pct:.1f}%** ({tot_cov}/{tot_exec} строк) · `{args.commit_sha[:7]}`",
+            "",
+            "| Покрытие строк | Новые проки (вызвано) | Изменённые проки | Невызвано (0%) |",
+            "| :---: | :---: | :---: | :---: |",
+            f"| {dot(pct)} **{pct:.1f}%** ({tot_cov}/{tot_exec}) | {sum(1 for r in new_r if not r[4])} / {len(new_r)} | {sum(1 for r in chg_r if not r[4])} / {len(chg_r)} | {sum(1 for r in rows if r[4])} / {len(rows)} |",
+            "",
+        ]
+        globals_g: dict[str, list[tuple[str, bool, int, int]]] = defaultdict(list)
+        datums_g: dict[str, list[tuple[str, bool, int, int]]] = defaultdict(list)
+        objects_g: dict[str, list[tuple[str, bool, int, int]]] = defaultdict(list)
+        for fp, tp, pn, is_new, _, c, t in rows:
+            target = globals_g[fp] if tp in ("(global)", "(file-level)") else (datums_g[tp] if tp.startswith("/datum/") else objects_g[tp])
+            target.append((pn, is_new, c, t))
+
+        total_groups = len(globals_g) + len(datums_g) + len(objects_g)
+        out += [
+            "<details>",
+            f"<summary>Разбивка по типам ({total_groups} групп · {len(rows)} проков)</summary>",
+            "",
+            *render_category("Globals (по файлам)", globals_g),
+            *render_category("Datums", datums_g),
+            *render_category("Objects и остальные", objects_g),
+            "</details>",
+        ]
 
     md = "\n".join(out) + "\n"
     if args.output_md:

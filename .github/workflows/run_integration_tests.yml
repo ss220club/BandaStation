@@ -116,7 +116,7 @@ jobs:
           [ -s data/coverage.info ] || exit 0
           git sparse-checkout add code
           git fetch --no-tags --depth=2 origin "$GITHUB_REF"
-          python3 tools/ci/coverage_report.py --lcov data/coverage.info --base-ref HEAD^1 --map-name "${{ inputs.map }}" --commit-sha "${{ github.event.pull_request.head.sha }}" --output-md data/coverage_report.md
+          python3 tools/ci/coverage_report.py --lcov data/coverage.info --base-ref HEAD^1 --commit-sha "${{ github.event.pull_request.head.sha }}" --output-md data/coverage_report.md
           echo "${{ github.event.pull_request.number }}" > data/pr_number.txt
           cat data/coverage_report.md >> "$GITHUB_STEP_SUMMARY"
 

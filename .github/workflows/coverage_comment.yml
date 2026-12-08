@@ -43,7 +43,9 @@ jobs:
             if (!body.startsWith(marker)) return core.setFailed('Coverage report missing expected marker.');
             if (body.length > 60000) {
               body = body.slice(0, 59800);
-              if (body.includes('<details>') && !body.includes('</details>')) body += '\n</details>';
+              const openCount = (body.match(/<details/g) || []).length;
+              const closeCount = (body.match(/<\/details>/g) || []).length;
+              if (openCount > closeCount) body += '\n' + '</details>\n'.repeat(openCount - closeCount);
               body += '\n\n... *(отчёт обрезан; полная версия в артефакте `pr-coverage-report`)*\n';
             }
             const { owner, repo } = context.repo;
