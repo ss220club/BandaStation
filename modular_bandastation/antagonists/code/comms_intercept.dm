@@ -20,6 +20,8 @@
 #define COMMS_INTERCEPT_TAP_EMP_TIME (2 MINUTES)
 #define COMMS_INTERCEPT_RECEIVER_EMP_TIME (60 SECONDS)
 #define COMMS_INTERCEPT_EXTRACT_TIME (30 SECONDS)
+#define COMMS_TAP_SEARCH_TIME (30 SECONDS)
+#define COMMS_TAP_REMOVE_TIME (10 SECONDS)
 #define COMMS_INTERCEPT_MAX_LOG_ENTRIES 400
 /// Extra load on the receiver's area APC while transmitting, shows up on the power monitor
 #define COMMS_INTERCEPT_RECEIVER_LOAD (10 KILO WATTS)
@@ -179,6 +181,8 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 
 /datum/objective/comms_intercept/Destroy()
 	if(GLOB.comms_intercept == src)
+		for(var/obj/item/comms_tap/tap as anything in active_taps.Copy())
+			tap.detach()
 		GLOB.comms_intercept = null
 	active_taps.Cut()
 	receiver_ref = null
@@ -211,20 +215,17 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		return FALSE
 	return disk in owner.current.get_all_contents()
 
-/datum/objective/comms_intercept/proc/on_intercepted_message(datum/signal/subspace/vocal/signal)
+/datum/objective/comms_intercept/proc/on_intercepted_message(datum/signal/subspace/vocal/signal, datum/signal/subspace/vocal/root)
 	if(upload_done || failed)
 		return
-	var/datum/signal/subspace/root = signal
-	while(root.original)
-		root = root.original
+	var/obj/item/comms_intercept_receiver/receiver = receiver_ref?.resolve()
+	if(receiver?.status == COMMS_RECEIVER_UPLOADING)
+		signal.data["message"] = Gibberish(signal.data["message"], TRUE, 100)
 	// world.time in the key in case a deleted signal's ref gets reused
 	var/signal_key = "[REF(root)]-[world.time]"
 	if(signal_key == last_signal_key)
 		return
 	last_signal_key = signal_key
-	var/obj/item/comms_intercept_receiver/receiver = receiver_ref?.resolve()
-	if(receiver?.status == COMMS_RECEIVER_UPLOADING)
-		signal.data["message"] = Gibberish(signal.data["message"], TRUE, 100)
 	if(messages_collected >= target_amount)
 		return
 	var/atom/movable/speaker = signal.virt?.source
@@ -243,6 +244,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	messages_collected++
 	give_hints(receiver)
 	receiver.update_status()
+	return TRUE
 
 /datum/objective/comms_intercept/proc/has_listening_tap()
 	for(var/obj/item/comms_tap/tap as anything in active_taps)
@@ -276,7 +278,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		report_direction(receiver)
 	if(percent >= COMMS_INTERCEPT_DIRECTION_PERCENT && !heads_warned)
 		heads_warned = TRUE
-		warn_heads()
+		INVOKE_ASYNC(src, PROC_REF(warn_heads))
 
 /// Nobody checks the server logs on their own, so point the heads at them
 /datum/objective/comms_intercept/proc/warn_heads()
@@ -324,7 +326,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	var/closest_distance
 	for(var/obj/item/comms_tap/tap as anything in active_taps)
 		var/turf/tap_turf = get_turf(tap)
-		if(!tap_turf)
+		if(!tap_turf || !tap.is_listening())
 			continue
 		var/distance = comms_intercept_tap_distance(tap_turf, receiver_turf)
 		if(isnull(closest_distance) || distance < closest_distance)
@@ -334,7 +336,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 /// Shows up in the log browser of every server that handles a department channel
 /datum/objective/comms_intercept/proc/add_server_log(text)
 	for(var/obj/machinery/telecomms/server/server in GLOB.telecomm_machines)
-		if(!length(server.freq_listening & comms_intercept_frequencies()))
+		if(length(server.freq_listening) && !length(server.freq_listening & comms_intercept_frequencies()))
 			continue
 		var/datum/comm_log_entry/log = new
 		log.input_type = "Corrupt File"
@@ -364,11 +366,12 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		machine.emp_act(EMP_HEAVY)
 
 /datum/objective/comms_intercept/proc/on_receiver_destroyed(obj/item/comms_intercept_receiver/receiver)
-	// Until the transmission is done the data is still on the tap
-	if(disk_ref || is_collected() || receiver_ref?.resolve() != receiver)
+	if(!receiver_ref || receiver_ref != receiver.weak_reference)
 		return
-	failed = TRUE
 	receiver_ref = null
+	// The tap can still yield a dump before transmission finishes.
+	if(!disk_ref && !is_collected())
+		failed = TRUE
 
 /obj/item/storage/box/syndie_kit/comms_intercept
 	name = "comms intercept kit"
@@ -376,7 +379,11 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 
 /obj/item/storage/box/syndie_kit/comms_intercept/PopulateContents()
 	new /obj/item/comms_tap(src)
-	new /obj/item/comms_intercept_receiver(src)
+	var/obj/item/comms_intercept_receiver/receiver = new(src)
+	var/datum/objective/comms_intercept/objective = GLOB.comms_intercept
+	// A fallback pod can deliver a new kit if the original never left nullspace.
+	if(objective && !objective.failed && !get_turf(objective.receiver_ref?.resolve()))
+		objective.receiver_ref = WEAKREF(receiver)
 	new /obj/item/disk/computer(src)
 	new /obj/item/paper/guides/antag/comms_intercept(src)
 
@@ -413,7 +420,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	<p>Жучков можно поставить несколько. Запасные жучки вы можете приобрести в аплинке.</p>\
 	<div [stage]><span [badge]>2</span>СБОР ПАКЕТОВ</div>\
 	<p>В укромном месте прикрутите приёмник перехвата <b>гаечным ключом</b>. Для его работы нужно много энергии. Работая в паре с жучком, приёмник начнёт обработку пакетов, проходящих через его машину. Осторожно, приёмник у вас всего один.</p>\
-	<p>Общий канал не шифруется. Понадобится от 40 до 100 пакетов в зависимости от численности экипажа и сложности шифра. Прогресс сбора отображается на приёмнике. Осмотрите его дисплей: там же появится сообщение, когда сбор пакетов будет закончен.</p>\
+	<p>Общий канал не шифруется. Понадобится от 40 до 100 пакетов в зависимости от численности экипажа. Прогресс сбора отображается на приёмнике. Осмотрите его дисплей: там же появится сообщение, когда сбор пакетов будет закончен.</p>\
 	<p><b>Статусы приёмника</b></p>\
 	<ul>\
 	<li>Индикатор не горит, если приёмник выключен, не получает сигнал от жучка или дамп уже записан на диск.</li>\
@@ -426,7 +433,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	<div [stage]><span [badge]>3</span>Запись ключей шифрования</div>\
 	<p>Когда пакеты собраны, необходимо передать все собранные данные одним из двух способов.</p>\
 	<div [sub]>Способ 1. Передача через приёмник</div>\
-	<p>Запустите передачу на вашем приёмнике.</p>\
+	<p>Запустите передачу на вашем приёмнике. Хотя бы один жучок должен работать до конца передачи. При потере сигнала передача приостановится.</p>\
 	<ol>\
 	<li>Нажмите на приёмник. Если индикатор стал жёлтым, процесс начался.</li>\
 	<li>Вы можете узнать примерное время завершения передачи, осмотрев дисплей приёмника. Скорость передачи тем выше, чем ближе устройство к телекоммуникациям.</li>\
@@ -508,6 +515,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	/// Heard traffic while packets were still being collected, so it has a dump to hand over
 	var/has_data = FALSE
 	var/extracting = FALSE
+	var/discovered = FALSE
 
 /obj/item/comms_tap/Destroy()
 	detach()
@@ -550,6 +558,8 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		return
 	UnregisterSignal(host, list(COMSIG_TELECOMMS_RELAY_INFORMATION, COMSIG_ATOM_EMP_ACT, COMSIG_QDELETING))
 	host = null
+	discovered = FALSE
+	has_data = FALSE
 	update_active()
 
 /obj/item/comms_tap/proc/update_active()
@@ -566,7 +576,12 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 
 /obj/item/comms_tap/proc/on_relay(datum/source, datum/signal/subspace/signal)
 	SIGNAL_HANDLER
-	if(!istype(signal, /datum/signal/subspace/vocal) || !(signal.frequency in comms_intercept_frequencies()) || !signal.data["message"])
+	if(!istype(signal, /datum/signal/subspace/vocal) || !signal.data["message"])
+		return
+	var/datum/signal/subspace/vocal/root = signal
+	while(root.original)
+		root = root.original
+	if(!(root.source_frequency in comms_intercept_frequencies()))
 		return
 	// Pulling the dump off the board drowns the tapped channels in static
 	if(extracting)
@@ -577,9 +592,8 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	var/datum/objective/comms_intercept/objective = GLOB.comms_intercept
 	if(!objective)
 		return
-	if(objective.messages_collected < objective.target_amount)
+	if(objective.on_intercepted_message(signal, root))
 		has_data = TRUE
-	objective.on_intercepted_message(signal)
 
 /obj/item/comms_tap/proc/on_host_emp(datum/source, severity, protection)
 	SIGNAL_HANDLER
@@ -635,6 +649,8 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	if(!uploading && objective.is_collected() && user.mind == objective.owner)
 		. += span_notice("Пакеты собраны. Запустите передачу, нажав на закреплённый приёмник, или снимите дамп с жучка на пустой диск.")
 	if(uploading)
+		if(status != COMMS_RECEIVER_UPLOADING)
+			. += span_notice("Передача приостановлена.")
 		var/upload_time = objective.get_upload_time(src)
 		var/time_left = max(upload_time - objective.upload_progress, 0)
 		. += span_notice("Передача: [round(min(objective.upload_progress * 100 / upload_time, 100))]%, осталось: [DisplayTimeText(time_left, 1)].")
@@ -673,7 +689,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 /// Only the traitor starts it, the crew poking a found receiver shouldn't do their job for them
 /obj/item/comms_intercept_receiver/proc/try_start_upload(mob/user)
 	var/datum/objective/comms_intercept/objective = GLOB.comms_intercept
-	if(uploading || !objective?.is_collected() || !user.mind || user.mind != objective.owner || !can_receive())
+	if(uploading || !objective?.is_collected() || !user.mind || user.mind != objective.owner || !can_receive() || !objective.has_listening_tap())
 		return FALSE
 	start_upload()
 	balloon_alert(user, "передача запущена")
@@ -688,7 +704,6 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 /obj/item/comms_intercept_receiver/set_anchored(anchorvalue)
 	. = ..()
 	if(anchored)
-		GLOB.comms_intercept?.receiver_ref = WEAKREF(src)
 		// Tap and area power changes don't signal the receiver, so poll while anchored
 		START_PROCESSING(SSobj, src)
 	update_status()
@@ -712,9 +727,9 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		return objective.disk_ref ? COMMS_RECEIVER_OFF : COMMS_RECEIVER_DONE
 	if(!can_receive())
 		return COMMS_RECEIVER_OFF
-	if(uploading)
-		return COMMS_RECEIVER_UPLOADING
-	return objective.has_listening_tap() ? COMMS_RECEIVER_ONLINE : COMMS_RECEIVER_NO_SIGNAL
+	if(!objective.has_listening_tap())
+		return COMMS_RECEIVER_NO_SIGNAL
+	return uploading ? COMMS_RECEIVER_UPLOADING : COMMS_RECEIVER_ONLINE
 
 /obj/item/comms_intercept_receiver/proc/update_status()
 	var/new_status = get_status()
@@ -723,6 +738,11 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	status = new_status
 	update_load()
 	update_appearance(UPDATE_OVERLAYS)
+
+/obj/item/comms_intercept_receiver/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change = TRUE)
+	. = ..()
+	update_status()
+	update_load()
 
 /obj/item/comms_intercept_receiver/proc/update_load()
 	var/area/new_area = status == COMMS_RECEIVER_UPLOADING ? get_area(src) : null
@@ -749,7 +769,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	if(!isturf(receiver_turf) || !is_station_level(receiver_turf.z))
 		return FALSE
 	var/area/receiver_area = receiver_turf.loc
-	return !istype(receiver_area, /area/station/tcommsat) && receiver_area.powered(AREA_USAGE_EQUIP)
+	return !istype(receiver_area, /area/station/tcommsat) && receiver_area.requires_power && receiver_area.apc && receiver_area.powered(AREA_USAGE_EQUIP)
 
 /obj/item/comms_intercept_receiver/proc/start_upload()
 	if(uploading)
@@ -759,14 +779,14 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 
 /obj/item/comms_intercept_receiver/process(seconds_per_tick)
 	var/datum/objective/comms_intercept/objective = GLOB.comms_intercept
-	if(!objective || objective.upload_done || objective.failed)
+	if(!objective || objective.upload_done || objective.failed || objective.receiver_ref?.resolve() != src)
 		uploading = FALSE
 		update_status()
 		return PROCESS_KILL
 	update_status()
 	if(!uploading)
 		return anchored ? NONE : PROCESS_KILL
-	if(!can_receive())
+	if(status != COMMS_RECEIVER_UPLOADING)
 		return
 	objective.on_upload_started(src)
 	objective.upload_progress += seconds_per_tick SECONDS
@@ -788,7 +808,7 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 /obj/item/radio/examine(mob/user)
 	. = ..()
 	var/datum/objective/comms_intercept/objective = GLOB.comms_intercept
-	if(!objective?.transmission_frequency || get_frequency() != objective.transmission_frequency)
+	if(!is_on() || !get_listening() || !objective?.transmission_frequency || get_frequency() != objective.transmission_frequency)
 		return
 	var/obj/item/comms_intercept_receiver/receiver = objective.receiver_ref?.resolve()
 	var/turf/radio_turf = get_turf(src)
@@ -810,9 +830,12 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	. = ..()
 	if(!panel_open)
 		return
-	if(locate(/obj/item/comms_tap) in src)
-		. += span_warning("К служебному разъёму подключён посторонний модуль!")
+	var/obj/item/comms_tap/tap = locate() in src
+	if(tap?.discovered)
+		. += span_warning("К служебному разъёму подключён посторонний модуль. Его можно снять кусачками.")
 		return
+	if(is_comms_tappable(src))
+		. += span_notice("Для поиска посторонних модулей нажмите правой кнопкой мыши с мультитулом в руке.")
 	// Don't teach the crew how to install one
 	if(!is_comms_tappable(src) || !(locate(/obj/item/comms_tap) in user.get_all_contents()))
 		return
@@ -820,6 +843,23 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 		. += span_notice("Служебный разъём закрыт экранированием, проводов: [tap_shield_wires]. Их можно перерезать [EXAMINE_HINT("кусачками")]. Каналы: [jointext(comms_intercept_channel_names(src), ", ")].")
 	else
 		. += span_notice("Служебный разъём открыт, можно вставить жучок.")
+
+/obj/machinery/telecomms/multitool_act_secondary(mob/living/user, obj/item/tool)
+	if(!panel_open || !is_comms_tappable(src))
+		return ..()
+	balloon_alert(user, "проверяю разъёмы...")
+	if(!tool.use_tool(src, user, COMMS_TAP_SEARCH_TIME, extra_checks = CALLBACK(src, PROC_REF(can_access_tap_panel), user, tool)) || !panel_open)
+		return ITEM_INTERACT_BLOCKING
+	var/obj/item/comms_tap/tap = locate() in src
+	if(!tap)
+		balloon_alert(user, "посторонних модулей нет")
+		return ITEM_INTERACT_SUCCESS
+	tap.discovered = TRUE
+	balloon_alert(user, "обнаружен посторонний модуль")
+	return ITEM_INTERACT_SUCCESS
+
+/obj/machinery/telecomms/proc/can_access_tap_panel(mob/living/user, obj/item/tool)
+	return panel_open && tool.loc == user && user.Adjacent(src)
 
 /// Quiet extraction, pulls the dump straight off the tap
 /obj/machinery/telecomms/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
@@ -834,19 +874,35 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 	if(!tap.has_data)
 		balloon_alert(user, "на жучке нет данных!")
 		return ITEM_INTERACT_BLOCKING
+	if(tap.extracting)
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "снятие дампа...")
 	tap.extracting = TRUE
 	var/extracted = do_after(user, COMMS_INTERCEPT_EXTRACT_TIME, src)
+	if(QDELETED(tap))
+		return ITEM_INTERACT_BLOCKING
 	tap.extracting = FALSE
 	var/obj/item/disk/computer/disk = tool
-	if(!extracted || !panel_open || QDELETED(tap) || tap.loc != src || disk.loc != user || length(disk.stored_files) || !objective.is_collected())
+	if(!extracted || !panel_open || !user.Adjacent(src) || tap.loc != src)
+		return ITEM_INTERACT_BLOCKING
+	if(QDELETED(disk) || disk.loc != user || length(disk.stored_files) || GLOB.comms_intercept != objective || !objective.is_collected())
 		return ITEM_INTERACT_BLOCKING
 	objective.extract_from_tap(tap, user, disk)
 	balloon_alert(user, "дамп снят с жучка")
 	return ITEM_INTERACT_SUCCESS
 
 /obj/machinery/telecomms/wirecutter_act(mob/living/user, obj/item/tool)
-	if(!panel_open || tap_shield_wires <= 0 || !is_comms_tappable(src) || (locate(/obj/item/comms_tap) in src))
+	if(!panel_open || !is_comms_tappable(src))
+		return NONE
+	var/obj/item/comms_tap/tap = locate() in src
+	if(tap?.discovered)
+		balloon_alert(user, "снимаю модуль...")
+		if(!tool.use_tool(src, user, COMMS_TAP_REMOVE_TIME, volume = 50, extra_checks = CALLBACK(src, PROC_REF(can_access_tap_panel), user, tool)) || !panel_open || QDELETED(tap) || tap.loc != src || !tap.discovered)
+			return ITEM_INTERACT_BLOCKING
+		tap.forceMove(drop_location())
+		balloon_alert(user, "модуль снят")
+		return ITEM_INTERACT_SUCCESS
+	if(tap || tap_shield_wires <= 0)
 		return NONE
 	if(!(locate(/obj/item/comms_tap) in user.get_all_contents()))
 		return NONE
@@ -879,6 +935,8 @@ GLOBAL_VAR_INIT(comms_intercept_assigned, FALSE)
 #undef COMMS_INTERCEPT_TAP_EMP_TIME
 #undef COMMS_INTERCEPT_RECEIVER_EMP_TIME
 #undef COMMS_INTERCEPT_EXTRACT_TIME
+#undef COMMS_TAP_SEARCH_TIME
+#undef COMMS_TAP_REMOVE_TIME
 #undef COMMS_INTERCEPT_MAX_LOG_ENTRIES
 #undef COMMS_INTERCEPT_RECEIVER_LOAD
 #undef COMMS_INTERCEPT_STATIC_NEAR
