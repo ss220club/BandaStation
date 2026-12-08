@@ -1,0 +1,95 @@
+name: Run PR Coverage
+
+on:
+  workflow_call:
+    inputs:
+      map:
+        required: false
+        default: runtimestation_minimal
+        type: string
+      map_config:
+        required: false
+        type: string
+
+jobs:
+  run_coverage:
+    name: PR Diff Coverage (${{ inputs.map }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure BYOND version
+        uses: ./.github/actions/configure_byond_version
+
+      - parallel:
+        - name: Restore or install BYOND
+          uses: ./.github/actions/restore_or_install_byond
+
+        - name: Restore auxtools cache
+          uses: actions/cache@v6
+          with:
+            path: ~/auxtools
+            key: ${{ runner.os }}-auxtools-${{ hashFiles('dependencies.sh') }}
+
+        - name: Install rust-g
+          run: bash tools/ci/install_rust_g.sh
+
+        - name: Install dreamluau
+          run: bash tools/ci/install_dreamluau.sh
+
+      - name: Install auxtools
+        run: bash tools/ci/install_auxtools.sh
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: build-artifact-${{ env.BYOND_MAJOR }}-${{ env.BYOND_MINOR }}
+          path: ./
+
+      - name: Setup database
+        env:
+          MYSQL_CONFIG_FILE: tools/ci/mysql_config.cnf
+        run: |
+          sudo systemctl start mysql
+          mysql --defaults-extra-file=${{ env.MYSQL_CONFIG_FILE }} -e 'CREATE DATABASE tg_ci;'
+          mysql --defaults-extra-file=${{ env.MYSQL_CONFIG_FILE }} tg_ci < SQL/tgstation_schema.sql
+          mysql --defaults-extra-file=${{ env.MYSQL_CONFIG_FILE }} -e 'CREATE DATABASE tg_ci_prefixed;'
+          mysql --defaults-extra-file=${{ env.MYSQL_CONFIG_FILE }} tg_ci_prefixed < SQL/tgstation_schema_prefixed.sql
+
+      - name: Run unit tests with auxtools coverage
+        run: |
+          source $HOME/BYOND/byond/bin/byondsetup
+          bash tools/ci/run_coverage.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
+
+      - name: Generate PR diff coverage report
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+          python3 tools/ci/coverage_report.py \
+            --lcov data/coverage.info \
+            --base-ref "$PR_BASE_SHA" \
+            --map-name "${{ inputs.map }}" \
+            --commit-sha "$PR_HEAD_SHA" \
+            --output-md data/coverage_report.md \
+            --output-json data/coverage_summary.json
+          echo "$PR_NUMBER" > data/pr_number.txt
+          cat data/coverage_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-coverage-report
+          path: |
+            data/pr_number.txt
+            data/coverage_report.md
+            data/coverage_summary.json
+            data/coverage.info
+          retention-days: 3
+          if-no-files-found: ignore

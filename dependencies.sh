@@ -26,6 +26,9 @@ export DREAMLUAU_REPO="tgstation/dreamluau"
 #dreamluau git tag
 export DREAMLUAU_VERSION=0.1.2
 
+#auxtools git tag (without leading v)
+export AUXTOOLS_VERSION=4.1.0
+
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic
 

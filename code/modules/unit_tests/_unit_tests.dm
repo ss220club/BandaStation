@@ -385,8 +385,10 @@
 #include "find_reference_sanity.dm"
 #endif
 
-#undef TEST_ASSERT
-#undef TEST_ASSERT_EQUAL
-#undef TEST_ASSERT_NOTEQUAL
+// BANDASTATION REMOVAL START - Keep TEST_ASSERT* macros available for modular_bandastation/unit_tests
+// #undef TEST_ASSERT
+// #undef TEST_ASSERT_EQUAL
+// #undef TEST_ASSERT_NOTEQUAL
+// BANDASTATION REMOVAL END
 //#undef TEST_FOCUS - This define is used by vscode unit test extension to pick specific unit tests to run and appended later so needs to be used out of scope here
 #endif

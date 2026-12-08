@@ -1,0 +1,6 @@
+#include "_unit_tests.dm"
+
+#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)
+// Подключайте модульные юнит-тесты здесь в алфавитном порядке:
+// #include "<modpack>/<test_name>.dm"
+#endif
