@@ -135,9 +135,11 @@ shopt -s nullglob
 unit_test_files=( code/modules/unit_tests/**/**.dm modular_bandastation/unit_tests/**/**.dm ) # BANDASTATION EDIT - Include modular unit tests
 shopt -u nullglob
 part "mob/living/carbon/human usage"
-if $grep 'allocate\(/mob/living/carbon/human[,\)]' "${unit_test_files[@]}" ||
+if [ ${#unit_test_files[@]} -gt 0 ] && (
+	$grep 'allocate\(/mob/living/carbon/human[,\)]' "${unit_test_files[@]}" ||
 	$grep 'new /mob/living/carbon/human\s?\(' "${unit_test_files[@]}" ||
-	$grep 'var/mob/living/carbon/human/\w+\s?=\s?new' "${unit_test_files[@]}" ; then
+	$grep 'var/mob/living/carbon/human/\w+\s?=\s?new' "${unit_test_files[@]}"
+) ; then
 	echo
 	echo -e "${RED}ERROR: Usage of mob/living/carbon/human detected in a unit test, please use mob/living/carbon/human/consistent.${NC}"
 	st=1

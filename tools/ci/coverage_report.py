@@ -156,6 +156,14 @@ def split_top_proc_header(full_path: str) -> tuple[str, str]:
     return "(global)", full_path
 
 
+STRING_LITERAL_RE = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"')
+
+
+def _paren_delta(raw_line: str) -> int:
+    code_part = STRING_LITERAL_RE.sub("", raw_line).split("//", 1)[0]
+    return code_part.count("(") - code_part.count(")")
+
+
 def parse_dm_procs(source_text: str) -> list[ProcSpan]:
     """Extract approximate (type_path, proc_name, start_line, end_line) spans from a DM file."""
     lines = source_text.splitlines()
@@ -196,8 +204,7 @@ def parse_dm_procs(source_text: str) -> list[ProcSpan]:
 
         # Handle multiline proc parameter list before checking indent-based proc end
         if active_proc is not None and header_paren_depth > 0:
-            code_part = raw_line.split("//", 1)[0]
-            header_paren_depth = max(0, header_paren_depth + code_part.count("(") - code_part.count(")"))
+            header_paren_depth = max(0, header_paren_depth + _paren_delta(raw_line))
             continue
 
         # If we are inside an active proc and see a non-empty line at <= proc indent, close it
@@ -213,8 +220,7 @@ def parse_dm_procs(source_text: str) -> list[ProcSpan]:
             if m_proc:
                 tpath, pname = split_top_proc_header(m_proc.group(1))
                 active_proc = (0, tpath, pname, idx)
-                code_part = raw_line.split("//", 1)[0]
-                header_paren_depth = max(0, code_part.count("(") - code_part.count(")"))
+                header_paren_depth = max(0, _paren_delta(raw_line))
                 continue
             m_type = TOP_TYPE_RE.match(raw_line)
             if m_type:
@@ -234,8 +240,7 @@ def parse_dm_procs(source_text: str) -> list[ProcSpan]:
             base_word = pname.split("/", 1)[0]
             if base_word not in {"if", "for", "while", "switch", "return", "spawn", "catch"}:
                 active_proc = (indent, type_stack[-1][1], pname, idx)
-                code_part = raw_line.split("//", 1)[0]
-                header_paren_depth = max(0, code_part.count("(") - code_part.count(")"))
+                header_paren_depth = max(0, _paren_delta(raw_line))
                 continue
 
         m_sub = INDENTED_SUBTYPE_RE.match(raw_line)
