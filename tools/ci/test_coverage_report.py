@@ -143,6 +143,22 @@ class CoverageReportTests(unittest.TestCase):
         self.assertEqual(spans[0].proc_name, "/proc/send_ooc_announcement")
         self.assertEqual((spans[0].start_line, spans[0].end_line), (1, 6))
 
+    def test_resolve_modular_relative_lcov_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lcov = {
+                "code/vampire_bite.dm": {10: 2},
+                "../objects/code/bodycam.dm": {5: 0},
+            }
+            self.assertEqual(
+                cr.resolve_lcov_file("modular_bandastation/vampire/code/vampire_bite.dm", lcov, root),
+                {10: 2},
+            )
+            self.assertEqual(
+                cr.resolve_lcov_file("modular_bandastation/objects/code/bodycam.dm", lcov, root),
+                {5: 0},
+            )
+
     def test_render_markdown_empty_diff(self) -> None:
         md = cr.render_markdown([], 0, 0, "runtimestation_minimal", "1234567890")
         self.assertIn("PR Diff Coverage: N/A", md)

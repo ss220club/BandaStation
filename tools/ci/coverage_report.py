@@ -273,6 +273,40 @@ def format_line_ranges(lines: list[int]) -> str:
     return ", ".join(ranges)
 
 
+def resolve_lcov_file(
+    file_path: str,
+    lcov: dict[str, dict[int, int]],
+    repo_root: Path,
+) -> dict[int, int]:
+    """Resolve repo-relative path to its LCOV record.
+
+    DreamMaker writes the verbatim `#include` path into DbgFile opcodes, so files
+    included from `modular_bandastation/<modpack>/_<modpack>.dme` appear in LCOV
+    relative to that `.dme` (e.g. `code/vampire_bite.dm` or `../objects/code/...`)
+    rather than `modular_bandastation/...`.
+    """
+    if file_path in lcov:
+        return lcov[file_path]
+
+    parts = file_path.split("/")
+    if parts[0] != "modular_bandastation" or len(parts) < 3:
+        return {}
+
+    # Try stripping `modular_bandastation/` and `modular_bandastation/<modpack>/`
+    for start in (2, 1):
+        candidate = "/".join(parts[start:])
+        if candidate in lcov and not (repo_root / candidate).is_file():
+            return lcov[candidate]
+
+    # Fallback for relative `../<modpack>/...` includes
+    tail = "/".join(parts[1:])
+    for lcov_key, hits in lcov.items():
+        if lcov_key.startswith("../") and lcov_key.lstrip("./") == tail:
+            return hits
+
+    return {}
+
+
 def compute_diff_coverage(
     lcov: dict[str, dict[int, int]],
     changed_lines_by_file: dict[str, set[int]],
@@ -285,7 +319,7 @@ def compute_diff_coverage(
 
     for file_path in sorted(changed_lines_by_file):
         changed_lines = changed_lines_by_file[file_path]
-        file_cov = lcov.get(file_path, {})
+        file_cov = resolve_lcov_file(file_path, lcov, repo_root)
         if not file_cov:
             continue
 
