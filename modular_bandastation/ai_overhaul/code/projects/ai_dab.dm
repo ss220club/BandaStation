@@ -15,7 +15,9 @@
 /** Открывает косметическую анимацию доступных ядер своей сети. */
 /datum/ai_project/dab
 	name = "D.A.B"
+	process_name = "gesturectl"
 	description = "Заставляет подключённые ядра ИИ изображать человеческий жест «дэб». Только внешний эффект."
+	short_description = "Ядра ИИ показывают дэб."
 	research_cost = 750
 	ram_required = 0
 	profile_supported = FALSE

@@ -48,6 +48,11 @@
 	if(!can_see(A))
 		return
 
+	// BANDASTATION ADD START - Перенос ИИ: ожидает ответа электроники перед командой.
+	if(!LAZYACCESS(modifiers, MIDDLE_CLICK) && !poll_neural_interface(A))
+		return
+	// BANDASTATION ADD END - Перенос ИИ
+
 	if(LAZYACCESS(modifiers, SHIFT_CLICK))
 		if(LAZYACCESS(modifiers, CTRL_CLICK))
 			CtrlShiftClickOn(A)

@@ -64,12 +64,14 @@
 	return ..()
 
 /** Добавляет наблюдённое событие с местным временем и важностью в ограниченный журнал. */
-/datum/ai_telemetry_log/proc/record(message, severity = "info")
+/datum/ai_telemetry_log/proc/record(message, severity = "info", engineering = FALSE)
 	events.Insert(1, list(list(
 		"id" = ++next_id,
 		"time" = round_timestamp(),
 		"message" = message,
 		"severity" = severity,
+		"diagnostic_segment" = engineering ? sample_segment : null,
+		"observed_at" = engineering ? world.time : null,
 	)))
 	if(length(events) > AI_TELEMETRY_HISTORY_LIMIT)
 		events.Cut(AI_TELEMETRY_HISTORY_LIMIT + 1)
@@ -122,13 +124,13 @@
 		var/lost = length(last_endpoints - endpoints)
 		var/found = length(endpoints - last_endpoints)
 		if(lost)
-			record("Нет ответа от [lost] ранее доступных узлов. Причина неизвестна.", "warning")
+			record("Нет ответа от [lost] ранее доступных узлов. Причина неизвестна.", "warning", engineering = TRUE)
 		if(found)
 			record("Получен ответ от [found] дополнительных узлов.")
 		if(last_host != REF(host))
 			record("Ядро выполнения сменилось. Местная телеметрия подключена к текущему ядру.")
 		if(last_cpu != current_cpu || last_ram != current_ram)
-			record("Заявленные ресурсы изменились: [last_cpu] ТГц / [last_ram] ТБ → [current_cpu] ТГц / [current_ram] ТБ.", current_cpu < last_cpu || current_ram < last_ram ? "warning" : "info")
+			record("Заявленные ресурсы изменились: [last_cpu] ТГц / [last_ram] ТБ → [current_cpu] ТГц / [current_ram] ТБ.", current_cpu < last_cpu || current_ram < last_ram ? "warning" : "info", engineering = TRUE)
 		if(last_assigned_cpu != assigned_cpu || last_assigned_ram != assigned_ram)
 			record("Местное выделение изменилось: [assigned_cpu] ТГц / [assigned_ram] ТБ. Кто изменил выделение — неизвестно.")
 	last_endpoints = endpoints
@@ -141,6 +143,20 @@
 	last_sample_time = world.time
 	has_observed = TRUE
 	recording = TRUE
+
+/** Собирает короткий доклад из последнего подтверждённого участка местных наблюдений. */
+/datum/ai_telemetry_log/proc/engineering_report()
+	if(isnull(last_sample_time))
+		return "Для доклада пока нет подтверждённых показаний."
+	var/age = round((world.time - last_sample_time) / (1 SECONDS), 1)
+	var/list/lines = list("Снимок нейросети в [round_timestamp()] по данным [age] с назад: отвечало узлов [length(last_endpoints)], доступно [last_cpu] ТГц / [last_ram] ТБ.")
+	for(var/list/event as anything in events)
+		if(isnull(event["observed_at"]) || event["diagnostic_segment"] != sample_segment || world.time - event["observed_at"] > 1 MINUTES)
+			continue
+		lines += "[event["time"]] — [event["message"]]"
+		if(length(lines) >= 3)
+			break
+	return jointext(lines, " ")
 
 /** Ограничивает историю показаний по времени и числу образцов. */
 /datum/ai_telemetry_log/proc/trim_samples()

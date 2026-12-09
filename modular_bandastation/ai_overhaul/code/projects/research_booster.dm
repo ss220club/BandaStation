@@ -1,7 +1,9 @@
 /** Повышает отдачу личных исследований без увеличения дохода майнинга. */
 /datum/ai_project/research_booster
 	name = "Research Acceleration"
+	process_name = "resboostd"
 	description = "Быстрая RAM вместо медленных SSD и HDD повышает выработку очков исследований примерно на 25%."
+	short_description = "Даёт примерно на 25% больше очков науки."
 	research_cost = 2500
 	ram_required = 8
 	category = AI_PROJECT_MISC

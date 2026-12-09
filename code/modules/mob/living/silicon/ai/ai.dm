@@ -391,6 +391,10 @@ GAME_VERB_HIDDEN(/mob/living/silicon/ai, ai_camera_track, "track") //Don't displ
 		eyeobj.glide_size = new_glide_size
 
 GAME_VERB(/mob/living/silicon/ai, toggle_anchor, "Toggle Floor Bolts", "AI Commands")
+	// BANDASTATION ADD START - Перенос ИИ: крепления принадлежат физическому ядру.
+	if(decentralized)
+		return
+	// BANDASTATION ADD END - Перенос ИИ
 	if(!isturf(loc)) // if their location isn't a turf
 		return // stop
 	if(stat == DEAD)

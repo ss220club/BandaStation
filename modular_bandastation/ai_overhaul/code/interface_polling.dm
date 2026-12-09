@@ -1,19 +1,5 @@
-/obj/machinery/power/apc/attack_ai(mob/user)
-	if(isAI(user))
-		var/mob/living/silicon/ai/ai = user
-		if(ai.decentralized && istype(ai.loc, /obj/machinery/ai/data_core) && !ai.poll_neural_interface(src))
-			return FALSE
-	return ..()
-
-/obj/machinery/airalarm/attack_ai(mob/user)
-	if(isAI(user))
-		var/mob/living/silicon/ai/ai = user
-		if(ai.decentralized && istype(ai.loc, /obj/machinery/ai/data_core) && !ai.poll_neural_interface(src))
-			return FALSE
-	return ..()
-
-/** Проверяет доступ к target через рабочее ядро и координатор нужной зоны. */
-/mob/living/silicon/ai/proc/can_poll_neural_interface(obj/machinery/target)
+/** Проверяет, сохранились ли рабочее ядро и доступ к оборудованию через камеры. */
+/mob/living/silicon/ai/proc/can_poll_neural_interface(atom/target)
 	if(QDELETED(src) || QDELETED(target) || control_disabled || incapacitated || stat == DEAD)
 		return FALSE
 	if(!istype(loc, /obj/machinery/ai/data_core))
@@ -21,7 +7,10 @@
 	var/obj/machinery/ai/data_core/host = loc
 	if(!host.has_power() || (host.machine_stat & (BROKEN | EMPED)))
 		return FALSE
-	if(!can_see(target) || !target.can_interact(src) || (target.machine_stat & EMPED))
+	if(!can_see(target) || !can_interact_with(target))
+		return FALSE
+	var/obj/machinery/machine = target
+	if(istype(machine) && (machine.machine_stat & EMPED))
 		return FALSE
 	if(istype(target, /obj/machinery/power/apc))
 		var/obj/machinery/power/apc/apc = target
@@ -29,10 +18,14 @@
 	if(istype(target, /obj/machinery/airalarm))
 		var/obj/machinery/airalarm/alarm = target
 		return !alarm.aidisabled && !alarm.shorted && alarm.buildstage == AIR_ALARM_BUILD_COMPLETE
-	return FALSE
+	return TRUE
 
-/** Выполняет ускоренный опрос устройства, повторно проверяя условия после ожидания. */
-/mob/living/silicon/ai/proc/poll_neural_interface(obj/machinery/target)
+/** Ожидает ответа оборудования вне зоны координатора и повторно проверяет доступ. */
+/mob/living/silicon/ai/proc/poll_neural_interface(atom/target)
+	if(!decentralized || !istype(loc, /obj/machinery/ai/data_core))
+		return TRUE
+	if(!istype(target, /obj/machinery) && !istype(target, /obj/item/radio/intercom) && !istype(target, /obj/item/modular_computer))
+		return TRUE
 	if(!can_poll_neural_interface(target))
 		return FALSE
 	if(find_subcontroller(get_area(target)))

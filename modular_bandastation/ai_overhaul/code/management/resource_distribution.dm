@@ -75,6 +75,7 @@
 	var/list/subnet_budgets = list()
 	var/list/job_plan = network ? network.background_cpu_plan(subnet_budgets) : list()
 	data["subnets"] = network ? network.subnet_ui_data(job_plan, subnet_budgets) : list()
+	data["network_nodes"] = network ? network.directory_data(src) : list()
 	data["research_hosts"] = list()
 	if(network)
 		for(var/obj/machinery/ai/server_cabinet/cabinet in network.nodes)
@@ -151,13 +152,21 @@
 	if(.)
 		return
 
+	if(action == "preview_network_node")
+		send_network_node_preview(ui, params)
+		return FALSE
+	if(action == "jump_to_network_node")
+		var/mob/living/silicon/ai/ai = ui.user
+		if(istype(ai) && !ai.look_at_directory_node(directory_node_for(ai, params)))
+			to_chat(ai, span_warning("Переход недоступен. Проверьте связь с узлом и покрытие камер."))
+		return FALSE
 	return resource_action(action, params, ui.user)
 
 /** Обрабатывает команду консоли с серверной проверкой прав, текущей сети и версии назначений. */
 /obj/machinery/computer/ai_resource_distribution/proc/resource_action(action, list/params, mob/user)
 	if(!can_operate_resources(user))
 		return FALSE
-	playsound(src, SFX_TERMINAL_TYPE, 50, FALSE)
+	playsound(src, /datum/sound_effect/terminal_type, 50, FALSE)
 	var/datum/ai_network/network = current_network(user)
 	var/datum/ai_os/pool = network?.resources || GLOB.ai_os
 	if(!authenticated)

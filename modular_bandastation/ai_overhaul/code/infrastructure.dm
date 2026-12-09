@@ -64,6 +64,7 @@
 			if(!ai_lay_cable_path(core_home, server_turf))
 				log_mapping("AI infrastructure could not cable [home_area] ([core_home.x], [core_home.y], [core_home.z]).")
 				SSarea_spawn.failed_area_spawns |= type
+		ai_place_starting_coordinator(server_turf)
 	SSarea_spawn.clear_cache()
 	GLOB.ai_os.update_hardware()
 
@@ -217,6 +218,73 @@
 /datum/area_spawn/ai_overclocking/try_spawn()
 	ai_spawn_station_equipment(src)
 
+/** Проверяет, что клетка подходит для размещения плотного оборудования вне прохода. */
+/proc/ai_equipment_placement_clear(turf/tile, area/room)
+	if(!tile || !is_station_level(tile.z) || !isfloorturf(tile) || tile.density || get_area(tile) != room)
+		return FALSE
+	if(locate(/obj/effect/landmark/start/ai) in tile)
+		return FALSE
+	var/list/open_directions = list()
+	for(var/direction in GLOB.cardinals)
+		var/turf/neighbor = get_step(tile, direction)
+		if(!neighbor)
+			continue
+		if(locate(/obj/machinery/door) in neighbor)
+			return FALSE
+		if(get_area(neighbor) != room || !isfloorturf(neighbor) || neighbor.density)
+			continue
+		var/blocked = FALSE
+		for(var/atom/movable/obstacle in neighbor)
+			if(obstacle.density || is_type_in_list(obstacle, SSarea_spawn.restricted_objects))
+				blocked = TRUE
+				break
+		if(!blocked)
+			open_directions += direction
+	for(var/direction in open_directions)
+		var/side = turn(direction, 90)
+		if(!(side in open_directions))
+			continue
+		var/turf/corner = get_step(tile, direction | side)
+		if(!corner || get_area(corner) != room || !isfloorturf(corner) || corner.density)
+			continue
+		var/clear = TRUE
+		for(var/atom/movable/obstacle in corner)
+			if(obstacle.density || is_type_in_list(obstacle, SSarea_spawn.restricted_objects))
+				clear = FALSE
+				break
+		if(clear)
+			return TRUE
+	return FALSE
+
+/** Выбирает свободную клетку в отсеке, при необходимости с маршрутом до сервера. */
+/proc/ai_find_equipment_placement(area/room, turf/server_turf)
+	RETURN_TYPE(/turf)
+	SSarea_spawn.clear_cache()
+	for(var/placement_mode in list(AREA_SPAWN_MODE_HUG_WALL, AREA_SPAWN_MODE_OPEN))
+		var/list/candidates = SSarea_spawn.get_turf_candidates(room, placement_mode)
+		for(var/priority in candidates.Copy())
+			var/list/tiles = candidates[priority]
+			for(var/turf/tile as anything in tiles.Copy())
+				if(!ai_equipment_placement_clear(tile, room) || (server_turf && length(ai_find_cable_path(server_turf, tile)) < 2))
+					tiles -= tile
+			if(!length(tiles))
+				candidates -= priority
+		if(length(candidates))
+			return SSarea_spawn.pick_turf_candidate(candidates)
+	return null
+
+/** Добавляет координатор к подготовленному серверу и разрешает его отсек. */
+/proc/ai_place_starting_coordinator(turf/server_turf)
+	for(var/obj/machinery/ai/master_subcontroller/controller as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/ai/master_subcontroller))
+		if(length(ai_find_cable_path(server_turf, get_turf(controller))))
+			return
+	var/area/room = get_area(server_turf)
+	var/turf/tile = ai_find_equipment_placement(room, server_turf)
+	if(!tile || !ai_lay_cable_path(server_turf, tile))
+		return
+	var/obj/machinery/ai/master_subcontroller/controller = new(tile)
+	controller.enabled_areas |= room
+
 /** Размещает служебное устройство автомаппером в подходящем станционном отсеке. */
 /proc/ai_spawn_station_equipment(datum/area_spawn/placement)
 	if(SSmapping.current_map.map_name in placement.blacklisted_stations)
@@ -224,20 +292,18 @@
 	for(var/obj/machinery/existing as anything in SSmachines.get_machines_by_type_and_subtypes(placement.desired_atom))
 		if(is_station_level(existing.z))
 			return
-	SSarea_spawn.clear_cache()
-	for(var/placement_mode in list(AREA_SPAWN_MODE_HUG_WALL, AREA_SPAWN_MODE_OPEN))
-		for(var/area_type in placement.target_areas)
-			var/area/room = GLOB.areas_by_type[area_type]
-			if(!room)
-				continue
-			var/list/candidates = SSarea_spawn.get_turf_candidates(room, placement_mode)
-			if(!length(candidates))
-				continue
-			placement.spawn_desired_atom(candidates)
+	for(var/area_type in placement.target_areas)
+		var/area/room = GLOB.areas_by_type[area_type]
+		if(!room)
+			continue
+		var/turf/tile = ai_find_equipment_placement(room)
+		if(tile)
+			var/equipment = placement.desired_atom
+			new equipment(tile)
 			SSarea_spawn.clear_cache()
 			return
-	log_mapping("[placement.type] could not find any suitable turfs on map [SSmapping.current_map.map_name]!")
-	SSarea_spawn.failed_area_spawns |= placement.type
+	SSarea_spawn.clear_cache()
+	log_mapping("[placement.type] could not find a clear placement in [SSmapping.current_map.map_name].")
 
 /** Отводит тепло из атмосферы стартового отсека оборудования ИИ. */
 /obj/machinery/ai_floor_cooler

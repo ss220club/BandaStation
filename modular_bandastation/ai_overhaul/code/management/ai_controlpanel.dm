@@ -199,7 +199,7 @@ GLOBAL_VAR_INIT(ai_control_code, num2text(rand(100000, 999999), 6, 10))
 	if(!authenticated)
 		if(action == "log_in")
 			if(allowed(user) || (obj_flags & EMAGGED))
-				playsound(src, SFX_TERMINAL_TYPE, 50, FALSE)
+				playsound(src, /datum/sound_effect/terminal_type, 50, FALSE)
 				authenticated = TRUE
 				return TRUE
 			return .
@@ -226,7 +226,7 @@ GLOBAL_VAR_INIT(ai_control_code, num2text(rand(100000, 999999), 6, 10))
 		if("log_out")
 			if(one_time_password_used || downloading)
 				return
-			playsound(src, SFX_TERMINAL_TYPE, 50, FALSE)
+			playsound(src, /datum/sound_effect/terminal_type, 50, FALSE)
 			authenticated = FALSE
 			. = TRUE
 		if("upload_intellicard")

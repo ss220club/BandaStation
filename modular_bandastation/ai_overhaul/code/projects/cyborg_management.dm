@@ -2,6 +2,7 @@
 /datum/ai_project/cyborg_management_basic
 	name = "Cyborg Management Basics"
 	description = "Защищённые протоколы обслуживания подключённых киборгов. Открывает проекты дистанционной разблокировки и сброса модели."
+	short_description = "Открывает обслуживание киборгов."
 	research_cost = 2500
 	can_be_run = FALSE
 	category = AI_PROJECT_CYBORG
@@ -10,6 +11,7 @@
 /datum/ai_project/cyborg_management_unlock
 	name = "Cyborg Management - Unlock"
 	description = "Снимает блокировку активного подключённого киборга. Требует восстанавливаемого заряда разрешения на обслуживание."
+	short_description = "Снимает блокировку киборга."
 	research_cost = 2500
 	research_requirements = list(/datum/ai_project/cyborg_management_basic)
 	category = AI_PROJECT_CYBORG
@@ -24,6 +26,7 @@
 /datum/ai_project/cyborg_management_reset
 	name = "Cyborg Management - Reset"
 	description = "Сбрасывает модель активного подключённого киборга. Требует восстанавливаемого заряда разрешения на обслуживание."
+	short_description = "Сбрасывает модель киборга."
 	research_cost = 2500
 	research_requirements = list(/datum/ai_project/cyborg_management_basic)
 	category = AI_PROJECT_CYBORG

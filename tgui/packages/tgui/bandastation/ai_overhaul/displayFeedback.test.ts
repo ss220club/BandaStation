@@ -19,42 +19,22 @@ describe('local display feedback', () => {
     );
   });
 
-  it('responds progressively to project reservations without claiming throttling', () => {
-    for (const [share, level] of [
-      [0.5, 0],
-      [0.75, 1],
-      [0.9, 2],
-      [0.98, 3],
-    ]) {
-      const result = displayFeedback({
-        cpuReserved: share,
-        cpuScope: 'projects',
-      });
-      assert.equal(result.level, level);
-      if (level) assert.equal(result.reason, 'ПРОЕКТЫ: CPU ВЫДЕЛЕН');
+  it('keeps the display stable at full valid CPU and RAM reservations', () => {
+    for (const cpuScope of ['projects', 'network'] as const) {
+      assert.equal(displayFeedback({ cpuReserved: 1, cpuScope }).level, 0);
+      assert.equal(displayFeedback({ cpuReserved: 1.1, cpuScope }).level, 2);
     }
-  });
-
-  it('distinguishes fully allocated network capacity from overloaded project budgets', () => {
-    assert.equal(
-      displayFeedback({ cpuReserved: 1, cpuScope: 'network' }).level,
-      2,
-    );
-    assert.equal(
-      displayFeedback({ cpuReserved: 1.1, cpuScope: 'network' }).level,
-      3,
-    );
     assert.equal(
       displayFeedback({ memoryUsed: 1, memoryCapacity: 1 }).level,
-      2,
+      0,
     );
     assert.equal(
       displayFeedback({ memoryUsed: 1.1, memoryCapacity: 1 }).level,
-      3,
+      2,
     );
     assert.equal(
       displayFeedback({ memoryUsed: 1, memoryCapacity: 0 }).level,
-      3,
+      2,
     );
   });
 

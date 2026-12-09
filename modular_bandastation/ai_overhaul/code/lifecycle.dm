@@ -48,9 +48,10 @@
 	decentralized = TRUE
 	dashboard = new(src)
 	acceleration = FALSE
-	var/datum/action/innate/ai_dashboard/open_dashboard = new
-	open_dashboard.Grant(src)
-	ASSIGN_GAME_VERB(src, /mob/living/silicon/ai, toggle_download)
+	hud_used?.remove_screen_object(HUD_SILICON_TABLET, update = FALSE)
+	var/datum/hud/ai/ai_hud = hud_used
+	ai_hud?.add_neural_status(refresh = TRUE)
+	UNASSIGN_GAME_VERB(src, /mob/living/silicon/ai, toggle_anchor)
 
 /** Освобождает назначения и удаляет личные служебные объекты ИИ. */
 /mob/living/silicon/ai/proc/destroy_decentralized_ai()
@@ -73,34 +74,17 @@
 		return
 	return ..()
 
-GAME_VERB_DESC(/mob/living/silicon/ai, toggle_download, "Разрешить выгрузку", "Разрешить или запретить выгрузку через консоли управления ИИ.", "AI Commands")
-	if(incapacitated)
-		return
-	can_download = !can_download
-	to_chat(src, span_notice("Удалённая выгрузка [can_download ? "разрешена" : "запрещена"]."))
-
-/** Открывает личную панель ресурсов и проектов ИИ. */
-/datum/action/innate/ai_dashboard
-	name = "Нейронная панель ИИ"
-	desc = "Управление нейронными проектами, памятью и вычислительными ресурсами."
-	button_icon = 'icons/mob/actions/actions_AI.dmi'
-	button_icon_state = "ai_core"
-
-/datum/action/innate/ai_dashboard/Activate()
-	var/mob/living/silicon/ai/ai = owner
-	ai.dashboard?.ui_interact(ai)
-
 /** Ищет готовое ядро в доступной ИИ сети, не пересекая границу лаборатории. */
-/proc/available_ai_cores(mob/living/silicon/ai/ai, atom/source)
+/proc/available_ai_cores(mob/living/silicon/ai/ai, atom/source, obj/machinery/ai/data_core/excluded_core)
 	RETURN_TYPE(/obj/machinery/ai/data_core)
 	SSai_networks.rebuild()
 	if(ai?.decentralized && !ai.ai_network)
 		return null
 	var/obj/machinery/ai/data_core/primary = GLOB.primary_data_core
-	if(!QDELETED(primary) && ai_same_debug_environment(ai || source, primary) && (!ai?.ai_network || primary.ai_network == ai.ai_network) && primary.can_transfer_ai())
+	if(!QDELETED(primary) && primary != excluded_core && ai_same_debug_environment(ai || source, primary) && (!ai?.ai_network || primary.ai_network == ai.ai_network) && primary.can_transfer_ai())
 		return primary
 	for(var/obj/machinery/ai/data_core/core as anything in GLOB.data_cores)
-		if(!QDELETED(core) && ai_same_debug_environment(ai || source, core) && (!ai?.ai_network || core.ai_network == ai.ai_network) && core.can_transfer_ai())
+		if(!QDELETED(core) && core != excluded_core && ai_same_debug_environment(ai || source, core) && (!ai?.ai_network || core.ai_network == ai.ai_network) && core.can_transfer_ai())
 			return core
 
 /** Пытается перенести ИИ в доступное ядро; kill_otherwise разрешает штатную гибель при неудаче. */
@@ -120,6 +104,8 @@ GAME_VERB_DESC(/mob/living/silicon/ai, toggle_download, "Разрешить вы
 /mob/living/silicon/ai/proc/process_decentralized_ai(seconds_per_tick)
 	if(!decentralized)
 		return FALSE
+	var/datum/hud/ai/ai_hud = hud_used
+	ai_hud?.update_neural_status()
 	dashboard?.telemetry_log.observe(src)
 	if(istype(loc, /obj/item) || istype(loc, /obj/vehicle) || istype(loc, /obj/machinery/power/apc))
 		is_dying = FALSE
@@ -141,3 +127,10 @@ GAME_VERB_DESC(/mob/living/silicon/ai, toggle_download, "Разрешить вы
 /** Проверяет физическое размещение ИИ в ядре, сохраняя совместимость со штатным ИИ на клетке. */
 /mob/living/silicon/ai/proc/in_network_core()
 	return isturf(loc) || istype(loc, /obj/machinery/ai/data_core)
+
+/** Определяет, получает ли синтетик сообщения станционной системы тревог. */
+/mob/living/silicon/proc/can_receive_station_alarms()
+	return TRUE
+
+/mob/living/silicon/ai/can_receive_station_alarms()
+	return stat != DEAD && in_network_core()

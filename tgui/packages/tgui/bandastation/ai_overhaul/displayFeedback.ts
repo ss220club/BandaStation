@@ -19,32 +19,19 @@ export function displayFeedback(data: DisplayTelemetry = {}): DisplayFeedback {
   const observe = (level: FeedbackLevel, reason: string) => {
     if (level > 0 && level >= result.level) result = { level, reason };
   };
-  if (finite(data.cpuReserved) && data.cpuReserved >= 0) {
-    const share = data.cpuReserved;
-    const level = share > 1.001 ? 3 : share >= 0.9 ? 2 : share >= 0.75 ? 1 : 0;
+  if (finite(data.cpuReserved) && data.cpuReserved > 1.001) {
     observe(
-      data.cpuScope === 'projects' && share >= 0.98 ? 3 : level,
-      `${data.cpuScope === 'projects' ? 'ПРОЕКТЫ:' : 'СЕТЬ:'} CPU ВЫДЕЛЕН`,
+      2,
+      `${data.cpuScope === 'projects' ? 'ПРОЕКТЫ:' : 'СЕТЬ:'} ПРЕВЫШЕН БЮДЖЕТ CPU`,
     );
   }
   if (
     finite(data.memoryUsed) &&
     finite(data.memoryCapacity) &&
-    data.memoryUsed >= 0 &&
-    data.memoryCapacity >= 0
+    data.memoryCapacity >= 0 &&
+    data.memoryUsed > data.memoryCapacity + 0.001
   ) {
-    const used = data.memoryUsed;
-    const capacity = data.memoryCapacity;
-    observe(
-      used > capacity + 0.001
-        ? 3
-        : capacity > 0 && used >= capacity
-          ? 2
-          : capacity > 0 && used / capacity >= 0.9
-            ? 1
-            : 0,
-      'ПАМЯТЬ ЗАРЕЗЕРВИРОВАНА',
-    );
+    observe(2, 'ПРЕВЫШЕН БЮДЖЕТ RAM');
   }
   for (const { value, limit } of data.temperatures || []) {
     if (!finite(value) || !finite(limit) || value <= 0 || limit <= 0) continue;

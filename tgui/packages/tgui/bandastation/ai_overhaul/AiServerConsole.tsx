@@ -9,7 +9,7 @@ import {
 import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
-import { NetworkHeader } from './Common';
+import { NetworkHeader } from './NeuralHeader';
 import { NeuralNavigation } from './NeuralNavigation';
 import { NeuralShell } from './NeuralOS';
 import { NeuralWorkspace } from './NeuralWorkspace';
@@ -49,6 +49,10 @@ export function AiServerConsole() {
   const { data } = useBackend<Data>();
   const [tab, setTab] = useState('all');
   const machines = [...(data.cores || []), ...(data.servers || [])];
+  const bridges = data.bridges || [];
+  const unavailable = [...machines, ...bridges].filter(
+    (node) => !node.working,
+  ).length;
   return (
     <Window title="Инфраструктура ИИ" width={920} height={720}>
       <Window.Content fitted className="AiOS">
@@ -63,22 +67,11 @@ export function AiServerConsole() {
         >
           <NetworkHeader
             title="Состояние оборудования"
-            signal={
-              machines.some((machine) => !machine.working) ||
-              data.bridges?.some((bridge) => !bridge.working) ||
-              (!machines.length && !data.bridges?.length)
-                ? 'degraded'
-                : 'nominal'
-            }
+            subtitle={`Узлов: ${machines.length + bridges.length}`}
+            signal={unavailable ? 'degraded' : 'nominal'}
             status={
-              !machines.length && !data.bridges?.length
-                ? 'НЕТ ОТВЕТА ОТ УЗЛОВ'
-                : machines.some((machine) => !machine.working) ||
-                    data.bridges?.some((bridge) => !bridge.working)
-                  ? 'УЗЛЫ ТРЕБУЮТ ОБСЛУЖИВАНИЯ'
-                  : 'ОБОРУДОВАНИЕ ОТВЕЧАЕТ'
+              unavailable ? `Требуют внимания: ${unavailable}` : undefined
             }
-            subtitle="Температура ядер, причины отказов и установленные ресурсы серверов."
           />
           <NeuralWorkspace
             navigation={
@@ -86,53 +79,24 @@ export function AiServerConsole() {
                 selected={tab}
                 onSelect={setTab}
                 items={[
-                  { id: 'all', label: 'Обзор', icon: 'gauge-high' },
+                  { id: 'all', label: 'Обзор' },
                   {
                     id: 'cores',
                     label: 'Ядра',
-                    icon: 'brain',
                     count: data.cores?.length || 0,
                   },
                   {
                     id: 'servers',
                     label: 'Серверы',
-                    icon: 'server',
                     count: data.servers?.length || 0,
                   },
                   {
                     id: 'bridges',
                     label: 'Мосты',
-                    icon: 'network-wired',
                     count: data.bridges?.length || 0,
                   },
                 ]}
               />
-            }
-            instruments={
-              <Section title="Обнаруженное оборудование">
-                <dl className="AiOS__diagnosticRows">
-                  <div>
-                    <dt>Доступные узлы</dt>
-                    <dd>{machines.length + (data.bridges?.length || 0)}</dd>
-                  </div>
-                  <div>
-                    <dt>Без ответа</dt>
-                    <dd>
-                      {machines.filter((machine) => !machine.working).length +
-                        (data.bridges || []).filter((bridge) => !bridge.working)
-                          .length}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Источник температуры</dt>
-                    <dd>
-                      {' '}
-                      Текущие показания и пределы каждого обнаруженного
-                      устройства. История показаний не восстанавливается.{' '}
-                    </dd>
-                  </div>
-                </dl>
-              </Section>
             }
           >
             {!machines.length && !data.bridges?.length && (

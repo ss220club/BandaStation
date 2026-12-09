@@ -68,9 +68,7 @@ export const AiRestorerContent = () => {
   return (
     <>
       <NetworkHeader
-        compact
         title={AI_present ? name || 'ИИ на карте' : 'Восстановление ИИ'}
-        subtitle="intelliCard / восстановление нейроструктуры"
         signal={
           AI_present && isDead
             ? 'alert'
@@ -81,15 +79,11 @@ export const AiRestorerContent = () => {
                 : 'nominal'
         }
         status={
-          !AI_present
-            ? 'ОЖИДАНИЕ ИИ'
-            : error
-              ? 'РАБОТА С КАРТОЙ ЗАБЛОКИРОВАНА'
-              : restoring
-                ? 'ВОССТАНОВЛЕНИЕ'
-                : isDead
-                  ? 'ИИ НЕ ФУНКЦИОНИРУЕТ'
-                  : 'ИИ ОТВЕЧАЕТ'
+          restoring
+            ? 'Восстановление'
+            : AI_present && isDead
+              ? 'ИИ не функционирует'
+              : undefined
         }
       />
       {!AI_present && !error && (

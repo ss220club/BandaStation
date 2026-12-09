@@ -1,7 +1,9 @@
 /** Находит заданную по имени цель только при её доступности для камер ИИ. */
 /datum/ai_project/camera_tracker
 	name = "Camera Memory Tracker"
+	process_name = "camtrackd"
 	description = "Рекуррентные нейронные сети LSTM позволяют автоматически замечать, когда выбранный человек появляется в поле зрения камер."
+	short_description = "Замечает выбранного человека в камерах."
 	research_cost = 2500
 	ram_required = 3
 	research_requirements = list(/datum/ai_project/examine_humans)
@@ -12,12 +14,10 @@
 	if(!.)
 		return .
 	ai.can_track_camera_target = TRUE
-	ASSIGN_GAME_VERB(ai, /mob/living/silicon/ai, choose_camera_target)
 
 /datum/ai_project/camera_tracker/stop()
 	ai.can_track_camera_target = FALSE
 	ai.clear_camera_memory_track()
-	UNASSIGN_GAME_VERB(ai, /mob/living/silicon/ai, choose_camera_target)
 	return ..()
 
 /mob/living/silicon/ai
@@ -29,14 +29,6 @@
 	var/camera_memory_elapsed_seconds = 0
 	/// Цель, которую выбрала программа памяти камер, без захвата ручного отслеживания.
 	var/datum/weakref/camera_memory_tracked_ref
-
-GAME_VERB_DESC(/mob/living/silicon/ai, choose_camera_target, "Цель наблюдения камер", "Отслеживать появление человека в поле зрения камер.", "AI Commands")
-	if(incapacitated || !can_track_camera_target)
-		return
-	var/target_name = tgui_input_text(src, "Полное имя; оставьте пустым, чтобы снять отслеживание:", "Память камер", camera_memory_target, MAX_NAME_LEN)
-	if(incapacitated || !can_track_camera_target || isnull(target_name))
-		return
-	set_camera_memory_target(target_name)
 
 /** Меняет цель программы и снимает её прежнее отслеживание. */
 /mob/living/silicon/ai/proc/set_camera_memory_target(target_name)

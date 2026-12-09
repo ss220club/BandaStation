@@ -126,6 +126,11 @@
 	if(..())
 		return
 	var/mob/living/silicon/ai/AI = usr
+	// BANDASTATION ADD START - Перенос ИИ: объявление из личного реестра.
+	if(AI.decentralized && AI.dashboard)
+		AI.dashboard.open_section("laws")
+		return
+	// BANDASTATION ADD END - Перенос ИИ
 	AI.checklaws()
 
 /atom/movable/screen/ai/image_take

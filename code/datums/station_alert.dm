@@ -24,6 +24,15 @@
 	QDEL_NULL(listener)
 	return ..()
 
+// BANDASTATION ADD START - Закрываем станционные тревоги для ИИ вне ядра.
+/datum/station_alert/ui_status(mob/user, datum/ui_state/state)
+	if(isAI(user))
+		var/mob/living/silicon/ai/ai = user
+		if(!ai.can_receive_station_alarms())
+			return UI_CLOSE
+	return ..()
+// BANDASTATION ADD END
+
 /datum/station_alert/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
@@ -96,7 +105,9 @@
 				if(isnull(chosen_camera))
 					return
 			var/obj/machinery/camera/selected_camera = named_cameras[chosen_camera]
-			if(!selected_camera.can_use())
+			if(QDELETED(ai) || !ai.can_receive_station_alarms()) // BANDASTATION ADD - ИИ мог покинуть ядро во время выбора камеры.
+				return
+			if(QDELETED(selected_camera) || !selected_camera.can_use()) // BANDASTATION EDIT - Камера могла исчезнуть во время выбора.
 				to_chat(ai, span_warning("Camera is unavailable!"))
 				return
 			ai.switchCamera(selected_camera)

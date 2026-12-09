@@ -2,6 +2,7 @@
 /datum/ai_project/induction_basic
 	name = "Bluespace Induction Basics"
 	description = "Базовое исследование для индукционных систем: дистанционной зарядки киборгов и аварийного питания ЛКП."
+	short_description = "Открывает проекты удалённой зарядки."
 	research_cost = 1500
 	ram_required = 0
 	can_be_run = FALSE
@@ -11,6 +12,7 @@
 /datum/ai_project/induction_cyborg
 	name = "Bluespace Induction - Cyborgs"
 	description = "Позволяет зарядить любого видимого киборга на 33%."
+	short_description = "Заряжает видимого киборга на 33%."
 	research_cost = 2500
 	ram_required = 0
 	research_requirements = list(/datum/ai_project/induction_basic)
@@ -37,6 +39,7 @@
 /datum/ai_project/induction_apc
 	name = "Bluespace Induction - APCs"
 	description = "Позволяет зарядить любой видимый ЛКП на 33%."
+	short_description = "Заряжает видимый ЛКП на 33%."
 	research_cost = 2500
 	ram_required = 0
 	research_requirements = list(/datum/ai_project/induction_basic)
@@ -88,7 +91,7 @@
 
 	if(!charge_borg_or_apc(clicked_on))
 		return FALSE
-	owner.playsound_local(owner, SFX_SPARKS, 50, FALSE)
+	owner.playsound_local(owner, /datum/sound_effect/sparks, 50, FALSE)
 	unset_ranged_ability(owner)
 	adjust_uses(-1)
 	do_sparks(3, FALSE, clicked_on)

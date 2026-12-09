@@ -1,4 +1,4 @@
-import { Box, Button, Section } from 'tgui-core/components';
+import { Box, Button, Collapsible, Section } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
 type Props = {
@@ -17,7 +17,6 @@ export function ResourcePolicy(props: Props) {
       buttons={
         <Button.Confirm
           key={`${props.network}:${props.revision}:${humanOnly}`}
-          icon="user-shield"
           selected={humanOnly}
           disabled={!props.network || !props.canChange}
           confirmContent={
@@ -27,25 +26,24 @@ export function ResourcePolicy(props: Props) {
           }
           onClick={() => props.onChange(humanOnly ? 0 : 1, humanOnly ? 1 : 0)}
         >
-          {humanOnly ? 'Разрешить синтетиков' : 'Только люди'}
+          {humanOnly ? 'Разрешить синтетикам' : 'Ограничить доступ'}
         </Button.Confirm>
       }
     >
-      <Box className="AiOS__eyebrow" mb={1}>
-        {humanOnly ? 'ТОЛЬКО ОПЕРАТОРЫ-ЛЮДИ' : 'ДОСТУП РАЗРЕШЁН СИНТЕТИКАМ'}
+      <Box bold mb={0.5}>
+        {humanOnly ? 'Только операторы-люди' : 'Синтетики имеют доступ'}
       </Box>
       <Box color="label">
-        {' '}
-        Действует во всей связанной сети: выделение ресурсов, настройка подсетей
-        и управление фоновыми задачами. Камеры, двери, законы и программы ИИ
-        продолжают работать. Изменить правило может только оператор-человек с
-        доступом РД или телекоммуникаций.{' '}
+        Правило действует на ресурсы, подсети и фоновые задачи всей сети.
       </Box>
-      <Box color="label" mt={1}>
-        {' '}
-        Разделённые сегменты сохраняют ограничение. При объединении управление
-        остаётся только у людей, если хотя бы одна сеть требует этого.{' '}
-      </Box>
+      <Collapsible title="Как действует ограничение" mt={1}>
+        <Box color="label">
+          Правило меняет оператор-человек с доступом РД или телекоммуникаций.
+          Камеры, двери, законы и программы ИИ продолжают работать. Разделённые
+          сегменты сохраняют ограничение. При объединении оно действует, если
+          включено хотя бы в одной сети.
+        </Box>
+      </Collapsible>
     </Section>
   );
 }

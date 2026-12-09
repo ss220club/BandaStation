@@ -36,14 +36,7 @@ export function AiOverclocking() {
           <NetworkHeader
             title="Настройка нейропроцессора"
             signal={busy ? 'busy' : 'nominal'}
-            status={
-              busy
-                ? 'ПРОВЕРКА СТАБИЛЬНОСТИ'
-                : data.has_cpu
-                  ? 'ПРОЦЕССОР УСТАНОВЛЕН'
-                  : 'ОЖИДАНИЕ ПРОЦЕССОРА'
-            }
-            subtitle="Настройте частоту и питание, затем проверьте стабильность перед установкой процессора в сервер."
+            status={busy ? 'Проверка стабильности' : undefined}
           />
           {!data.has_cpu ? (
             <NoticeBox info>

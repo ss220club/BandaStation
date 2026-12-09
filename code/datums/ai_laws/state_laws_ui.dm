@@ -82,7 +82,9 @@
 			SStgui.close_uis(src)
 			return TRUE
 
-/datum/state_laws_ui/proc/state_laws(force_all_laws = FALSE)
+// BANDASTATION ADD START - Перенос ИИ: явный выбор законов из личного реестра.
+/datum/state_laws_ui/proc/state_laws(force_all_laws = FALSE, list/selected_laws, announcement_channel)
+// BANDASTATION ADD END - Перенос ИИ
 	set waitfor = FALSE
 
 	if(locked)
@@ -96,32 +98,34 @@
 	var/list/lawcache_hacked = owner.laws.hacked.Copy()
 	var/list/lawcache_inherent = owner.laws.inherent.Copy()
 	var/list/lawcache_supplied = owner.laws.supplied.Copy()
-	var/list/to_state_cached = to_state.Copy()
+	// BANDASTATION ADD START - Перенос ИИ: берём снимок выбора из открытого реестра.
+	var/list/to_state_cached = (selected_laws || to_state).Copy()
+	// BANDASTATION ADD END - Перенос ИИ
 
 	//"radiomod" is inserted before a hardcoded message to change if and how it is handled by an internal radio.
-	owner.say("[owner.radiomod] Текущие активные законы:", forced = forced_log_message)
+	say_stated_law("Текущие активные законы:", forced_log_message, FALSE, announcement_channel) // BANDASTATION EDIT - Канал объявления законов
 	sleep(1 SECONDS)
 
 	if (lawcache_zeroth && (force_all_laws || (lawcache_zeroth in to_state_cached)))
-		owner.say("[owner.radiomod] 0. [lawcache_zeroth]", forced = forced_log_message, message_mods = list(MODE_SEQUENTIAL = TRUE, SAY_MOD_VERB = "states"))
+		say_stated_law("0. [lawcache_zeroth]", forced_log_message, TRUE, announcement_channel) // BANDASTATION EDIT - Канал объявления законов
 		sleep(1 SECONDS)
 
 	for (var/law in lawcache_hacked)
 		if (force_all_laws || (law in to_state_cached))
-			owner.say("[owner.radiomod] [ion_num()]. [law]", forced = forced_log_message, message_mods = list(MODE_SEQUENTIAL = TRUE, SAY_MOD_VERB = "states"))
+			say_stated_law("[ion_num()]. [law]", forced_log_message, TRUE, announcement_channel) // BANDASTATION EDIT - Канал объявления законов
 			sleep(1 SECONDS)
 
 	var/number = 1
 	for (var/law_text, is_ioned in lawcache_inherent)
 		if (force_all_laws || (law_text in to_state_cached))
-			owner.say("[owner.radiomod] [is_ioned ? ion_num() : number]. [law_text]", forced = forced_log_message, message_mods = list(MODE_SEQUENTIAL = TRUE, SAY_MOD_VERB = "states"))
+			say_stated_law("[is_ioned ? ion_num() : number]. [law_text]", forced_log_message, TRUE, announcement_channel) // BANDASTATION EDIT - Канал объявления законов
 			if(!is_ioned)
 				number++
 			sleep(1 SECONDS)
 
 	for (var/law_text, is_ioned in lawcache_supplied)
 		if (force_all_laws || (law_text in to_state_cached))
-			owner.say("[owner.radiomod] [is_ioned ? ion_num() : number]. [law_text]", forced = forced_log_message, message_mods = list(MODE_SEQUENTIAL = TRUE, SAY_MOD_VERB = "states"))
+			say_stated_law("[is_ioned ? ion_num() : number]. [law_text]", forced_log_message, TRUE, announcement_channel) // BANDASTATION EDIT - Канал объявления законов
 			if(!is_ioned)
 				number++
 			sleep(1 SECONDS)

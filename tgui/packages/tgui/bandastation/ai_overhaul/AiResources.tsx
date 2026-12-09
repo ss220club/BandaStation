@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Box,
   Button,
-  Collapsible,
   Input,
   LabeledList,
   NoticeBox,
@@ -20,6 +19,11 @@ import {
   NetworkLogin,
   TaskSignal,
 } from './Common';
+import {
+  type DirectoryNode,
+  type DirectoryPreview,
+  NetworkDirectory,
+} from './NetworkDirectory';
 import { NeuralNavigation } from './NeuralNavigation';
 import { NeuralShell } from './NeuralOS';
 import { NeuralWorkspace } from './NeuralWorkspace';
@@ -101,6 +105,8 @@ type Data = {
   ais: Ai[];
   networks: { ref: string; name: string }[];
   selected_network: string | null;
+  network_nodes?: DirectoryNode[];
+  node_preview?: DirectoryPreview | null;
 };
 
 export function AiResources() {
@@ -122,7 +128,7 @@ export function AiResources() {
   const locked = !data.can_manage;
   return (
     <Window title="Распределение ресурсов ИИ" width={940} height={760}>
-      <Window.Content fitted className="AiOS">
+      <Window.Content fitted className="AiOS AiOS--resources">
         <NeuralShell
           application="Ресурсы сети"
           telemetry={
@@ -144,18 +150,45 @@ export function AiResources() {
                 : 'nominal'
             }
             status={
-              !data.authenticated
-                ? 'ТРЕБУЕТСЯ АВТОРИЗАЦИЯ'
-                : !data.selected_network
-                  ? 'ВЫБЕРИТЕ НЕЙРОННУЮ СЕТЬ'
-                  : 'СВЯЗЬ С РЕСУРСНОЙ СЕТЬЮ'
+              data.authenticated && !data.networks?.length
+                ? 'Нет доступных сетей'
+                : undefined
             }
             title={
-              data.networks?.find(
-                (network) => network.ref === data.selected_network,
-              )?.name || 'Управление нейросетью'
+              data.selected_network && data.networks?.length === 1
+                ? data.networks[0].name
+                : 'Управление нейросетью'
             }
-            subtitle="Ресурсы / топология / фоновые задачи"
+            actions={
+              !!data.authenticated && (
+                <>
+                  {!!data.networks?.length &&
+                    (!data.selected_network || data.networks.length > 1) && (
+                      <select
+                        aria-label="Физическая сеть"
+                        value={data.selected_network || ''}
+                        onChange={(event) =>
+                          act('select_network', {
+                            network: event.currentTarget.value,
+                          })
+                        }
+                      >
+                        <option value="" disabled>
+                          Выберите сеть
+                        </option>
+                        {data.networks.map((network) => (
+                          <option key={network.ref} value={network.ref}>
+                            {network.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  <Button color="transparent" onClick={() => act('log_out')}>
+                    Выйти
+                  </Button>
+                </>
+              )
+            }
           />
           {!data.authenticated ? (
             <NetworkLogin
@@ -173,122 +206,83 @@ export function AiResources() {
                     {
                       id: 'ais',
                       label: 'ИИ',
-                      icon: 'brain',
                       count: ais.length,
                     },
                     {
                       id: 'subnets',
                       label: 'Сеть',
-                      icon: 'network-wired',
                       count: data.subnets?.length || 0,
                     },
-                    { id: 'jobs', label: 'Задачи', icon: 'microchip' },
+                    { id: 'jobs', label: 'Задачи' },
                     {
                       id: 'recovery',
                       label: 'Восстановление',
-                      icon: 'heart-pulse',
                       count: data.recoveries?.length || 0,
                     },
                   ]}
                 />
               }
               instruments={
-                <>
-                  <Section title="Физическая сеть">
-                    {(data.networks || []).map((network) => (
-                      <Button
-                        key={network.ref}
-                        selected={data.selected_network === network.ref}
-                        onClick={() =>
-                          act('select_network', { network: network.ref })
-                        }
-                      >
-                        {network.name}
-                      </Button>
-                    ))}
-                    {!data.networks?.length && (
-                      <Box color="label">Подключённого оборудования нет.</Box>
-                    )}
-                  </Section>
-                  <Section
-                    title="Ресурсы сети"
-                    buttons={
-                      <Button
-                        icon="sign-out-alt"
-                        onClick={() => act('log_out')}
-                      >
+                data.selected_network && (
+                  <Stack vertical>
+                    <Stack.Item grow>
+                      <Box color="label" mb={0.5}>
                         {' '}
-                        Выйти{' '}
-                      </Button>
-                    }
-                  >
-                    <Stack vertical>
-                      <Stack.Item grow>
-                        <Box color="label" mb={0.5}>
-                          {' '}
-                          Свободный CPU{' '}
-                        </Box>
-                        <ProgressBar value={free.cpuFraction} color="blue">
-                          {free.cpuThz.toFixed(2)} /{' '}
-                          {(data.total_cpu || 0).toFixed(2)} ТГц{' '}
-                        </ProgressBar>
-                        <CpuThermalStatus
-                          nominal={data.nominal_cpu}
-                          effective={data.total_cpu}
-                        />
-                      </Stack.Item>
-                      <Stack.Item grow>
-                        <Box color="label" mb={0.5}>
-                          {' '}
-                          Свободная RAM{' '}
-                        </Box>
-                        <ProgressBar
-                          value={safeRatio(free.ram, data.total_ram)}
-                          color="teal"
-                        >
-                          {free.ram} / {data.total_ram || 0} ТБ{' '}
-                        </ProgressBar>
-                      </Stack.Item>
-                    </Stack>
-                    <Collapsible title="При отказе оборудования">
-                      <Box color="label">
-                        {' '}
-                        Доли CPU распределяют общий ресурс работающего
-                        оборудования. При отказе серверов вычисления
-                        замедляются, а лишние резервы RAM отзываются.{' '}
+                        Свободный CPU{' '}
                       </Box>
-                    </Collapsible>
-                  </Section>
-                  <dl className="AiOS__railFacts">
-                    <div>
-                      <dt title="Свободно в этой сети до резервирования подсетями">
+                      <ProgressBar value={free.cpuFraction} color="blue">
+                        {free.cpuThz.toFixed(2)} /{' '}
+                        {(data.total_cpu || 0).toFixed(2)} ТГц{' '}
+                      </ProgressBar>
+                      <CpuThermalStatus
+                        nominal={data.nominal_cpu}
+                        effective={data.total_cpu}
+                      />
+                    </Stack.Item>
+                    <Stack.Item grow>
+                      <Box color="label" mb={0.5}>
                         {' '}
-                        Свободный CPU сегмента{' '}
-                      </dt>
-                      <dd>{(data.recovery_cpu || 0).toFixed(2)} ТГц</dd>
-                    </div>
-                    <div>
-                      <dt>Готовые задачи</dt>
-                      <dd>{data.background_job_count || 0}</dd>
-                    </div>
-                    <div>
-                      <dt>Кабельные сегменты</dt>
-                      <dd>{data.subnets?.length || 0}</dd>
-                    </div>
-                  </dl>
-                  <Button
-                    fluid
-                    color="transparent"
-                    icon="user-shield"
-                    onClick={() => setTab('subnets')}
-                  >
-                    {data.human_only
-                      ? 'Только операторы-люди'
-                      : 'Доступ разрешён синтетикам'}
-                  </Button>
-                </>
+                        Свободная RAM{' '}
+                      </Box>
+                      <ProgressBar
+                        value={safeRatio(free.ram, data.total_ram)}
+                        color="teal"
+                      >
+                        {free.ram} / {data.total_ram || 0} ТБ{' '}
+                      </ProgressBar>
+                    </Stack.Item>
+                  </Stack>
+                )
               }
             >
+              {tab === 'subnets' && (
+                <NetworkDirectory
+                  key={`${data.selected_network}:${data.policy_revision}`}
+                  nodes={data.network_nodes || []}
+                  subnets={data.subnets || []}
+                  preview={
+                    data.node_preview &&
+                    data.node_preview.network === data.selected_network &&
+                    data.node_preview.revision === data.policy_revision
+                      ? data.node_preview
+                      : null
+                  }
+                  onPreview={(node) =>
+                    act('preview_network_node', {
+                      node,
+                      network: data.selected_network,
+                      revision: data.policy_revision,
+                    })
+                  }
+                  onJump={(node) =>
+                    act('jump_to_network_node', {
+                      node,
+                      network: data.selected_network,
+                      revision: data.policy_revision,
+                    })
+                  }
+                />
+              )}
               {tab === 'subnets' && (
                 <ResourcePolicy
                   network={data.selected_network}
@@ -365,9 +359,8 @@ export function AiResources() {
               )}
               {tab === 'recovery' && !data.recoveries?.length && (
                 <NoticeBox info>
-                  {' '}
                   В этой сети нет нейронных накопителей, ожидающих
-                  восстановления.{' '}
+                  восстановления.
                 </NoticeBox>
               )}
               {locked && (
@@ -409,53 +402,56 @@ export function AiResources() {
                 />
               )}
               {tab === 'jobs' && (
-                <Section title="Серверные задачи">
-                  <Box color="label" mb={1}>
-                    {' '}
-                    Исследования инфраструктуры ИИ и общие исследования станции
-                    не требуют размещённого в ядре ИИ. Используется только
-                    свободный CPU, пропорционально приоритетам задач (1–10).
-                    Каждая готовая задача получает вес своей категории;
-                    недоступные задачи не расходуют ресурсы. Выделения
-                    действующим ИИ имеют преимущество.{' '}
-                  </Box>
-                  <Box mb={1}>
-                    {data.background_job_count || 0} активных задач ·{' '}
-                    {(data.recovery_cpu || 0).toFixed(2)} ТГц свободно до
-                    резервирования подсетями{' '}
-                  </Box>
-                  <LabeledList>
-                    {Object.entries({
-                      recovery: 'Восстановление ИИ',
-                      research: 'Исследования ИИ',
-                      archive: 'Архивы',
-                      science: 'Исследования станции',
-                      mining: 'Майнинг',
-                    }).map(([category, label]) => (
-                      <LabeledList.Item key={category} label={label}>
-                        <NumberInput
-                          value={data.job_weights?.[category] || 1}
-                          minValue={1}
-                          maxValue={10}
-                          step={1}
-                          disabled={locked}
-                          onChange={(amount) =>
-                            act('set_job_weight', {
-                              network: data.selected_network,
-                              category,
-                              amount,
-                            })
-                          }
-                        />
-                      </LabeledList.Item>
-                    ))}
-                  </LabeledList>
+                <>
+                  <Section title="Приоритеты серверных задач">
+                    <Box color="label" mb={1}>
+                      {' '}
+                      Исследования инфраструктуры ИИ и общие исследования
+                      станции не требуют размещённого в ядре ИИ. Используется
+                      только свободный CPU, пропорционально приоритетам задач
+                      (1–10). Каждая готовая задача получает вес своей
+                      категории; недоступные задачи не расходуют ресурсы.
+                      Выделения действующим ИИ имеют преимущество.{' '}
+                    </Box>
+                    <Box mb={1}>
+                      {data.background_job_count || 0} активных задач ·{' '}
+                      {(data.recovery_cpu || 0).toFixed(2)} ТГц свободно до
+                      резервирования подсетями{' '}
+                    </Box>
+                    <div className="AiOS__jobWeights">
+                      {Object.entries({
+                        recovery: 'Восстановление ИИ',
+                        research: 'Исследования ИИ',
+                        archive: 'Архивы',
+                        science: 'Исследования станции',
+                        mining: 'Майнинг',
+                      }).map(([category, label]) => (
+                        <div key={category} className="AiOS__jobWeight">
+                          <span>{label}</span>
+                          <NumberInput
+                            width={4}
+                            value={data.job_weights?.[category] || 1}
+                            minValue={1}
+                            maxValue={10}
+                            step={1}
+                            disabled={locked}
+                            onChange={(amount) =>
+                              act('set_job_weight', {
+                                network: data.selected_network,
+                                category,
+                                amount,
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </Section>
                   <Input
                     fluid
                     placeholder="Поиск сервера, помещения или подсети…"
                     value={search}
                     onChange={setSearch}
-                    mb={1}
                   />
                   {!hosts.length && (
                     <NoticeBox>
@@ -465,8 +461,12 @@ export function AiResources() {
                   {hosts.map((host) => (
                     <Section
                       key={host.ref}
-                      title={`${host.name} · ${host.area} · ${host.subnet}`}
+                      title={host.name}
+                      className="AiOS__jobHost"
                     >
+                      <Box color="label" mb={1}>
+                        {host.area} · {host.subnet}
+                      </Box>
                       <TaskSignal
                         enabled={!!host.enabled}
                         ready={!!host.ready}
@@ -638,7 +638,7 @@ export function AiResources() {
                       )}
                     </Section>
                   ))}
-                </Section>
+                </>
               )}
               {tab === 'ais' && (
                 <>

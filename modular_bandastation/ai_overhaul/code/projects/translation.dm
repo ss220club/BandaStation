@@ -1,9 +1,12 @@
 /** Обучает пониманию разрешённых языков по разным услышанным фразам. */
 /datum/ai_project/translation
 	name = "Heuristic Language Translation"
+	process_name = "linguad"
 	description = "Позволяет понимать незнакомый язык после восьми разных услышанных фраз. Во время работы требует 10% CPU. Зашифрованные и закрытые языки изучить нельзя."
+	short_description = "Изучает язык по услышанным фразам."
 	research_cost = 1500
 	ram_required = 2
+	runtime_cpu_cost = 0.1
 	category = AI_PROJECT_MISC
 	/// Уникальные образцы услышанных фраз по типам разрешённых языков.
 	var/list/heard_languages = list()
@@ -14,14 +17,14 @@
 	var/used_cpu = 0
 	for(var/project_name in dashboard.cpu_usage)
 		used_cpu += dashboard.cpu_usage[project_name]
-	return used_cpu <= 0.9
+	return used_cpu <= 1 - runtime_cpu_cost
 
 /datum/ai_project/translation/run_project(force_run = FALSE)
 	. = ..()
 	if(!.)
 		return
 	RegisterSignal(ai, COMSIG_MOVABLE_HEAR, PROC_REF(heard_message))
-	dashboard.cpu_usage[name] = 0.1
+	dashboard.cpu_usage[name] = runtime_cpu_cost
 
 /** Учитывает разные услышанные фразы только разрешённых языков и выдаёт понимание после восьми образцов. */
 /datum/ai_project/translation/proc/heard_message(datum/source, list/hearing_args)

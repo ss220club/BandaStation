@@ -2,6 +2,7 @@
 /datum/ai_project/shock_defense
 	name = "Shock Defense"
 	description = "Позволяет ударить током людей в радиусе двух клеток от любого вашего ядра ИИ."
+	short_description = "Позволяет ударить током рядом с ядром."
 	research_cost = 3000
 	ram_required = 0
 	research_requirements = list(/datum/ai_project/induction_basic)

@@ -13,7 +13,10 @@
 
 /obj/item/disk/ai_research_archive/examine(mob/user)
 	. = ..()
-	. += span_notice(decrypted ? "Исследования уже получены. Этот архив не может повторно выдать очки." : "Восстановлено: [round(decryption_progress, 0.1)] / [decryption_cost] CPU·с. Однократно выдаёт [research_reward] очков исследований ИИ.")
+	if(decrypted)
+		. += span_notice("Исследования уже получены. Этот архив не может повторно выдать очки.")
+		return
+	. += span_notice("Восстановлено: [round(decryption_progress, 0.1)] / [decryption_cost] CPU·с. Однократно выдаёт [research_reward] очков исследований ИИ.")
 
 /** Объединяет установленные модули, питание и тепловое ограничение вычислительной мощности. */
 /obj/machinery/ai/server_cabinet

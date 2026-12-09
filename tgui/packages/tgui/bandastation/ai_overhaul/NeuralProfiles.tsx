@@ -10,13 +10,24 @@ export type WorkProfile = {
   cpu_share: number;
 };
 
+export type WorkProfilePreview = {
+  slot: number;
+  stops: string[];
+  fits: string[];
+  shortfall: string[];
+  unavailable: string[];
+  free_cpu: number;
+};
+
 export function NeuralProfiles({
   profiles,
   report,
+  preview,
   act,
 }: {
   profiles: WorkProfile[];
   report: string[];
+  preview?: WorkProfilePreview | null;
   act: (action: string, params: Record<string, unknown>) => void;
 }) {
   return (
@@ -40,6 +51,7 @@ export function NeuralProfiles({
           <ProfileSlot
             key={`${profile.slot}:${profile.name}:${profile.saved}`}
             profile={profile}
+            preview={preview?.slot === profile.slot ? preview : null}
             act={act}
           />
         ))}
@@ -50,9 +62,11 @@ export function NeuralProfiles({
 
 function ProfileSlot({
   profile,
+  preview,
   act,
 }: {
   profile: WorkProfile;
+  preview: WorkProfilePreview | null;
   act: (action: string, params: Record<string, unknown>) => void;
 }) {
   const [name, setName] = useState(profile.name);
@@ -76,11 +90,11 @@ function ProfileSlot({
       </Box>
       <div className="AiOS__filters">
         <Button
-          icon="play"
+          icon="list-check"
           disabled={!profile.saved}
-          onClick={() => act('apply_profile', { slot: profile.slot })}
+          onClick={() => act('preview_profile', { slot: profile.slot })}
         >
-          Применить
+          Предпросмотр
         </Button>
         {profile.saved ? (
           <Button.Confirm
@@ -109,6 +123,42 @@ function ProfileSlot({
           Удалить
         </Button.Confirm>
       </div>
+      {preview && (
+        <Box mt={1}>
+          {!!preview.stops.length && (
+            <Box>
+              Остановятся перед переключением: {preview.stops.join(', ')}
+            </Box>
+          )}
+          {!!preview.fits.length && (
+            <Box>Помещаются в бюджет: {preview.fits.join(', ')}</Box>
+          )}
+          {!!preview.shortfall.length && (
+            <Box>Не хватает ресурсов: {preview.shortfall.join(', ')}</Box>
+          )}
+          {!!preview.unavailable.length && (
+            <Box>Недоступны: {preview.unavailable.join(', ')}</Box>
+          )}
+          <Box>
+            Расчётный остаток CPU: {Math.round(preview.free_cpu * 100)}%
+          </Box>
+          <Box color="label" mb={1}>
+            Снимок текущего бюджета. Условия запуска проверяются при применении.
+          </Box>
+          <Button
+            icon="play"
+            onClick={() => act('apply_profile', { slot: profile.slot })}
+          >
+            Применить
+          </Button>
+          <Button
+            color="transparent"
+            onClick={() => act('clear_profile_preview', {})}
+          >
+            Свернуть
+          </Button>
+        </Box>
+      )}
     </Section>
   );
 }

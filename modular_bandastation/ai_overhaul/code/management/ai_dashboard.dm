@@ -4,6 +4,16 @@
 	var/mob/living/silicon/ai/owner
 	/// Журнал только собственных наблюдений и показаний владельца.
 	var/datum/ai_telemetry_log/telemetry_log
+	/// Раздел, запрошенный через игровой HUD.
+	var/requested_section = "overview"
+	/// Ключ программы, которую нужно выделить при переходе из HUD.
+	var/requested_program
+	/// Меняется при каждом переходе из HUD, даже если раздел уже был запрошен.
+	var/navigation_revision = 0
+	/// Текст последнего доклада, подготовленного владельцем.
+	var/maintenance_report
+	/// Результат последней ручной проверки запасного ядра.
+	var/list/backup_readout
 
 	/// Доли личного CPU по неизменным английским ключам проектов.
 	var/list/cpu_usage
@@ -77,46 +87,133 @@
 		ui = new(user, src, "AiDashboard")
 		ui.open()
 
+/** Открывает нужный раздел по нажатию на прибор владельца. */
+/datum/ai_dashboard/proc/open_section(section, program)
+	if(QDELETED(owner) || owner.stat == DEAD || !is_interactable(owner))
+		return
+	requested_section = section
+	requested_program = program
+	navigation_revision++
+	ui_interact(owner)
+
+/** Включает встроенный КПК и открывает его тем же нажатием. */
+/datum/ai_dashboard/proc/open_tablet(datum/tgui/panel)
+	var/obj/item/modular_computer/pda/silicon/tablet = owner.modularInterface
+	if(QDELETED(tablet) || (!tablet.enabled && !tablet.turn_on(owner, open_ui = FALSE)))
+		return FALSE
+	tablet.interact(owner)
+	if(SStgui.get_open_ui(owner, tablet))
+		panel?.close()
+	return TRUE
+
+/** Снимает текущие параметры ядра и лично выделенные ресурсы для HUD и панели. */
+/datum/ai_dashboard/proc/status_readout()
+	var/obj/machinery/ai/data_core/core = owner.loc
+	var/datum/ai_os/pool = owner.ai_network?.resources
+	var/cpu_share = pool?.cpu_assigned?[owner] || 0
+	var/nominal_cpu = max(pool?.nominal_cpu || 0, pool?.total_cpu || 0) * cpu_share
+	var/current_cpu = (pool?.total_cpu || 0) * cpu_share
+	var/core_state = "Offline"
+	var/core_label = "Нет связи"
+	var/battery_percent
+	var/on_backup_power = FALSE
+	if(istype(core) && core.integrated_battery?.maxcharge > 0)
+		battery_percent = round(core.integrated_battery.percent())
+	if(owner.stat == DEAD)
+		core_label = "Отключён"
+	else if(owner.is_dying)
+		core_label = "Поиск ядра"
+	else if(istype(core) && core.valid_ticks > 0 && core.has_power() && !(core.machine_stat & (BROKEN | EMPED)))
+		core_state = "Online"
+		on_backup_power = !!(core.machine_stat & NOPOWER)
+		core_label = on_backup_power ? "Резерв [battery_percent]%" : "В сети"
+	var/datum/ai_project/first_stopped
+	var/stopped_count = 0
+	var/cpu_reserved = 0
+	for(var/project_name in cpu_usage)
+		cpu_reserved += cpu_usage[project_name]
+	for(var/datum/ai_project/project as anything in completed_projects)
+		if(!project.running && project.stop_code == AI_PROGRAM_STOP_OOM)
+			if(!first_stopped || project.memory_priority > first_stopped.memory_priority)
+				first_stopped = project
+			stopped_count++
+	return list(
+		"core_state" = core_state,
+		"core_label" = core_label,
+		"battery_percent" = battery_percent,
+		"on_backup_power" = on_backup_power,
+		"integrity_percent" = round(clamp((owner.health + 100) * 0.5, 0, 100)),
+		"current_cpu" = current_cpu,
+		"nominal_cpu" = nominal_cpu,
+		"cpu_throttle_notice" = nominal_cpu > current_cpu + 0.001 ? "Троттлинг CPU" : null,
+		"used_cpu" = cpu_reserved,
+		"used_ram" = used_program_ram(),
+		"current_ram" = (pool?.ram_assigned?[owner] || 0) + free_ram,
+		"memory_fault_program" = first_stopped?.name,
+		"memory_fault_label" = first_stopped?.get_display_name(),
+		"memory_fault_process" = first_stopped?.get_process_name(),
+		"memory_fault_code" = first_stopped?.stop_code,
+		"memory_fault_notice" = first_stopped ? "Недостаточно RAM" : null,
+		"memory_fault_count" = stopped_count,
+		"law_alert" = !!owner.neural_intrusion,
+	)
+
+/** Проверяет готовность запасного ядра и текущую память этой же сети. */
+/datum/ai_dashboard/proc/check_backup_core()
+	var/result = "Для проверки нужна связь с действующим физическим ядром."
+	var/obj/machinery/ai/data_core/current = owner.loc
+	if(istype(current) && owner.ai_network && current.can_report_to(owner))
+		var/obj/machinery/ai/data_core/standby = available_ai_cores(owner, excluded_core = current)
+		if(!standby || !standby.can_report_to(owner))
+			result = "Готовое запасное ядро в доступной сети не обнаружено."
+		else
+			var/ram = (owner.resource_pool().ram_assigned[owner] || 0) + free_ram
+			var/used = used_program_ram()
+			return list("time" = round_timestamp(), "status" = "Готово ядро: [ai_localized_area(standby)].", "ram" = ram, "used_ram" = used)
+	return list("time" = round_timestamp(), "status" = result)
+
 /datum/ai_dashboard/ui_data(mob/user)
 	if(!is_interactable(user))
 		return list()
-	var/list/data = list()
+	var/list/data = status_readout()
+	data["requested_section"] = requested_section
+	data["requested_program"] = requested_program
+	data["navigation_revision"] = navigation_revision
 	data["display_telemetry"] = owner.neural_display_telemetry()
 	data["events"] = telemetry_log.events
 	data["telemetry_recording"] = telemetry_log.recording
 	data["telemetry"] = telemetry_log.history_data()
 	data["profiles"] = profile_ui_data()
 	data["profile_report"] = profile_report
+	data["profile_preview"] = profile_preview
 	data["intrusion"] = owner.neural_intrusion?.status_data()
 	data["identity"] = owner.name
+	if(user == owner)
+		data["maintenance_report"] = maintenance_report
+		data["backup_readout"] = backup_readout
+		owner.neural_law_view ||= new(owner)
+		data["laws"] = owner.neural_law_view.read_laws()
+		data["laws_available"] = !!owner.laws
+		data["law_broadcast"] = owner.neural_law_broadcast_data()
+		data["personal_controls"] = list(
+			"can_download" = owner.can_download,
+			"has_tablet" = !QDELETED(owner.modularInterface),
+			"camera_memory_active" = owner.can_track_camera_target,
+			"camera_memory_target" = owner.camera_memory_target || "",
+			"camera_target_max_length" = MAX_NAME_LEN,
+		)
 	data["network_name"] = owner.ai_network?.name || "Нет нейронной сети"
 	var/obj/machinery/ai/master_subcontroller/controller = owner.find_subcontroller()
 	data["subcontroller_connected"] = !!controller
 	data["subcontroller_areas"] = controller ? length(controller.enabled_areas) : 0
 
-	data["current_cpu"] = owner.resource_pool().total_cpu * (owner.resource_pool().cpu_assigned[owner] || 0)
-	data["nominal_cpu"] = max(owner.resource_pool().nominal_cpu, owner.resource_pool().total_cpu) * (owner.resource_pool().cpu_assigned[owner] || 0)
-	data["current_ram"] = owner.resource_pool().ram_assigned[owner] ? owner.resource_pool().ram_assigned[owner] : 0
-	data["current_ram"] += free_ram
-
-	var/total_cpu_used = 0
-	for(var/project_name in cpu_usage)
-		total_cpu_used += cpu_usage[project_name]
-
-	var/total_ram_used = 0
-	for(var/project_name in ram_usage)
-		total_ram_used += ram_usage[project_name]
-
 	data["contribute_spare_cpu"] = contribute_spare_cpu
-
-	data["used_cpu"] = total_cpu_used
-	data["used_ram"] = total_ram_used
 
 	data["max_cpu"] = owner.resource_pool().total_cpu
 	data["max_ram"] = owner.resource_pool().total_ram
 	data["temperature_limit"] = owner.resource_pool().get_temp_limit()
-	data["core_status"] = istype(owner.loc, /obj/machinery/ai/data_core) ? "Online" : "Disconnected"
-	data["core_status_label"] = istype(owner.loc, /obj/machinery/ai/data_core) ? "В сети" : "Отключено"
+	data["core_status"] = data["core_state"]
+	data["core_status_label"] = data["core_label"]
 
 	data["categories"] = GLOB.ai_project_categories
 	data["available_projects"] = list()
@@ -136,6 +233,8 @@
 	for(var/datum/ai_project/available_project as anything in available_projects)
 		var/research_requirements
 		for(var/datum/ai_project/requirement as anything in available_project.research_requirements)
+			if(has_completed_project(requirement))
+				continue
 			if(isnull(research_requirements))
 				research_requirements = declent_ru_initial(requirement::name, override_backup = requirement::name)
 			else
@@ -144,7 +243,10 @@
 			"name" = available_project.name,
 			"display_name" = available_project.get_display_name(),
 			"description" = available_project.description,
+			"short_description" = available_project.short_description,
 			"ram_required" = available_project.ram_required,
+			"runtime_cpu_cost" = available_project.runtime_cpu_cost,
+			"can_be_run" = available_project.can_be_run,
 			"available" = available_project.can_research(),
 			"research_cost" = available_project.research_cost,
 			"research_progress" = available_project.research_progress,
@@ -160,13 +262,17 @@
 		data["completed_projects"] += list(list(
 			"name" = completed_project.name,
 			"display_name" = completed_project.get_display_name(),
+			"process_name" = completed_project.get_process_name(),
 			"description" = completed_project.description,
+			"short_description" = completed_project.short_description,
 			"ram_required" = completed_project.ram_required,
+			"runtime_cpu_cost" = completed_project.runtime_cpu_cost,
 			"running" = completed_project.running,
 			"category" = completed_project.category,
 			"can_be_run" = completed_project.can_be_run,
 			"memory_priority" = completed_project.memory_priority,
-			"stop_reason" = completed_project.stop_reason,
+			"stop_code" = completed_project.stop_code,
+			"stop_reason" = completed_project.get_stop_message(),
 		))
 		if(completed_project.ability_path && !(completed_project.ability_path in ability_paths))
 			if(completed_project.ability_recharge_cost <= 0)
@@ -195,17 +301,57 @@
 		return
 
 	switch(action)
+		if("open_tablet", "set_download_permission", "set_camera_target")
+			if(user != owner || owner.incapacitated || owner.control_disabled || owner.stat == DEAD)
+				return FALSE
+			if(action == "open_tablet")
+				return open_tablet(ui)
+			if(action == "set_download_permission")
+				var/allowed = params["allowed"]
+				if(!isnum(allowed) || (allowed != TRUE && allowed != FALSE))
+					return FALSE
+				owner.can_download = allowed
+				return TRUE
+			var/target_name = params["target"]
+			if(!owner.can_track_camera_target || !istext(target_name) || length_char(target_name) > MAX_NAME_LEN)
+				return FALSE
+			owner.set_camera_memory_target(target_name)
+			return TRUE
 		if("save_profile")
 			return save_work_profile(params["slot"], params["name"])
+		if("preview_profile")
+			profile_preview = preview_work_profile(params["slot"])
+			return TRUE
+		if("clear_profile_preview")
+			profile_preview = null
+			return TRUE
 		if("apply_profile")
-			return apply_work_profile(params["slot"])
+			var/slot = params["slot"]
+			if(!valid_profile_slot(slot) || profile_preview?["slot"] != slot)
+				return FALSE
+			var/list/current_preview = preview_work_profile(slot)
+			if(!current_preview || json_encode(current_preview) != json_encode(profile_preview))
+				profile_preview = current_preview
+				profile_report = list("Бюджет или программы изменились. Проверьте обновлённый расчёт профиля.")
+				return TRUE
+			return apply_work_profile(slot)
 		if("delete_profile")
 			return delete_work_profile(params["slot"])
-		if("show_laws")
-			if(user != owner)
+		if("prepare_maintenance_report", "check_backup_core")
+			if(user != owner || owner.stat == DEAD || owner.incapacitated || owner.control_disabled)
 				return FALSE
-			owner.open_neural_laws()
+			if(action == "prepare_maintenance_report")
+				maintenance_report = telemetry_log.engineering_report()
+			else
+				backup_readout = check_backup_core()
 			return TRUE
+		if("print_laws")
+			if(user != owner || owner.stat == DEAD)
+				return FALSE
+			owner.show_laws()
+			return TRUE
+		if("state_laws")
+			return owner.neural_law_broadcast_act(user, params)
 		if("run_project")
 			var/datum/ai_project/project = get_project_by_name(params["project_name"])
 			if(!project || !run_project(project))
@@ -319,17 +465,17 @@
 
 	if(current_ram - total_ram_used >= project.ram_required && project.can_run())
 		project.run_project()
-		project.stop_reason = null
+		project.stop_code = null
 		ram_usage[project.name] += project.ram_required
 		return TRUE
 	return FALSE
 
 /** Останавливает программу, освобождает её RAM и сохраняет причину остановки. */
-/datum/ai_dashboard/proc/stop_project(datum/ai_project/project, reason)
+/datum/ai_dashboard/proc/stop_project(datum/ai_project/project, stop_code)
 	if(!project?.running)
 		return 0
 	project.stop()
-	project.stop_reason = reason
+	project.stop_code = stop_code
 	if(ram_usage[project.name])
 		ram_usage[project.name] -= project.ram_required
 		return project.ram_required
@@ -362,11 +508,12 @@
 				candidate = project
 		if(!candidate)
 			break
-		stop_project(candidate, "Недостаточно RAM")
-		stopped += candidate.get_display_name()
-		telemetry_log.record("Программа «[candidate.get_display_name()]» остановлена: недостаточно RAM. Приоритет сохранения: [candidate.memory_priority] из 3.", "warning")
+		stop_project(candidate, AI_PROGRAM_STOP_OOM)
+		var/process_name = candidate.get_process_name()
+		stopped += "[process_name] («[candidate.get_display_name()]»)"
+		telemetry_log.record("[candidate.stop_code] · [process_name] · [candidate.get_stop_message()]", "warning")
 	if(length(stopped))
-		to_chat(owner, span_warning("Недостаточно RAM. Остановлены программы: [jointext(stopped, ", ")]. После освобождения памяти запустите их вручную."))
+		to_chat(owner, span_warning("NT/OS · [AI_PROGRAM_STOP_OOM] · Недостаточно RAM. Завершены процессы: [jointext(stopped, ", ")]. После освобождения памяти запустите их вручную."))
 	return length(stopped)
 
 /** Проверяет завершённое исследование по точному пути типа проекта. */

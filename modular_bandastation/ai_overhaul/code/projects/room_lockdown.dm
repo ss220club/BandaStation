@@ -2,6 +2,7 @@
 /datum/ai_project/room_lockdown
 	name = "Room Lockdown"
 	description = "Предупреждает видимое помещение, затем временно закрывает и блокирует управляемые шлюзы. Требуется подключённый координатор ИИ с разрешением на эту зону."
+	short_description = "Временно запирает шлюзы помещения."
 	research_cost = 2500
 	can_be_run = FALSE
 	category = AI_PROJECT_MISC

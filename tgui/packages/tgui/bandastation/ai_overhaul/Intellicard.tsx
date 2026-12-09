@@ -35,14 +35,14 @@ export function Intellicard() {
       : undefined;
   const laws = data.laws || [];
   const status = !present
-    ? 'НОСИТЕЛЬ ПУСТ'
+    ? undefined
     : wiping
-      ? 'ОЧИСТКА НЕЙРОСТРУКТУРЫ'
+      ? 'Очистка нейроструктуры'
       : dead
-        ? 'ИИ НЕ ФУНКЦИОНИРУЕТ'
+        ? 'ИИ не функционирует'
         : data.isBraindead
-          ? 'ИГРОК НЕ ПОДКЛЮЧЁН'
-          : 'НЕЙРОСТРУКТУРА АКТИВНА';
+          ? 'Игрок не подключён'
+          : undefined;
   return (
     <Window title="intelliCard / Сервисный терминал" width={540} height={680}>
       <Window.Content fitted className="AiOS">
@@ -53,9 +53,7 @@ export function Intellicard() {
           }
         >
           <NetworkHeader
-            compact
             title={present ? data.name || 'ИИ на карте' : 'intelliCard'}
-            subtitle="Переносной носитель / локальное обслуживание"
             status={status}
             signal={
               wiping || dead
@@ -72,10 +70,6 @@ export function Intellicard() {
                 используйте на доступном ядре. Для выгрузки требуется согласие
                 ИИ.
               </NoticeBox>
-              <Box color="label">
-                После загрузки здесь появятся состояние нейроструктуры,
-                управление связью и список законов.
-              </Box>
             </Section>
           ) : (
             <>

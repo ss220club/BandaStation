@@ -36,10 +36,7 @@ export function AiServerModule() {
           <NetworkHeader
             title="Серверный модуль"
             signal={data.panel_open ? 'busy' : 'nominal'}
-            status={
-              data.panel_open ? 'КОРПУС ОТКРЫТ / ОБСЛУЖИВАНИЕ' : 'КОРПУС ЗАКРЫТ'
-            }
-            subtitle="CPU и планки RAM устанавливаются вручную. Исследования открывают дополнительные разъёмы."
+            status={data.panel_open ? 'Корпус открыт' : undefined}
           />
           <Section title="Характеристики">
             <LabeledList>

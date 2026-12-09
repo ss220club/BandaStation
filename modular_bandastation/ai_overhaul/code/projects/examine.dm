@@ -1,7 +1,9 @@
 /** Открывает подробный осмотр людей во время работы программы. */
 /datum/ai_project/examine_humans
 	name = "Examination Upgrade"
+	process_name = "visinspectd"
 	description = "Экспериментальные алгоритмы обработки изображения позволяют подробно осматривать людей."
+	short_description = "Позволяет подробно осматривать людей."
 	research_cost = 4000
 	ram_required = 4
 	research_requirements = list(/datum/ai_project/diag_med_hud)

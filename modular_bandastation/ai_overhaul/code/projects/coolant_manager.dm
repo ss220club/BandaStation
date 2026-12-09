@@ -2,6 +2,7 @@
 /datum/ai_project/coolant_manager
 	name = "Enhanced Coolant Management"
 	description = "ИИ оптимизирует охлаждение своей текущей сети и повышает предел температуры оборудования на 10 °C. Бонус нескольких ИИ не складывается."
+	short_description = "Предел температуры оборудования +10 °C."
 	category = AI_PROJECT_EFFICIENCY
 
 	research_cost = 2250

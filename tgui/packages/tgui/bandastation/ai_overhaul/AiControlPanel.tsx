@@ -48,14 +48,7 @@ export function AiControlPanel() {
           <NetworkHeader
             title="Управление ИИ"
             signal={data.downloading ? 'busy' : 'nominal'}
-            status={
-              !data.authenticated
-                ? 'ТРЕБУЕТСЯ АВТОРИЗАЦИЯ'
-                : data.downloading
-                  ? 'ПЕРЕНОС ИИ'
-                  : 'ОПЕРАТОР АВТОРИЗОВАН'
-            }
-            subtitle="Контроль ядер ИИ и перенос интеллекта с помощью intelliCard."
+            status={data.downloading ? 'Перенос ИИ' : undefined}
           />
           {!data.authenticated ? (
             <>

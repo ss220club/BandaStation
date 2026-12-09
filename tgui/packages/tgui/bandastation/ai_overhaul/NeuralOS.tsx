@@ -1,66 +1,59 @@
 import { storage } from 'common/storage';
 import {
-  createContext,
+  type CSSProperties,
   type PropsWithChildren,
-  useContext,
   useEffect,
   useRef,
   useState,
 } from 'react';
+import { Floating, Icon } from 'tgui-core/components';
 import { addScrollableNode, removeScrollableNode } from 'tgui-core/events';
 import { useBackend } from '../../backend';
+import type { Config } from '../../events/types';
 import {
   type DisplayTelemetry,
   displayFeedback,
   type FeedbackLevel,
 } from './displayFeedback';
-import { NeuralGlyph } from './NeuralGlyph';
 
-export type NeuralSignal = 'nominal' | 'busy' | 'degraded' | 'alert';
+type Effects = 'full' | 'soft' | 'off';
+type Palette = NonNullable<Config['neural_palette']>['id'];
 
-export type Effects = 'full' | 'soft' | 'off';
+const PALETTE_LABELS: Record<Palette, string> = {
+  blue: 'Синяя',
+  green: 'Зелёная',
+  graphite: 'Графитовая',
+  amber: 'Янтарная',
+  violet: 'Фиолетовая',
+};
 
-export const EFFECTS: Effects[] = ['full', 'soft', 'off'];
+const EFFECT_LABELS: Record<Effects, string> = {
+  soft: 'Мягкие',
+  full: 'Полные',
+  off: 'Выключены',
+};
 const BOOT_STEPS = [
   'ПОДГОТОВКА БУФЕРА ЭКРАНА',
   'ПОДКЛЮЧЕНИЕ РАБОЧЕЙ СРЕДЫ',
   'ОТКРЫТИЕ ПРИЛОЖЕНИЯ',
 ];
-const seenApplications = new Set<string>();
+const seenStartups = new Set<string>();
 
-function rememberApplication(key: string) {
-  seenApplications.add(key);
+function rememberStartup(key: string | null) {
+  if (!key) return;
+  seenStartups.add(key);
   try {
     sessionStorage.setItem(key, 'ready');
   } catch {}
 }
 
-function applicationSeen(key: string) {
+function startupSeen(key: string | null) {
+  if (!key) return true;
   try {
-    return seenApplications.has(key) || sessionStorage.getItem(key) === 'ready';
+    return seenStartups.has(key) || sessionStorage.getItem(key) === 'ready';
   } catch {
-    return seenApplications.has(key);
+    return seenStartups.has(key);
   }
-}
-
-type DisplayContext = {
-  effects: Effects;
-  effectiveEffects: Effects;
-  loaded: boolean;
-  reduced: boolean;
-  chooseEffects: (mode: Effects) => void;
-  replayStartup: () => void;
-  feedbackLevel: FeedbackLevel;
-};
-
-const NeuralOSContext = createContext<DisplayContext | null>(null);
-
-export function useNeuralOS() {
-  const context = useContext(NeuralOSContext);
-  if (!context) {
-    throw new Error('Neural header requires a NeuralShell');
-  }
-  return context;
 }
 
 export function NeuralShell({
@@ -68,7 +61,16 @@ export function NeuralShell({
   application,
   telemetry,
 }: PropsWithChildren<{ application: string; telemetry?: DisplayTelemetry }>) {
-  const { config } = useBackend();
+  const { act, config } = useBackend();
+  const appearance = config.neural_palette;
+  const palette = appearance?.id ?? 'blue';
+  const meterColors =
+    appearance &&
+    ({
+      '--neural-meter-core': appearance.core,
+      '--neural-meter-cpu': appearance.cpu,
+      '--neural-meter-ram': appearance.ram,
+    } as CSSProperties);
   const feedback = displayFeedback(telemetry);
   const [heldLevel, setHeldLevel] = useState<FeedbackLevel>(feedback.level);
   useEffect(() => {
@@ -81,14 +83,16 @@ export function NeuralShell({
   }, [feedback.level, heldLevel]);
   const feedbackLevel = Math.max(heldLevel, feedback.level) as FeedbackLevel;
   const preferenceKey = `aiOS-effects-v1:${config.client.ckey}`;
-  const bootKey = `aiOS-application-v3:${config.client.ckey}:${config.interface.name}:${config.window.key}`;
+  const paletteKey = `aiOS-palette:${config.client.ckey}`;
+  const bootKey = config.neural_startup
+    ? `aiOS-session-boot:${config.neural_startup}`
+    : null;
   const [effects, setEffects] = useState<Effects>('soft');
   const [loaded, setLoaded] = useState(false);
   const preferenceEdited = useRef(false);
+  const paletteEdited = useRef<string | null>(null);
   const [reduced, setReduced] = useState(false);
-  const [phase, setPhase] = useState(() => (applicationSeen(bootKey) ? 3 : 0));
-  const [replay, setReplay] = useState(0);
-  const handledReplay = useRef(0);
+  const [phase, setPhase] = useState(() => (startupSeen(bootKey) ? 3 : 0));
   const bootTimers = useRef<number[]>([]);
   const workspace = useRef<HTMLDivElement>(null);
   const bootScreen = useRef<HTMLDivElement>(null);
@@ -108,17 +112,36 @@ export function NeuralShell({
       .get(preferenceKey)
       .then((value) => {
         window.clearTimeout(fallback);
-        apply(EFFECTS.includes(value) ? value : 'full');
+        apply(value === 'full' || value === 'off' ? value : 'soft');
       })
       .catch(() => {
         window.clearTimeout(fallback);
-        apply('full');
+        apply('soft');
       });
     return () => {
       alive = false;
       window.clearTimeout(fallback);
     };
   }, [preferenceKey]);
+  useEffect(() => {
+    if (!appearance?.import_legacy) return;
+    let alive = true;
+    storage
+      .get(paletteKey)
+      .then((value) => {
+        if (
+          alive &&
+          paletteEdited.current !== paletteKey &&
+          value === 'graphite'
+        ) {
+          act('set_neural_palette', { palette: value, import_legacy: 1 });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [act, appearance?.import_legacy, paletteKey]);
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setReduced(query.matches);
@@ -141,24 +164,18 @@ export function NeuralShell({
     if (!loaded) {
       return;
     }
-    const requested = replay !== handledReplay.current;
-    handledReplay.current = replay;
-    if (
-      reduced ||
-      effects === 'off' ||
-      (!requested && applicationSeen(bootKey))
-    ) {
+    if (reduced || effects === 'off' || startupSeen(bootKey)) {
       setPhase(3);
-      rememberApplication(bootKey);
+      rememberStartup(bootKey);
       return;
     }
-    rememberApplication(bootKey);
+    rememberStartup(bootKey);
     setPhase(0);
     bootTimers.current = [1, 2, 3].map((step) =>
       window.setTimeout(() => setPhase(step), step * 700),
     );
     return () => bootTimers.current.forEach(window.clearTimeout);
-  }, [bootKey, loaded, replay, reduced, effects]);
+  }, [bootKey, loaded, reduced, effects]);
   const effectiveEffects = reduced || !loaded ? 'off' : effects;
   const booting = phase < 3 && !reduced && (!loaded || effects !== 'off');
   useEffect(() => {
@@ -186,7 +203,7 @@ export function NeuralShell({
     };
   }, [booting]);
   const skipStartup = () => {
-    rememberApplication(bootKey);
+    rememberStartup(bootKey);
     bootTimers.current.forEach(window.clearTimeout);
     setPhase(3);
   };
@@ -196,140 +213,173 @@ export function NeuralShell({
     setLoaded(true);
     storage.set(preferenceKey, mode).catch(() => {});
   };
+  const choosePalette = (next: Palette) => {
+    paletteEdited.current = paletteKey;
+    act('set_neural_palette', { palette: next });
+  };
   return (
-    <NeuralOSContext.Provider
-      value={{
-        effects,
-        effectiveEffects,
-        loaded,
-        reduced,
-        feedbackLevel,
-        chooseEffects,
-        replayStartup: () => setReplay((count) => count + 1),
-      }}
+    <div
+      className={`AiOS__shell AiOS--${palette} AiOS__shell--${effectiveEffects} AiOS__shell--load${feedbackLevel}${booting ? ' AiOS__shell--booting' : ' AiOS__shell--ready'}`}
+      style={meterColors || undefined}
     >
       <div
-        className={`AiOS__shell AiOS__shell--${effectiveEffects} AiOS__shell--load${feedbackLevel}${booting ? ' AiOS__shell--booting' : ' AiOS__shell--ready'}`}
+        className="AiOS__desktop"
+        inert={booting}
+        aria-hidden={booting || undefined}
       >
-        <div
-          className="AiOS__desktop"
-          inert={booting}
-          aria-hidden={booting || undefined}
-        >
-          <div className="AiOS__systemBar">
-            <span className="AiOS__brandEmblem" aria-hidden="true">
-              <NeuralGlyph compact />
-            </span>
-            <span className="AiOS__wordmark">
-              NT<span>/</span>OS
-            </span>
-            <span className="AiOS__applicationName">{application}</span>
-            <span className="AiOS__systemEdition">
-              {' '}
-              СИСТЕМНЫЙ НЕЙРОИНТЕРФЕЙС{' '}
-            </span>
-          </div>
-          <div className="AiOS__workspace" ref={workspace} tabIndex={-1}>
-            {children}
-          </div>
-          <div className="AiOS__systemFooter">
-            <span>СИСТЕМЫ NT / ЛОКАЛЬНЫЙ СЕАНС</span>
-            <span className="AiOS__displayFeedback" title={feedback.reason}>
-              {heldLevel > feedback.level
-                ? 'СТАБИЛИЗАЦИЯ ЭКРАНА'
-                : feedback.level === 0
-                  ? 'ЛОКАЛЬНЫЙ ЭКРАН'
-                  : `${['', 'СЛАБЫЕ ПОМЕХИ', 'УМЕРЕННЫЕ ПОМЕХИ', 'СИЛЬНЫЕ ПОМЕХИ'][feedback.level]} · ${feedback.reason}`}
-            </span>
-          </div>
-        </div>
-        <div className="AiOS__interference" aria-hidden="true">
-          <i className="AiOS__interferenceBand" />
-          <i className="AiOS__interferenceNoise" />
-        </div>
-        {booting && (
-          <div
-            ref={bootScreen}
-            className={`AiOS__bootScreen AiOS__bootScreen--phase${phase}`}
-            role="button"
-            tabIndex={0}
-            aria-label="Запуск NT OS. Двойной клик или Enter — пропустить."
-            onDoubleClick={skipStartup}
-            onKeyDown={(event) => {
-              if (['Enter', ' ', 'Escape'].includes(event.key)) {
-                event.preventDefault();
-                skipStartup();
-              }
-            }}
-          >
-            <div className="AiOS__bootTopline">
-              <span>СИСТЕМЫ НАНОТРЕЙЗЕН</span>
-              <span>НЕЙРОИНТЕРФЕЙС / ЛОКАЛЬНЫЙ СЕАНС</span>
-            </div>
-            <div className="AiOS__bootCenter">
-              <div className="AiOS__bootEmblem" aria-hidden="true">
-                <svg viewBox="0 0 160 160" fill="none">
-                  <path
-                    className="AiOS__bootOrbit"
-                    d="M80 8a72 72 0 1 1-72 72"
-                  />
-                  <path
-                    className="AiOS__bootOrbitInner"
-                    d="M80 22a58 58 0 1 0 58 58"
-                  />
-                  <path d="M28 42V28h14M118 28h14v14M132 118v14h-14M42 132H28v-14" />
-                  <path
-                    className="AiOS__bootTrace"
-                    d="M42 99V61l30 38V61M84 61h34M101 61v38"
-                  />
-                  <path d="M56 115h48M60 46h40" />
-                </svg>
-              </div>
-              <div className="AiOS__bootWordmark">
-                NT<span>/</span>OS
-              </div>
-              <div className="AiOS__bootEdition">СИСТЕМНЫЙ НЕЙРОИНТЕРФЕЙС</div>
-              <div className="AiOS__bootApplication">{application}</div>
-              <div className="AiOS__bootConsole" aria-hidden="true">
-                {['БУФЕР ЭКРАНА', 'РАБОЧАЯ СРЕДА', 'ПРИЛОЖЕНИЕ'].map(
-                  (label, step) => (
-                    <div
-                      key={label}
-                      className={phase === step ? 'AiOS__bootRow--active' : ''}
+        <div className="AiOS__systemBar">
+          <span className="AiOS__wordmark">
+            NT<span>/</span>OS
+          </span>
+          <span className="AiOS__applicationName">{application}</span>
+          {!booting && (
+            <Floating
+              placement="bottom-end"
+              contentClasses={`AiOS AiOS--${palette} AiOS__settings`}
+              content={
+                <>
+                  {!!appearance && (
+                    <label>
+                      Цветовая схема
+                      <select
+                        value={palette}
+                        onChange={(event) =>
+                          choosePalette(event.currentTarget.value as Palette)
+                        }
+                      >
+                        {Object.entries(PALETTE_LABELS).map(([id, label]) => (
+                          <option key={id} value={id}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Анимации
+                    <select
+                      value={reduced ? 'off' : effects}
+                      disabled={!loaded || reduced}
+                      onChange={(event) =>
+                        chooseEffects(event.currentTarget.value as Effects)
+                      }
                     >
-                      <span>
-                        {String(step + 1).padStart(2, '0')} / {label}
-                      </span>
-                      <span>
-                        {phase > step
-                          ? 'ДОСТУПНО'
-                          : phase === step
-                            ? 'ЗАГРУЗКА'
-                            : 'ОЖИДАНИЕ'}
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
-              <div className="AiOS__bootProgress" aria-hidden="true">
-                {[0, 1, 2].map((step) => (
-                  <i
-                    key={step}
-                    className={phase >= step ? 'AiOS__bootSegment--ready' : ''}
-                  />
-                ))}
-              </div>
-              <div className="AiOS__bootPhase" aria-live="polite">
-                {loaded ? BOOT_STEPS[phase] : 'ПОДГОТОВКА ЛОКАЛЬНОГО ЭКРАНА'}
-              </div>
-            </div>
-            <div className="AiOS__bootBottomline">
-              <span>ЗАПУСК ЛОКАЛЬНОГО ЭКРАНА</span>
-              <span>ПРОПУСТИТЬ: ДВОЙНОЙ КЛИК · ENTER / ESC</span>
-            </div>
+                      {Object.entries(EFFECT_LABELS).map(([mode, label]) => (
+                        <option key={mode} value={mode}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {reduced && <span>Движение ограничено в системе.</span>}
+                </>
+              }
+            >
+              <button
+                type="button"
+                className="AiOS__settingsTrigger"
+                aria-label="Настройки экрана"
+                title="Настройки экрана"
+              >
+                <Icon name="cog" />
+              </button>
+            </Floating>
+          )}
+        </div>
+        <div className="AiOS__workspace" ref={workspace} tabIndex={-1}>
+          {children}
+        </div>
+        {feedbackLevel > 0 && (
+          <div className="AiOS__displayFeedback">
+            {heldLevel > feedback.level
+              ? 'Экран стабилизируется'
+              : feedback.reason}
           </div>
         )}
       </div>
-    </NeuralOSContext.Provider>
+      <div className="AiOS__interference" aria-hidden="true">
+        <i className="AiOS__interferenceBand" />
+        <i className="AiOS__interferenceNoise" />
+      </div>
+      {booting && (
+        <div
+          ref={bootScreen}
+          className={`AiOS__bootScreen AiOS__bootScreen--phase${phase}`}
+          role="button"
+          tabIndex={0}
+          aria-label="Запуск NT OS. Двойной клик или Enter — пропустить."
+          onDoubleClick={skipStartup}
+          onKeyDown={(event) => {
+            if (['Enter', ' ', 'Escape'].includes(event.key)) {
+              event.preventDefault();
+              skipStartup();
+            }
+          }}
+        >
+          <div className="AiOS__bootTopline">
+            <span>СИСТЕМЫ НАНОТРЕЙЗЕН</span>
+            <span>НЕЙРОИНТЕРФЕЙС / ЛОКАЛЬНЫЙ СЕАНС</span>
+          </div>
+          <div className="AiOS__bootCenter">
+            <div className="AiOS__bootEmblem" aria-hidden="true">
+              <svg viewBox="0 0 160 160" fill="none">
+                <path className="AiOS__bootOrbit" d="M80 8a72 72 0 1 1-72 72" />
+                <path
+                  className="AiOS__bootOrbitInner"
+                  d="M80 22a58 58 0 1 0 58 58"
+                />
+                <path d="M28 42V28h14M118 28h14v14M132 118v14h-14M42 132H28v-14" />
+                <path
+                  className="AiOS__bootTrace"
+                  d="M42 99V61l30 38V61M84 61h34M101 61v38"
+                />
+                <path d="M56 115h48M60 46h40" />
+              </svg>
+            </div>
+            <div className="AiOS__bootWordmark">
+              NT<span>/</span>OS
+            </div>
+            <div className="AiOS__bootEdition">СИСТЕМНЫЙ НЕЙРОИНТЕРФЕЙС</div>
+            <div className="AiOS__bootApplication">{application}</div>
+            <div className="AiOS__bootConsole" aria-hidden="true">
+              {['БУФЕР ЭКРАНА', 'РАБОЧАЯ СРЕДА', 'ПРИЛОЖЕНИЕ'].map(
+                (label, step) => (
+                  <div
+                    key={label}
+                    className={phase === step ? 'AiOS__bootRow--active' : ''}
+                  >
+                    <span>
+                      {String(step + 1).padStart(2, '0')} / {label}
+                    </span>
+                    <span>
+                      {phase > step
+                        ? 'ДОСТУПНО'
+                        : phase === step
+                          ? 'ЗАГРУЗКА'
+                          : 'ОЖИДАНИЕ'}
+                    </span>
+                  </div>
+                ),
+              )}
+            </div>
+            <div className="AiOS__bootProgress" aria-hidden="true">
+              {[0, 1, 2].map((step) => (
+                <i
+                  key={step}
+                  className={phase >= step ? 'AiOS__bootSegment--ready' : ''}
+                />
+              ))}
+            </div>
+            <div className="AiOS__bootPhase" aria-live="polite">
+              {loaded ? BOOT_STEPS[phase] : 'ПОДГОТОВКА ЛОКАЛЬНОГО ЭКРАНА'}
+            </div>
+          </div>
+          <div className="AiOS__bootBottomline">
+            <span>ЗАПУСК ЛОКАЛЬНОГО ЭКРАНА</span>
+            <span>ПРОПУСТИТЬ: ДВОЙНОЙ КЛИК · ENTER / ESC</span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

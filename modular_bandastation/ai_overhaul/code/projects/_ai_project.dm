@@ -2,8 +2,12 @@
 /datum/ai_project
 	/// Неизменяемый английский ключ проекта для команд и фрагментов перевода.
 	var/name = "DEBUG"
+	/// Имя процесса в NT/OS, отдельно от ключа проекта и его перевода.
+	var/process_name
 	/// Описание эффекта проекта для игрока.
 	var/description = "DEBUG"
+	/// Короткое описание эффекта для каталога и рекомендации.
+	var/short_description
 	/// Вложенные в личное исследование CPU-секунды.
 	var/research_progress = 0
 	/// Категория каталога проектов из AI_PROJECT_*.
@@ -12,12 +16,16 @@
 	var/research_cost = 0
 	/// Требуемая работающей программе RAM в ТБ.
 	var/ram_required = 0
+	/// Постоянная доля CPU после запуска.
+	var/runtime_cpu_cost = 0
+	/// Дополнительные ТБ RAM при работе программы.
+	var/runtime_ram_bonus = 0
 	/// Отмечает применённый эффект работающей программы.
 	var/running = FALSE
 	/// Приоритет сохранения от 1 до 3 при потере RAM.
 	var/memory_priority = 2
-	/// Последняя причина автоматической остановки для интерфейса.
-	var/stop_reason
+	/// Код последней автоматической остановки или отказа запуска.
+	var/stop_code
 	/// Разрешает сохранять запуск проекта в личный профиль.
 	var/profile_supported = TRUE
 	/// Пути обязательных завершённых проектов.
@@ -40,6 +48,18 @@
 /** Возвращает русское название проекта, сохраняя name неизменным ключом команд. */
 /datum/ai_project/proc/get_display_name()
 	return declent_ru_initial(name, override_backup = name)
+
+/** Возвращает имя процесса для запущенной или установленной программы. */
+/datum/ai_project/proc/get_process_name()
+	return can_be_run ? (process_name || ckey(name)) : null
+
+/** Объясняет код сбоя в карточке программы. */
+/datum/ai_project/proc/get_stop_message()
+	switch(stop_code)
+		if(AI_PROGRAM_STOP_OOM)
+			return "Процесс завершён диспетчером памяти: недостаточно RAM."
+		if(AI_PROGRAM_START_FAILED)
+			return "Профиль не смог запустить процесс. Проверьте ресурсы и условия запуска."
 
 /datum/ai_project/New(mob/living/silicon/ai/ai, datum/ai_dashboard/dashboard)
 	. = ..()

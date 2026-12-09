@@ -2,28 +2,19 @@ import {
   type PropsWithChildren,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { Icon } from 'tgui-core/components';
 
-const pageSize = 4;
-const categoryIcons: Record<string, string> = {
-  'Сенсорные HUD': 'eye',
-  'Камеры и обзор': 'video',
-  Индукция: 'bolt',
-  Наблюдение: 'satellite-dish',
-  Эффективность: 'microchip',
-  'Управление киборгами': 'robot',
-};
 type CatalogItem = {
   name: string;
   label?: string;
-  category: string;
-  description: string;
-  status: string;
+  summary?: string | null;
+  status?: string;
   tone: 'active' | 'ready' | 'locked';
   memory: number;
+  memoryAfterResearch?: boolean;
   cpu: number;
   progress?: number;
 };
@@ -44,19 +35,20 @@ export function NeuralCatalog({
   title?: string;
   tools?: ReactNode;
 }>) {
-  const [pageState, setPageState] = useState({ key: filterKey, page: 0 });
+  const [pageSize, setPageSize] = useState(6);
+  const [position, setPosition] = useState({ key: '', index: 0 });
   const [activeOnly, setActiveOnly] = useState(false);
   const [opened, setOpened] = useState({ key: '', name: '' });
   const viewKey = `${filterKey}:${activeOnly}`;
   useEffect(() => {
-    setPageState({ key: viewKey, page: 0 });
+    setPosition({ key: viewKey, index: 0 });
   }, [viewKey]);
   const visible = activeOnly
     ? items.filter((item) => item.tone === 'active')
     : items;
   const pages = Math.max(1, Math.ceil(visible.length / pageSize));
   const page = Math.min(
-    pageState.key === viewKey ? pageState.page : 0,
+    position.key === viewKey ? Math.floor(position.index / pageSize) : 0,
     pages - 1,
   );
   const focusedName =
@@ -66,11 +58,57 @@ export function NeuralCatalog({
       ? opened.name
       : '';
   const catalog = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLDivElement>(null);
   const returnTo = useRef('');
+  useLayoutEffect(() => {
+    const workspace = catalog.current?.closest<HTMLElement>('.AiOS__workspace');
+    const cards = grid.current;
+    if (!workspace || !cards) {
+      return;
+    }
+
+    const measure = () => {
+      const styles = getComputedStyle(cards);
+      const columns = Number(styles.getPropertyValue('--catalog-columns'));
+      const rowHeight = Number.parseFloat(styles.gridAutoRows);
+      const gap = Number.parseFloat(styles.rowGap);
+      if (!columns || !rowHeight || !Number.isFinite(gap)) {
+        return;
+      }
+
+      // Положение сетки считаем от начала области, даже если окно прокручено.
+      const top =
+        cards.getBoundingClientRect().top -
+        workspace.getBoundingClientRect().top +
+        workspace.scrollTop;
+      const bottomPadding =
+        Number.parseFloat(getComputedStyle(workspace).paddingBottom) || 0;
+      const rows = Math.floor(
+        (workspace.clientHeight - top - bottomPadding + gap) /
+          (rowHeight + gap),
+      );
+      setPageSize(Math.max(1, rows) * columns);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(workspace);
+    observer.observe(cards);
+    if (header.current) {
+      observer.observe(header.current);
+    }
+    if (workspace.firstElementChild) {
+      observer.observe(workspace.firstElementChild);
+    }
+    return () => observer.disconnect();
+  }, [focusedName]);
+
   useEffect(() => {
     if (focusedName) {
-      detail.current?.focus();
+      detail.current?.focus({ preventScroll: true });
+      catalog.current?.closest('.AiOS__workspace')?.scrollTo(0, 0);
     } else if (returnTo.current) {
       const button = Array.from(
         catalog.current?.querySelectorAll<HTMLButtonElement>(
@@ -84,42 +122,72 @@ export function NeuralCatalog({
   const activeCount = items.filter((item) => item.tone === 'active').length;
   return (
     <div className="AiOS__catalogBrowser" ref={catalog}>
-      {!focusedName && tools}
-      <div className="AiOS__catalogToolbar">
-        {focusedName ? (
-          <button
-            type="button"
-            className="Button Button--color--transparent"
-            onClick={() => {
-              returnTo.current = focusedName;
-              setOpened({ key: '', name: '' });
-            }}
-          >
-            <Icon name="arrow-left" /> К каталогу
-          </button>
-        ) : (
-          <div className="AiOS__catalogModes" aria-label="Режим каталога">
+      <div ref={header}>
+        {!focusedName && tools}
+        <div className="AiOS__catalogToolbar">
+          {focusedName ? (
             <button
               type="button"
-              className={`Button Button--color--transparent${!activeOnly ? ' Button--selected' : ''}`}
-              aria-pressed={!activeOnly}
-              onClick={() => setActiveOnly(false)}
+              className="Button Button--color--transparent"
+              onClick={() => {
+                returnTo.current = focusedName;
+                setOpened({ key: '', name: '' });
+              }}
             >
-              Все проекты · {items.length}
+              К каталогу
             </button>
-            <button
-              type="button"
-              className={`Button Button--color--transparent${activeOnly ? ' Button--selected' : ''}`}
-              aria-pressed={activeOnly}
-              onClick={() => setActiveOnly(true)}
-            >
-              В работе · {activeCount}
-            </button>
-          </div>
-        )}
-        <span className="AiOS__catalogCaption">
-          {focusedName ? 'ДОСЬЕ ПРОЕКТА' : title}
-        </span>
+          ) : (
+            <div className="AiOS__catalogModes" aria-label="Режим каталога">
+              <button
+                type="button"
+                className={`Button Button--color--transparent${!activeOnly ? ' Button--selected' : ''}`}
+                aria-pressed={!activeOnly}
+                onClick={() => setActiveOnly(false)}
+              >
+                Все проекты · {items.length}
+              </button>
+              <button
+                type="button"
+                className={`Button Button--color--transparent${activeOnly ? ' Button--selected' : ''}`}
+                aria-pressed={activeOnly}
+                onClick={() => setActiveOnly(true)}
+              >
+                В работе · {activeCount}
+              </button>
+            </div>
+          )}
+          {focusedName || pages === 1 ? (
+            <span className="AiOS__catalogCaption">
+              {focusedName ? 'ДОСЬЕ ПРОЕКТА' : title}
+            </span>
+          ) : (
+            <nav className="AiOS__catalogPager" aria-label="Страницы каталога">
+              <button
+                type="button"
+                className="Button Button--color--transparent"
+                disabled={page === 0}
+                onClick={() =>
+                  setPosition({ key: viewKey, index: (page - 1) * pageSize })
+                }
+              >
+                Назад
+              </button>
+              <span className="AiOS__catalogCaption" aria-live="polite">
+                {page + 1} / {pages}
+              </span>
+              <button
+                type="button"
+                className="Button Button--color--transparent"
+                disabled={page + 1 === pages}
+                onClick={() =>
+                  setPosition({ key: viewKey, index: (page + 1) * pageSize })
+                }
+              >
+                Далее
+              </button>
+            </nav>
+          )}
+        </div>
       </div>
       {focusedName ? (
         <div
@@ -133,7 +201,11 @@ export function NeuralCatalog({
         </div>
       ) : (
         <>
-          <div className="AiOS__projectGrid" aria-label="Каталог проектов">
+          <div
+            className="AiOS__projectGrid"
+            aria-label="Каталог проектов"
+            ref={grid}
+          >
             {visible
               .slice(page * pageSize, (page + 1) * pageSize)
               .map((item, index) => (
@@ -144,57 +216,43 @@ export function NeuralCatalog({
                   className={`AiOS__projectCard AiOS__projectCard--${item.tone}`}
                   onClick={() => {
                     onSelect(item.name);
+                    setPosition({
+                      key: viewKey,
+                      index: page * pageSize + index,
+                    });
                     setOpened({ key: viewKey, name: item.name });
                   }}
                 >
-                  <span className="AiOS__projectCardTop">
-                    <span className="AiOS__projectEmblem" aria-hidden="true">
-                      <Icon name={categoryIcons[item.category] || 'flask'} />
-                    </span>
-                    <span className="AiOS__projectCategory">
-                      {item.category}
-                    </span>
-                    <span className="AiOS__projectAddress">
-                      {String(page * pageSize + index + 1).padStart(2, '0')}
-                    </span>
-                  </span>
                   <span className="AiOS__projectName">
                     {item.label || item.name}
                   </span>
-                  <span className="AiOS__projectPreview">
-                    {item.description}
-                  </span>
-                  <span className="AiOS__projectCardStatus">
-                    <Icon
-                      name={
-                        item.tone === 'active'
-                          ? 'circle-play'
-                          : item.tone === 'locked'
-                            ? 'lock'
-                            : 'circle-check'
-                      }
-                    />{' '}
-                    {item.status}
-                    {item.progress !== undefined && (
-                      <strong>{Math.round(item.progress * 100)}%</strong>
-                    )}
-                  </span>
-                  {item.progress !== undefined && (
-                    <span className="AiOS__projectTrack" aria-hidden="true">
-                      <span
-                        style={{
-                          width: `${Math.max(0, Math.min(1, item.progress)) * 100}%`,
-                        }}
-                      />
+                  {!!item.summary && (
+                    <span className="AiOS__projectPreview">{item.summary}</span>
+                  )}
+                  {(item.status ||
+                    !!item.progress ||
+                    item.cpu > 0 ||
+                    item.memory > 0) && (
+                    <span className="AiOS__projectCardFoot">
+                      {item.status && (
+                        <span className="AiOS__projectCardStatus">
+                          {item.status}
+                        </span>
+                      )}
+                      {!!item.progress && (
+                        <span>{Math.round(item.progress * 100)}%</span>
+                      )}
+                      {item.memory > 0 && (
+                        <span className="AiOS__projectMemory">
+                          {item.memory} ТБ RAM
+                          {item.memoryAfterResearch ? ' для запуска' : ''}
+                        </span>
+                      )}
+                      {item.cpu > 0 && (
+                        <span>{(item.cpu * 100).toFixed(0)}% CPU</span>
+                      )}
                     </span>
                   )}
-                  <span className="AiOS__projectCardFoot">
-                    <span>
-                      ПАМЯТЬ {item.memory} ТБ
-                      {item.cpu > 0 && ` / CPU ${(item.cpu * 100).toFixed(0)}%`}
-                    </span>
-                    <Icon name="arrow-right" />
-                  </span>
                 </button>
               ))}
           </div>
@@ -205,30 +263,6 @@ export function NeuralCatalog({
                 : 'Нет проектов. Измените категорию или поисковый запрос.'}
             </div>
           )}
-          <nav className="AiOS__catalogPager" aria-label="Страницы каталога">
-            <button
-              type="button"
-              className="Button Button--color--transparent"
-              disabled={page === 0}
-              onClick={() => setPageState({ key: viewKey, page: page - 1 })}
-            >
-              <Icon name="chevron-left" /> Назад
-            </button>
-            <span aria-live="polite">
-              {visible.length
-                ? `${page * pageSize + 1}–${Math.min((page + 1) * pageSize, visible.length)}`
-                : '0'}{' '}
-              из {visible.length} · Страница {page + 1} / {pages}
-            </span>
-            <button
-              type="button"
-              className="Button Button--color--transparent"
-              disabled={page + 1 >= pages}
-              onClick={() => setPageState({ key: viewKey, page: page + 1 })}
-            >
-              Далее <Icon name="chevron-right" />
-            </button>
-          </nav>
         </>
       )}
     </div>

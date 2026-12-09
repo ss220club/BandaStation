@@ -3,6 +3,8 @@
 	var/list/work_profiles = list()
 	/// Результаты последнего применения профиля, включая пропущенные действия.
 	var/list/profile_report = list()
+	/// Последний запрошенный расчёт перед применением профиля.
+	var/list/profile_preview
 
 /** Проверяет целочисленный номер одного из трёх личных профилей. */
 /datum/ai_dashboard/proc/valid_profile_slot(slot)
@@ -42,6 +44,7 @@
 		if(project && !project.running && cpu_usage[key] > 0)
 			allocations[key] = cpu_usage[key]
 	work_profiles["[slot]"] = list("name" = profile_name, "programs" = programs, "priorities" = priorities, "cpu" = allocations, "spare_research" = contribute_spare_cpu)
+	profile_preview = null
 	profile_report = list("Профиль «[profile_name]» сохранён.")
 	return TRUE
 
@@ -50,6 +53,7 @@
 	if(!valid_profile_slot(slot) || !work_profiles["[slot]"])
 		return FALSE
 	work_profiles -= "[slot]"
+	profile_preview = null
 	profile_report = list("Профиль удалён. Текущие программы и назначения не изменены.")
 	return TRUE
 
@@ -66,6 +70,71 @@
 	var/datum/action/innate/ai/ability = locate(project.ability_path) in owner.actions
 	return ability && ability.uses < ability.max_uses
 
+/** Определяет общий порядок запуска для расчёта бюджета и применения профиля. */
+/datum/ai_dashboard/proc/profile_program_order(list/profile, list/unavailable)
+	var/list/programs = profile["programs"]
+	var/list/priorities = profile["priorities"]
+	var/list/pending = list()
+	for(var/key in programs)
+		var/datum/ai_project/project = get_project_by_name(key)
+		if(!project || !(project in completed_projects) || !project.can_be_run || !project.profile_supported)
+			unavailable += key
+			continue
+		pending += project
+	var/list/ordered = list()
+	var/datum/ai_project/memory_compressor/compressor = locate() in pending
+	if(compressor)
+		ordered += compressor
+		pending -= compressor
+	while(length(pending))
+		var/datum/ai_project/next
+		for(var/datum/ai_project/project as anything in pending)
+			if(!next || (priorities[project.name] || project.memory_priority) > (priorities[next.name] || next.memory_priority))
+				next = project
+		pending -= next
+		ordered += next
+	return ordered
+
+/** Возвращает снимок бюджета профиля без запуска или остановки программ. */
+/datum/ai_dashboard/proc/preview_work_profile(slot)
+	if(!valid_profile_slot(slot))
+		return null
+	var/list/profile = work_profiles["[slot]"]
+	if(!profile)
+		return null
+	var/list/restart = list()
+	var/list/fits = list()
+	var/list/skipped = list()
+	var/list/unavailable = list()
+	var/list/ordered = profile_program_order(profile, unavailable)
+	var/ram_remaining = (owner.resource_pool().ram_assigned[owner] || 0) + free_ram - used_program_ram()
+	var/cpu_remaining = 1
+	for(var/datum/ai_project/project as anything in running_projects)
+		if(project.profile_supported)
+			restart += project.get_display_name()
+			ram_remaining += (ram_usage[project.name] || 0) - project.runtime_ram_bonus
+		else
+			cpu_remaining -= cpu_usage[project.name] || 0
+	for(var/datum/ai_project/project as anything in ordered)
+		if(ram_remaining < project.ram_required || cpu_remaining < project.runtime_cpu_cost - 0.00001)
+			skipped += project.get_display_name()
+			continue
+		fits += project.get_display_name()
+		ram_remaining += project.runtime_ram_bonus - project.ram_required
+		cpu_remaining -= project.runtime_cpu_cost
+	var/list/allocations = profile["cpu"]
+	for(var/key in allocations)
+		if(profile_cpu_available(get_project_by_name(key)))
+			cpu_remaining -= allocations[key]
+	return list(
+		"slot" = slot,
+		"stops" = restart,
+		"fits" = fits,
+		"shortfall" = skipped,
+		"unavailable" = unavailable,
+		"free_cpu" = clamp(cpu_remaining, 0, 1),
+	)
+
 /** Применяет доступную часть профиля в текущем бюджете и записывает причины пропусков. */
 /datum/ai_dashboard/proc/apply_work_profile(slot)
 	if(!valid_profile_slot(slot))
@@ -73,6 +142,7 @@
 	var/list/profile = work_profiles["[slot]"]
 	if(!profile)
 		return FALSE
+	profile_preview = null
 	profile_report = list()
 	for(var/datum/ai_project/project as anything in LAZYCOPY(running_projects))
 		if(project.profile_supported)
@@ -83,31 +153,17 @@
 	var/list/priorities = profile["priorities"]
 	for(var/key in priorities)
 		set_memory_priority(get_project_by_name(key), priorities[key])
-	var/list/programs = profile["programs"]
-	var/list/pending = list()
-	for(var/key in programs)
-		var/datum/ai_project/project = get_project_by_name(key)
-		if(!project || !(project in completed_projects) || !project.can_be_run || !project.profile_supported)
-			profile_report += "Программа «[key]» больше недоступна."
-			continue
-		pending += project
-	var/datum/ai_project/memory_compressor/compressor = locate() in pending
-	if(compressor)
-		pending -= compressor
-		if(!run_project(compressor))
-			profile_report += "Не запущена программа «[compressor.get_display_name()]»: условия запуска не выполнены."
-	var/started = compressor?.running ? 1 : 0
-	while(length(pending))
-		var/datum/ai_project/next
-		for(var/datum/ai_project/project as anything in pending)
-			if(!next || project.memory_priority > next.memory_priority)
-				next = project
-		pending -= next
-		if(run_project(next))
+	var/list/unavailable = list()
+	var/list/ordered = profile_program_order(profile, unavailable)
+	for(var/key in unavailable)
+		profile_report += "Программа «[key]» больше недоступна."
+	var/started = 0
+	for(var/datum/ai_project/project as anything in ordered)
+		if(run_project(project))
 			started++
 		else
-			next.stop_reason = "Профиль: недостаточно ресурсов или не выполнены условия запуска"
-			profile_report += "Не запущена программа «[next.get_display_name()]»: недостаточно ресурсов или не выполнены условия запуска."
+			project.stop_code = AI_PROGRAM_START_FAILED
+			profile_report += "Не запущена программа «[project.get_display_name()]»: недостаточно ресурсов или не выполнены условия запуска."
 	var/list/allocations = profile["cpu"]
 	var/list/eligible = list()
 	var/requested_cpu = 0
@@ -128,6 +184,6 @@
 		profile_report += "Назначения CPU уменьшены пропорционально: часть CPU нужна работающим программам."
 	contribute_spare_cpu = profile["spare_research"]
 	enforce_program_memory()
-	profile_report.Insert(1, "Профиль «[profile["name"]]» применён. Запущено программ: [started] из [length(programs)].")
+	profile_report.Insert(1, "Профиль «[profile["name"]]» применён. Запущено программ: [started] из [length(ordered) + length(unavailable)].")
 	telemetry_log.record(profile_report[1], length(profile_report) > 1 ? "warning" : "info")
 	return TRUE

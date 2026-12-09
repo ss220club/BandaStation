@@ -1,7 +1,9 @@
 /** Управляет косметическим освещением доступных ядер с восстановлением прежнего света. */
 /datum/ai_project/rgb
 	name = "RGB Lighting"
+	process_name = "chromad"
 	description = "Декоративная цветная подсветка доступных ядер вашей сети. Отключённые от сети ядра возвращаются к обычному освещению."
+	short_description = "Меняет подсветку подключённых ядер."
 	research_cost = 500
 	ram_required = 0
 	category = AI_PROJECT_MISC

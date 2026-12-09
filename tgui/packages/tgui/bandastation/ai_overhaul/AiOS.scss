@@ -1,22 +1,42 @@
 .AiOS {
-  --neural-heading-font: Bahnschrift, 'Segoe UI', Tahoma, Arial, sans-serif;
-  --neural-accent: #a9d59a;
-  --neural-amber: #e6b873;
-  --neural-muted: #a0aa9c;
-  --neural-line: #4d594c;
-  --section-title-color: #e5e8d7;
-  --color-label: #abb5a6;
+  --neural-text-font: 'Segoe UI Variable', 'Segoe UI', Tahoma, sans-serif;
+  --neural-mono-font: Consolas, 'Lucida Console', monospace;
+  --neural-accent: #88c8ff;
+  --neural-amber: #ecc487;
+  --neural-muted: #a8b9cb;
+  --neural-text: #e0edfa;
+  --neural-background: #0c1521;
+  --neural-surface: #121f2e;
+  --neural-raised: #1a2b3e;
+  --neural-inset: #0d1927;
+  --neural-selected: #244663;
+  --neural-line: #354d64;
+  --neural-fill: #447fba;
+  --neural-memory: #3c868e;
+  --neural-grid: #8cbdea08;
+  --neural-glow: #5e9ee020;
+}
+
+.AiOS,
+.AiOS__shell {
+  --section-title-color: var(--neural-text);
+  --color-label: var(--neural-muted);
   --tabs-container-background: transparent;
-  --input-background: #101713;
-  --button-color-transparent: #cfdbc5;
-  --button-color: #edf2df;
-  --progress-bar-background: #0d1410;
-  --progress-bar-fill: #547b4d;
-  color: #d9e0cc;
-  background: #111712;
-  font-family: 'Segoe UI', Tahoma, var(--neural-heading-font);
-  font-size: 12px;
-  line-height: 1.45;
+  --input-background: var(--neural-inset);
+  --button-color-transparent: var(--neural-text);
+  --button-color: var(--neural-text);
+  --button-background-default: var(--neural-selected);
+  --button-background-selected: var(--neural-fill);
+  --progress-bar-background: var(--neural-inset);
+  --progress-bar-fill: var(--neural-fill);
+}
+
+.AiOS {
+  color: var(--neural-text);
+  background: var(--neural-background);
+  font-family: var(--neural-text-font);
+  font-size: 13px;
+  line-height: 1.42;
 
   .AiOS__historyGrid {
     display: grid;
@@ -27,7 +47,7 @@
     min-width: 0;
     padding: 12px;
     border: 1px solid var(--neural-line);
-    background: #101711;
+    background: var(--neural-inset);
     overflow-wrap: anywhere;
 
     svg {
@@ -39,7 +59,7 @@
         to bottom,
         transparent 0,
         transparent 26px,
-        #4d594c66 27px
+        var(--neural-line) 27px
       );
     }
   }
@@ -86,23 +106,20 @@
   .Section {
     border: 1px solid var(--neural-line);
     border-radius: 0;
-    background: #1a221bcc;
-    box-shadow: inset 0 1px #d7e0c20a;
+    background: var(--neural-surface);
   }
   .Section__title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding: 9px 12px;
-    border-bottom: 1px solid #4d594c;
-    background: linear-gradient(90deg, #353c2b, #242e23);
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--neural-line);
   }
   .Section__titleText {
-    font-family: var(--neural-heading-font);
     min-width: 0;
-    font-size: 12px;
-    letter-spacing: 0.35px;
+    font-size: 13px;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   .Section__buttons {
@@ -111,7 +128,7 @@
     margin-top: 0;
   }
   .Section__content {
-    padding: 12px;
+    padding: 10px;
   }
   .Section--fitted > .Section__rest > .Section__content {
     padding: 0;
@@ -119,14 +136,8 @@
   .Button {
     font-family: inherit;
     border-radius: 1px;
-    box-shadow:
-      inset 0 1px #e5ecc41c,
-      inset 0 -1px #0005;
-    font-size: 11px;
+    font-size: 12px;
     transition: background-color 150ms;
-  }
-  .Button--color--default {
-    --color: #52694a;
   }
   .Button--fluid {
     white-space: normal;
@@ -137,8 +148,9 @@
   }
   .Button:focus-visible,
   .Input:focus-within,
-  .NumberInput:focus-within {
-    outline: 1px solid #e6b873;
+  .NumberInput:focus-within,
+  select:focus-visible {
+    outline: 1px solid var(--neural-accent);
     outline-offset: 2px;
   }
   .Input,
@@ -149,25 +161,21 @@
   .ProgressBar {
     min-height: 17px;
     border-radius: 0;
-    border-color: #4b6245;
-    font:
-      10px/1.5 Consolas,
-      'Lucida Console',
-      'Courier New',
-      monospace;
+    border-color: var(--neural-line);
+    font: 10px/1.5 var(--neural-mono-font);
   }
   .ProgressBar__fill {
     background-image: repeating-linear-gradient(
       90deg,
       transparent 0 7px,
-      #0711093d 7px 9px
+      #06152536 7px 9px
     );
   }
   .ProgressBar--color--blue {
-    --progress-bar-color: #4d7049;
+    --progress-bar-color: color-mix(in srgb, var(--neural-meter-cpu, var(--neural-fill)) 62%, var(--neural-inset));
   }
   .ProgressBar--color--teal {
-    --progress-bar-color: #3d7972;
+    --progress-bar-color: color-mix(in srgb, var(--neural-meter-ram, var(--neural-memory)) 62%, var(--neural-inset));
   }
   .NoticeBox {
     border-radius: 0;
@@ -183,6 +191,82 @@
   .Stack__item {
     min-width: 0;
   }
+
+  select {
+    max-width: 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--neural-line);
+    border-radius: 2px;
+    background: var(--neural-inset);
+    color: var(--neural-text);
+    color-scheme: dark;
+    font: inherit;
+  }
+}
+
+.AiOS--green {
+  --neural-accent: #b6db9e;
+  --neural-muted: #aabca4;
+  --neural-text: #e5efdf;
+  --neural-background: #101912;
+  --neural-surface: #19251c;
+  --neural-raised: #203024;
+  --neural-inset: #131e16;
+  --neural-selected: #31513d;
+  --neural-line: #3d5543;
+  --neural-fill: #537e60;
+  --neural-memory: #748348;
+  --neural-grid: #abdba20a;
+  --neural-glow: #75bf6d16;
+}
+
+.AiOS--graphite {
+  --neural-accent: #c3d6e8;
+  --neural-muted: #adb8c6;
+  --neural-text: #e5ebf3;
+  --neural-background: #14181e;
+  --neural-surface: #1b212a;
+  --neural-raised: #252d38;
+  --neural-inset: #161d26;
+  --neural-selected: #374657;
+  --neural-line: #465567;
+  --neural-fill: #5f748a;
+  --neural-memory: #537e87;
+  --neural-grid: #acc2d407;
+  --neural-glow: #9bb4cf17;
+}
+
+.AiOS--amber {
+  --neural-accent: #f1cb83;
+  --neural-muted: #bdad97;
+  --neural-text: #f3ead9;
+  --neural-background: #1a1511;
+  --neural-surface: #251e17;
+  --neural-raised: #30251b;
+  --neural-inset: #201911;
+  --neural-selected: #503a25;
+  --neural-line: #5c4934;
+  --neural-fill: #8a6338;
+  --neural-memory: #6f7940;
+  --neural-grid: #ebbc7610;
+  --neural-glow: #e7ac5918;
+}
+
+.AiOS--violet {
+  --neural-accent: #d1b8ff;
+  --neural-muted: #b8acca;
+  --neural-text: #efe8fa;
+  --neural-background: #161223;
+  --neural-surface: #211a31;
+  --neural-raised: #2b223f;
+  --neural-inset: #1c1629;
+  --neural-selected: #463561;
+  --neural-line: #54446a;
+  --neural-fill: #785ca3;
+  --neural-memory: #4b7987;
+  --neural-grid: #bc9dfa0b;
+  --neural-glow: #bda1fa19;
 }
 
 .AiOS__shell {
@@ -191,8 +275,8 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 85% 0%, #3c472524, transparent 65%), #111712;
+  color: var(--neural-text);
+  background: var(--neural-background);
 }
 .AiOS__shell::before,
 .AiOS__shell::after {
@@ -204,12 +288,16 @@
 }
 .AiOS__shell::before {
   background-image:
-    linear-gradient(#a5c38904 1px, transparent 1px),
-    linear-gradient(90deg, #a5c38904 1px, transparent 1px);
+    linear-gradient(var(--neural-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--neural-grid) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 .AiOS__shell::after {
-  background: linear-gradient(120deg, #91b14c09, transparent 50%, #ca9e4610);
+  background: radial-gradient(
+    ellipse at 85% 0%,
+    var(--neural-glow),
+    transparent 65%
+  );
 }
 .AiOS__desktop {
   display: flex;
@@ -222,84 +310,46 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 12px;
-  background: linear-gradient(#394031, #252d22);
-  border-top: 1px solid #828668;
-  border-bottom: 1px solid #778067;
-  box-shadow: 0 2px 4px #0004;
-}
-.AiOS__brandEmblem {
-  width: 22px;
-  height: 18px;
-  flex: 0 0 22px;
-  color: #e6b873;
-}
-.AiOS__brandEmblem svg {
-  width: 100%;
-  height: 100%;
+  padding: 3px 10px;
+  background: var(--neural-surface);
+  border-bottom: 1px solid var(--neural-line);
 }
 .AiOS__wordmark {
   white-space: nowrap;
-  font: 900 12px var(--neural-heading-font);
+  font: 800 12px var(--neural-text-font);
   letter-spacing: 2px;
-  color: #f1e6c5;
+  color: var(--neural-text);
   span {
-    color: #c79c54;
+    color: var(--neural-accent);
   }
 }
 .AiOS__applicationName {
   flex: 1;
   min-width: 0;
-  border-left: 1px solid #65705a;
+  border-left: 1px solid var(--neural-line);
   padding-left: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font:
-    11px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #d0d9c4;
-}
-.AiOS__systemEdition {
-  font:
-    8px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  letter-spacing: 1px;
-  color: #b4b99f;
+  font: 11px var(--neural-mono-font);
+  color: var(--neural-muted);
 }
 .AiOS__workspace {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 14px;
-  scrollbar-color: #697859 #151d15;
+  padding: 10px;
+  scrollbar-color: var(--neural-line) var(--neural-inset);
   outline: none;
 }
-.AiOS__systemFooter {
-  flex-shrink: 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 12px;
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  background: #252c21;
-  color: #b3bea3;
-  border-top: 1px solid #59664e;
-}
-.AiOS__systemFooter > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .AiOS__displayFeedback {
-  text-align: right;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font: 9px var(--neural-mono-font);
+  background: var(--neural-surface);
+  color: var(--neural-amber);
+  border-top: 1px solid var(--neural-line);
+  overflow-wrap: anywhere;
 }
 .AiOS__shell--booting .AiOS__desktop {
   visibility: hidden;
@@ -309,71 +359,6 @@
   animation: aiOS-ambient 18s ease-in-out infinite alternate;
 }
 
-.AiOS .AiOS__header {
-  margin-bottom: 12px;
-  border: 1px solid #687059;
-  border-left: 3px solid #d4aa67;
-  background: linear-gradient(90deg, #2e3727cc, #1e281ec9);
-  box-shadow:
-    inset 0 0 0 3px #131c12,
-    0 3px 6px #0004;
-}
-.AiOS__header > .Section__rest > .Section__content {
-  padding: 12px;
-}
-.AiOS__masthead {
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) minmax(90px, auto);
-  align-items: center;
-  gap: 16px;
-}
-.AiOS__monitor {
-  padding: 5px;
-  color: #b1e6a3;
-  background: linear-gradient(145deg, #525947, #252b21);
-  border: 1px solid #7b8065;
-  border-radius: 2px;
-  box-shadow:
-    inset 0 0 0 2px #172014,
-    0 2px 6px #0006;
-}
-.AiOS__monitorLabel {
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  letter-spacing: 1px;
-  color: #dbc38d;
-  text-align: center;
-  padding: 1px 0 5px;
-}
-.AiOS__glass {
-  height: 53px;
-  position: relative;
-  overflow: hidden;
-  border: 1px solid #627b50;
-  background: radial-gradient(ellipse at center, #20462b, #050e09 90%);
-  box-shadow: inset 0 0 10px #000;
-}
-.AiOS__glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.35;
-  background: repeating-linear-gradient(transparent 0 2px, #030c06 2px 3px);
-}
-.AiOS__glyph,
-.AiOS__ghost {
-  position: absolute;
-  inset: 0;
-  filter: drop-shadow(0 0 2px #9de7a770);
-  svg {
-    width: 100%;
-    height: 100%;
-  }
-}
 .AiOS__glyphFrame {
   stroke: currentColor;
   stroke-width: 1.2;
@@ -411,103 +396,11 @@
   transform-box: view-box;
   transform-origin: 50% 50%;
 }
-.AiOS__ghost {
-  opacity: 0;
-}
-.AiOS__ghost--upper {
-  clip-path: inset(18% 0 53%);
-}
-.AiOS__ghost--lower {
-  clip-path: inset(56% 0 14%);
-}
-.AiOS__scan {
-  position: absolute;
-  top: -20%;
-  width: 100%;
-  height: 18%;
-  opacity: 0.1;
-  background: linear-gradient(transparent, currentColor, transparent);
-  pointer-events: none;
-}
-.AiOS__monitorLights {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  padding: 5px 1px 1px;
-  i {
-    width: 5px;
-    height: 2px;
-    background: currentColor;
-  }
-  i:nth-child(2) {
-    opacity: 0.5;
-  }
-  i:nth-child(3) {
-    opacity: 0.25;
-  }
-  span {
-    margin-left: auto;
-    font:
-      7px Consolas,
-      'Lucida Console',
-      'Courier New',
-      monospace;
-    color: #b7ba9c;
-  }
-}
-.AiOS__identity {
-  min-width: 0;
-}
 .AiOS__eyebrow {
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
+  font: 9px var(--neural-mono-font);
   letter-spacing: 1px;
-  color: #cfac6c;
+  color: var(--neural-muted);
   margin-bottom: 5px;
-  overflow-wrap: anywhere;
-}
-.AiOS__identityTitle {
-  font: bold 27px/1.1 var(--neural-heading-font);
-  color: #edf0da;
-  letter-spacing: 1px;
-  overflow-wrap: anywhere;
-}
-.AiOS__subtitle {
-  color: #b4c1a9;
-  font-size: 11px;
-  margin-top: 7px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.AiOS__headerTools {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  min-width: 0;
-  .Button {
-    margin: 0;
-  }
-  .AiOS__eyebrow {
-    margin: 0;
-    font-size: 8px;
-    color: #afb398;
-  }
-}
-.AiOS__linkStatus {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 210px;
-  font:
-    bold 10px/1.4 Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #aed69c;
   overflow-wrap: anywhere;
 }
 .AiOS__statusDot {
@@ -518,80 +411,20 @@
   background: currentColor;
   box-shadow: 0 0 6px currentColor;
 }
-.AiOS__header--compact .AiOS__identityTitle {
-  font-size: 22px;
-}
-.AiOS__header--busy,
-.AiOS__header--degraded {
-  .AiOS__linkStatus {
-    color: #ecc479;
-  }
-  .AiOS__glass {
-    border-color: #b39255;
-  }
-}
-.AiOS__header--alert {
-  .AiOS__linkStatus {
-    color: #ffb099;
-  }
-  .AiOS__glass {
-    border-color: #a4644c;
-  }
-}
-.AiOS__header--full,
-.AiOS__header--soft {
-  .AiOS__monitor {
-    animation: aiOS-phosphor 16s ease-in-out infinite;
-  }
-  .AiOS__scan {
-    animation: aiOS-scan 7s linear infinite;
-  }
-  .AiOS__orbit {
-    animation: aiOS-orbit 32s linear infinite;
-  }
-  .AiOS__pulseTrace {
-    animation: aiOS-glow 5s ease-in-out infinite;
-  }
-}
-.AiOS__header--full.AiOS__header--load1,
-.AiOS__header--full.AiOS__header--load2,
-.AiOS__header--full.AiOS__header--load3 {
-  .AiOS__ghost {
-    animation: aiOS-fragments 16s step-end infinite;
-  }
-  .AiOS__ghost--lower {
-    animation-direction: reverse;
-  }
-  .AiOS__glyph {
-    animation: aiOS-breakup 16s step-end infinite;
-  }
-}
-.AiOS__header--full.AiOS__header--load2 {
-  .AiOS__ghost,
-  .AiOS__glyph {
-    animation-duration: 8s;
-  }
-}
-.AiOS__header--full.AiOS__header--load3 {
-  .AiOS__ghost,
-  .AiOS__glyph {
-    animation-duration: 4s;
-  }
-  .AiOS__monitor {
-    animation-duration: 6s;
-  }
-}
-
 .AiOS__workspaceLayout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 206px;
-  grid-template-areas: 'nav nav' 'work instruments';
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 172px;
+  grid-template-areas: 'work instruments';
   gap: 14px;
   align-items: start;
 }
+.AiOS__workspaceLayout--plain {
+  display: block;
+}
 .AiOS__workspaceLayout--focus {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'nav' 'toggle' 'instruments' 'work';
+  grid-template-areas: 'toggle' 'instruments' 'work';
   .AiOS__instrumentToggle {
     display: block;
     grid-area: toggle;
@@ -605,15 +438,6 @@
   .AiOS__railInstruments .AiOS__vitals {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
-.AiOS__railNavigation {
-  grid-area: nav;
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: #182117;
-  border-bottom: 2px solid #9b8554;
-  box-shadow: 0 3px 6px #0005;
 }
 .AiOS__firmwareNav {
   display: flex;
@@ -638,32 +462,23 @@
   line-height: 1.4;
 }
 .AiOS .AiOS__firmwareNav .Button--selected {
-  background: #414936;
-  border-color: #9d9c6a;
-  color: #f6e8bd;
-}
-.AiOS__navIndex {
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #bfa575;
+  background: var(--neural-selected);
+  border-color: var(--neural-accent);
+  color: var(--neural-text);
 }
 .AiOS__navLabel {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: bold;
 }
 .AiOS__navCaption {
-  font:
-    10px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
+  flex: none;
+  font: 10px var(--neural-mono-font);
   padding: 1px 5px;
-  background: #0c180c;
-  color: #b8dca1;
-  border: 1px solid #5a7350;
+  background: var(--neural-inset);
+  color: var(--neural-accent);
+  border: 1px solid var(--neural-line);
 }
 .AiOS__workArea {
   grid-area: work;
@@ -672,46 +487,25 @@
 .AiOS__sideRail {
   grid-area: instruments;
   min-width: 0;
-  padding: 3px;
-  border: 1px solid #687059;
-  background: #232c20;
-  box-shadow: inset 0 0 0 2px #10180e;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-surface);
 }
 .AiOS__instrumentHeading {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px;
-  border-bottom: 1px solid #59634d;
-  font:
-    10px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #ddc08b;
+  border-bottom: 1px solid var(--neural-line);
+  font: 10px var(--neural-mono-font);
+  color: var(--neural-accent);
   letter-spacing: 1px;
 }
 .AiOS__railInstruments {
   padding: 8px;
 }
-.AiOS__instrumentFootnote {
-  font:
-    8px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  text-align: center;
-  padding: 8px 4px;
-  color: #a9b09a;
-  border-top: 1px solid #434d3b;
-}
 .AiOS__railLabel {
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #b3bb9f;
+  font: 9px var(--neural-mono-font);
+  color: var(--neural-muted);
   margin-bottom: 8px;
 }
 .AiOS__instrumentToggle {
@@ -728,24 +522,20 @@
 .AiOS__metric {
   min-width: 0;
   padding: 10px;
-  background: #111a11;
-  border: 1px solid #515d46;
-  box-shadow: inset 0 1px #b8c39a12;
+  background: var(--neural-surface);
+  border: 1px solid var(--neural-line);
+  box-shadow: inset 0 1px var(--neural-grid);
 }
 .AiOS__vitalValue,
 .AiOS__metricValue {
-  font:
-    bold 22px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #d5eec5;
+  font: bold 22px var(--neural-mono-font);
+  color: var(--neural-text);
   font-variant-numeric: tabular-nums;
   margin: 4px 0 8px;
   span {
     font-size: 10px;
     font-weight: normal;
-    color: #abb69c;
+    color: var(--neural-muted);
   }
 }
 .AiOS__railInstruments {
@@ -757,7 +547,7 @@
   .AiOS__vital,
   .AiOS__metric {
     padding: 10px;
-    border-left: 2px solid #809866;
+    border-left: 2px solid var(--neural-accent);
   }
   .Section__title {
     padding: 7px;
@@ -790,12 +580,8 @@
   margin-bottom: 12px;
 }
 .AiOS__diagnosticRows dt {
-  color: #c8a365;
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
+  color: var(--neural-amber);
+  font: 9px var(--neural-mono-font);
   margin-bottom: 4px;
 }
 .AiOS__diagnosticRows dd {
@@ -803,35 +589,187 @@
   font-size: 11px;
   overflow-wrap: anywhere;
 }
-.AiOS__railFacts {
-  margin: 10px 0;
-}
-.AiOS__railFacts > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-  padding: 6px 0;
-  border-bottom: 1px solid #45523d;
-  font-size: 10px;
-}
-.AiOS__railFacts dt {
-  color: #b9c0ac;
-}
-.AiOS__railFacts dd {
-  margin: 0;
-  color: #e6ecd5;
-}
 .AiOS__signal {
-  font:
-    bold 10px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
+  font: bold 10px var(--neural-mono-font);
   letter-spacing: 0.5px;
   padding: 6px 0;
 }
 .AiOS__routing .Input {
   min-width: 0;
+}
+.AiOS--resources .AiOS__workArea {
+  display: grid;
+  gap: 12px;
+
+  > * {
+    min-width: 0;
+    margin: 0;
+  }
+}
+.AiOS__subnetRename,
+.AiOS__subnetCards {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.AiOS__nodeDirectory {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.AiOS__nodeList {
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  margin: 0;
+}
+.AiOS__nodeEntry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.AiOS__nodeRow {
+  display: grid;
+  flex: 1 1 210px;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-surface);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  > span {
+    color: var(--neural-muted);
+  }
+
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--neural-selected);
+    border-color: var(--neural-accent);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--neural-amber);
+    outline-offset: -2px;
+  }
+
+  &[data-attention='true'] .AiOS__nodeStatus {
+    color: var(--neural-amber);
+  }
+}
+.AiOS__nodeInspector {
+  display: flex;
+  flex: 1 1 190px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-surface);
+  color: var(--neural-muted);
+  overflow-wrap: anywhere;
+}
+.AiOS__nodeJump {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--neural-accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .AiOS__nodeImage,
+  &:focus-visible {
+    outline: 1px solid var(--neural-accent);
+  }
+}
+.AiOS__nodeImage {
+  position: relative;
+  display: block;
+  flex: 0 1 96px;
+  min-width: 0;
+  aspect-ratio: 1;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 33.333%;
+    border: 2px solid var(--neural-accent);
+    pointer-events: none;
+  }
+}
+.AiOS__subnetCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  margin-top: 12px;
+}
+.AiOS .AiOS__subnetCards > .Section {
+  min-width: 0;
+  margin: 0;
+}
+.AiOS .AiOS__subnetActivities {
+  margin: 8px 0 0;
+
+  .Section {
+    margin: 8px 0 0;
+  }
+}
+.AiOS__subnetRename {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0 12px;
+}
+.AiOS__subnetRenameActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .Button {
+    margin: 0;
+  }
+}
+.AiOS__jobWeights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 6px 12px;
+}
+.AiOS__jobWeight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  background: var(--neural-surface);
+  border: 1px solid var(--neural-line);
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .NumberInput {
+    flex: none;
+    margin: 0;
+  }
+}
+.AiOS__jobHost {
+  overflow-wrap: anywhere;
 }
 .AiOS__serviceWorkspace {
   display: grid;
@@ -855,18 +793,42 @@
 .AiOS__catalogBrowser {
   min-width: 0;
 }
-.AiOS__catalogBudget {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  padding: 0 0 12px;
-  color: #b6c4a8;
-  strong {
-    color: #e3ebd4;
+.AiOS__catalogTools,
+.AiOS__dossierLead,
+.AiOS__dossierGroup {
+  display: grid;
+  gap: 8px;
+}
+.AiOS__catalogSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(48%);
+  gap: 8px;
+  align-items: center;
+
+  .Button {
+    margin: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
-.AiOS__catalogToolbar,
-.AiOS__catalogPager {
+.AiOS__catalogOptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-surface);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+}
+.AiOS__catalogToolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -876,312 +838,631 @@
   .Button {
     margin: 0;
   }
-  button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
 }
 .AiOS__catalogModes {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.AiOS__catalogCaption,
-.AiOS__catalogPager > span {
-  color: #dcc08a;
-  font:
-    10px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
+.AiOS__catalogPager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+.AiOS__catalogCaption {
+  color: var(--neural-amber);
+  font: 10px var(--neural-mono-font);
 }
 .AiOS__projectGrid {
+  --catalog-columns: 2;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr));
+  grid-auto-rows: 90px;
+  gap: 8px;
 }
 .AiOS__projectCard {
-  --project-accent: #a9d59a;
+  --project-accent: var(--neural-accent);
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px;
+  gap: 3px;
+  padding: 7px 10px;
   text-align: left;
-  color: #d9e0cc;
+  color: var(--neural-text);
   font: inherit;
   cursor: pointer;
-  border: 1px solid #58674e;
+  border: 1px solid var(--neural-line);
   border-top: 2px solid var(--project-accent);
-  background: linear-gradient(125deg, #2a3725, #141d14 70%);
-  box-shadow: inset 0 1px #c4e1b815;
+  background: var(--neural-surface);
   overflow-wrap: anywhere;
   &:hover {
-    background: linear-gradient(125deg, #35492e, #1c281b 70%);
+    background: var(--neural-raised);
     border-color: var(--project-accent);
   }
   &:focus-visible {
-    outline: 2px solid #e6b873;
+    outline: 2px solid var(--neural-amber);
     outline-offset: 2px;
   }
 }
 .AiOS__projectCard--active {
-  --project-accent: #e6b873;
-  background: linear-gradient(125deg, #3b3825, #182016 70%);
+  --project-accent: var(--neural-amber);
 }
 .AiOS__projectCard--locked {
-  --project-accent: #9ea99a;
-  background: linear-gradient(125deg, #272d27, #171c17 70%);
-}
-.AiOS__projectCardTop {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.AiOS__projectEmblem {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid #68725a;
-  background: #0f1813;
-  color: var(--project-accent);
-  font-size: 17px;
-}
-.AiOS__projectCategory {
-  flex: 1;
-  color: #b3c1a5;
-  font-size: 10px;
-}
-.AiOS__projectAddress {
-  color: #85947b;
-  font:
-    18px Consolas,
-    monospace;
+  --project-accent: var(--neural-muted);
 }
 .AiOS__projectName {
-  color: #edf0df;
-  font: 600 16px/1.3 var(--neural-heading-font);
-}
-.AiOS__projectPreview {
-  color: #b9c5ae;
-  font-size: 12px;
-  line-height: 1.5;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  color: var(--neural-text);
+  font: 600 14px/1.3 var(--neural-text-font);
+}
+.AiOS__projectPreview {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--neural-muted);
+  font-size: 12px;
+  line-height: 1.35;
 }
 .AiOS__projectCardStatus {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--project-accent);
-  font:
-    10px Consolas,
-    'Lucida Console',
-    monospace;
-  strong {
-    margin-left: auto;
-  }
-}
-.AiOS__projectTrack {
-  display: block;
-  height: 3px;
-  background: #070e09;
-  > span {
-    display: block;
-    height: 100%;
-    background: var(--project-accent);
-  }
 }
 .AiOS__projectCardFoot {
+  margin-top: auto;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #4f5c43;
-  color: #b6c4a8;
-  font:
-    9px Consolas,
-    'Lucida Console',
-    monospace;
+  white-space: nowrap;
+  color: var(--neural-muted);
+  font: 10px/12px var(--neural-mono-font);
+}
+.AiOS__projectMemory {
+  flex-shrink: 0;
+  color: var(--neural-accent);
 }
 .AiOS__projectDetail {
   min-width: 0;
-  border: 1px solid #6d785a;
-  background: #182116;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-surface);
   overflow-wrap: anywhere;
   > .Section {
     margin-bottom: 0;
     border: 0;
   }
   &:focus {
-    outline: 1px solid #e6b873;
+    outline: 1px solid var(--neural-amber);
     outline-offset: 2px;
   }
 }
 .AiOS__projectDetail > .Section > .Section__title {
-  border-left: 3px solid #dfb26a;
-  padding: 16px;
+  border-left: 3px solid var(--neural-amber);
+  padding: 8px 10px;
   .Section__titleText {
-    font-size: 20px;
+    font-size: 17px;
     line-height: 1.35;
   }
 }
 .AiOS__projectDescription {
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+.AiOS__dossierEffect {
+  margin: 0;
   font-size: 14px;
-  line-height: 1.6;
+}
+.AiOS__projectOutcome {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--neural-accent);
+  background: var(--neural-raised);
+
+  > strong {
+    color: var(--neural-accent);
+  }
+}
+.AiOS__dossierGroup {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--neural-line);
 }
 .AiOS__catalogEmpty {
   padding: 20px;
-  color: #b6c4a8;
+  color: var(--neural-muted);
   line-height: 1.6;
 }
-.AiOS__projectStatus {
-  font:
-    10px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  padding: 5px 0;
-  letter-spacing: 0.4px;
-  margin-bottom: 8px;
-}
-
-.AiOS__overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-.AiOS__overviewColumns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-.AiOS__overviewColumns > * {
-  min-width: 0;
-}
-.AiOS .AiOS__overview > .Section,
-.AiOS .AiOS__overviewColumns > .Section {
-  margin-bottom: 0;
-}
-.AiOS__resourceModel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0 18px;
-}
-.AiOS__modelCore {
-  position: relative;
-  width: 110px;
-  height: 95px;
-  color: #b1d99b;
-}
-.AiOS__modelCore::before,
-.AiOS__modelCore::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 1px;
-  background: #749263;
-}
-.AiOS__modelCore::before {
-  left: -12px;
-}
-.AiOS__modelCore::after {
-  right: -12px;
-}
-.AiOS__modelCore svg {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 0 5px #a9d59a44);
-}
-.AiOS__modelEndpoint {
-  min-width: 0;
-  background: #111b11;
-  border: 1px solid #536547;
-  padding: 10px;
-}
-.AiOS__modelEndpoint > span {
-  display: block;
-  font-size: 8px;
-}
-.AiOS__modelEndpoint strong {
-  display: block;
-  margin: 8px 0;
-  font:
-    bold 24px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #e4ebd0;
-  small {
-    font-size: 10px;
-    font-weight: normal;
-    color: #afbfa0;
-  }
-}
-.AiOS__modelReadout {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px;
-  border-top: 1px solid #4d5c42;
-  padding-top: 10px;
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #cfb77f;
-}
-.AiOS__queueEntry {
-  padding: 8px 0 12px;
-  border-bottom: 1px solid #3e4a35;
-  strong {
-    display: block;
-  }
-  > span {
-    display: block;
-    margin: 5px 0;
-    font:
-      9px Consolas,
-      'Lucida Console',
-      'Courier New',
-      monospace;
-    color: #c1bb96;
-  }
-}
-.AiOS__overviewSummary {
-  margin-top: 10px;
-  font:
-    9px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
-  color: #b9c5a9;
-}
-.AiOS__programEntry {
+.AiOS__commandDeck,
+.AiOS__commandActions,
+.AiOS__workLaneHeading,
+.AiOS__workControls {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 0;
-  color: #bbdba6;
 }
-.AiOS__programName {
+.AiOS__commandDeck {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 3px 0 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--neural-line);
+}
+.AiOS__commandStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--neural-accent);
+  font: 700 10px/1.4 var(--neural-mono-font);
+  overflow-wrap: anywhere;
+}
+.AiOS__commandDeck--busy,
+.AiOS__commandDeck--degraded {
+  .AiOS__commandStatus {
+    color: var(--neural-amber);
+  }
+}
+.AiOS__commandDeck--alert {
+  .AiOS__commandStatus {
+    color: #f5a993;
+  }
+}
+.AiOS__lawBroadcast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+
+  label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  select {
+    max-width: 100%;
+    padding: 2px 5px;
+    border: 1px solid var(--neural-line);
+    background: var(--neural-surface);
+    color: inherit;
+    font: inherit;
+  }
+}
+.AiOS .AiOS__lawBroadcastChoice {
+  margin-top: 6px;
+}
+.AiOS__commandIdentity {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.AiOS__signalEmblem svg {
+  display: block;
+  width: 100%;
+}
+.AiOS__commandName {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.AiOS__commandLink,
+.AiOS__signalPort > span,
+.AiOS__signalDetails dt,
+.AiOS__workLane > p,
+.AiOS__workItem > span {
+  color: var(--neural-muted);
+}
+.AiOS__commandActions,
+.AiOS__workControls {
+  flex-wrap: wrap;
+}
+.AiOS__commandActions {
+  min-width: 0;
+
+  .Button {
+    margin: 0;
+  }
+}
+.AiOS__commandLayout {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 14px;
+}
+.AiOS__commandNav {
+  align-self: start;
+  position: sticky;
+  top: 0;
+  padding: 0 10px 10px 0;
+  border-inline-end: 1px solid var(--neural-line);
+}
+.AiOS__commandNav .AiOS__firmwareNav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.AiOS__commandNav .AiOS__firmwareNav + .AiOS__firmwareNav {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--neural-line);
+}
+.AiOS .AiOS__commandNav .AiOS__firmwareNav .Button {
+  min-height: 32px;
+  padding-inline: 8px;
+  border-radius: 3px;
+}
+.AiOS .AiOS__commandNav .AiOS__firmwareNav .Button:focus-visible {
+  outline-offset: -3px;
+}
+.AiOS .AiOS__commandNav .AiOS__firmwareNav .Button--selected {
+  box-shadow: inset 2px 0 var(--neural-accent);
+  background: var(--neural-selected);
+}
+.AiOS__commandContent {
+  min-width: 0;
+}
+.AiOS__signalBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.AiOS__signalPort--cpu {
+  grid-area: 1 / 1;
+}
+.AiOS__signalPort--ram {
+  grid-area: 1 / 3;
+}
+.AiOS__signalCore {
+  grid-area: 1 / 2;
+}
+.AiOS__signalCore,
+.AiOS__signalPort,
+.AiOS__workLane {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-surface);
+}
+.AiOS__signalCore {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  background:
+    linear-gradient(90deg, var(--neural-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(var(--neural-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--neural-surface);
+}
+.AiOS__signalCore--backup {
+  border-color: var(--neural-amber);
+
+  .AiOS__signalEmblem {
+    color: var(--neural-amber);
+  }
+}
+.AiOS__signalCore--offline .AiOS__signalEmblem {
+  color: var(--neural-muted);
+}
+.AiOS__signalCore .AiOS__signalFreshness {
+  color: var(--neural-muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.AiOS__signalCore strong,
+.AiOS__signalCore span,
+.AiOS__signalPort > span {
+  display: block;
+}
+.AiOS__signalEmblem {
+  width: 48px;
+  color: var(--neural-meter-core, var(--neural-accent));
+}
+.AiOS__signalPort {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.AiOS__signalPort .AiOS__signalTrace {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 1px;
+  background: var(--neural-line);
+  pointer-events: none;
+  overflow: hidden;
+}
+.AiOS__signalPort--cpu .AiOS__signalTrace {
+  left: 100%;
+}
+.AiOS__signalPort--ram .AiOS__signalTrace {
+  right: 100%;
+}
+.AiOS__signalTrace i {
+  display: block;
+  width: 6px;
+  height: 1px;
+  background: var(--signal-meter-color, var(--neural-accent));
+  animation: aiOS-neural-sample 560ms ease-out both;
+}
+.AiOS__signalPort--ram .AiOS__signalTrace i {
+  animation-direction: reverse;
+}
+.AiOS__signalPort--limited .AiOS__signalTrace i {
+  background: var(--neural-amber);
+  animation-duration: 1150ms;
+}
+.AiOS__signalCore .AiOS__signalMeter,
+.AiOS__signalPort .AiOS__signalMeter {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  margin-block: 3px;
+  padding: 2px;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-inset);
+}
+.AiOS__signalMeter i {
+  height: 5px;
+  background: var(--neural-raised);
+}
+.AiOS__signalMeter [data-filled] {
+  background: var(--signal-meter-color, var(--neural-meter-core, var(--neural-accent)));
+}
+.AiOS__signalPort--cpu {
+  --signal-meter-color: var(--neural-meter-cpu, var(--neural-accent));
+}
+.AiOS__signalPort--ram {
+  --signal-meter-color: var(--neural-meter-ram, var(--neural-memory));
+}
+.AiOS__signalCore--backup,
+.AiOS__signalPort--limited {
+  --signal-meter-color: var(--neural-amber);
+}
+.AiOS__signalPort--reserved .AiOS__signalMeter [data-filled] {
+  box-shadow: 0 0 6px var(--neural-glow);
+}
+
+@keyframes aiOS-neural-sample {
+  from {
+    transform: translateX(-6px);
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(11px);
+    opacity: 0;
+  }
+}
+.AiOS__signalPort:hover,
+.AiOS__signalPort:focus-visible {
+  background: var(--neural-selected);
+  border-color: var(--neural-accent);
+}
+.AiOS__signalPort > strong {
+  font: 700 22px var(--neural-mono-font);
+  color: var(--signal-meter-color, var(--neural-accent));
+}
+.AiOS__signalPort small {
+  font-size: 11px;
+}
+.AiOS__signalDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 10px 0;
+  margin: 0;
+}
+.AiOS__signalDetails dd {
+  margin: 0;
+}
+.AiOS__overviewDiagnostic {
+  margin: 0 0 12px;
+
+  &:focus-visible {
+    outline: 1px solid var(--neural-amber);
+    outline-offset: 2px;
+  }
+}
+.AiOS__maintenanceReport {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 8px;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  background: var(--neural-inset);
+  border: 1px solid var(--neural-line);
+  resize: vertical;
+  user-select: text;
+}
+.AiOS__signalActivity {
+  border-top: 1px solid var(--neural-line);
+  padding-top: 8px;
+}
+.AiOS__activeWork {
+  display: grid;
+  gap: 12px;
+}
+.AiOS__workSummary {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--neural-line);
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+  }
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    color: var(--neural-muted);
+  }
+
+  strong {
+    color: var(--neural-accent);
+  }
+}
+.AiOS__workStart {
+  padding: 9px 11px;
+  border: 1px solid var(--neural-line);
+  border-inline-start: 2px solid var(--neural-accent);
+  background: var(--neural-surface);
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+  }
+
+  p {
+    margin: 0 0 6px;
+    color: var(--neural-muted);
+  }
+}
+.AiOS__workLaneHeading {
+  justify-content: space-between;
+}
+.AiOS__workLaneHeading h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.AiOS__workItem {
+  border-top: 1px solid var(--neural-line);
+}
+.AiOS__workRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) 8px;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  &::after {
+    content: '';
+    align-self: center;
+    width: 5px;
+    height: 5px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(-45deg);
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--neural-accent);
+  }
+
+  > span {
+    color: var(--neural-muted);
+    font-size: 11px;
+  }
+
+  .AiOS__workRowAlert {
+    color: var(--neural-amber);
+  }
+}
+.AiOS__workItem[open] > .AiOS__workRow::after {
+  transform: rotate(45deg);
+}
+.AiOS__workItemDetails {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+.AiOS__processName,
+.AiOS__processFault {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.AiOS__processName code,
+.AiOS__processFault code {
+  padding: 1px 4px;
+  font: 700 11px var(--neural-mono-font);
+  border: 1px solid currentColor;
+}
+.AiOS__processName code {
+  color: var(--neural-muted);
+}
+.AiOS__processFault {
+  color: var(--neural-amber);
+  margin-block: 4px;
+}
+.AiOS__workItem[data-focused-program] {
+  padding-inline: 8px;
+  border-inline-start: 2px solid var(--neural-amber);
+  background: #e6b87314;
+  scroll-margin: 8px;
+}
+.AiOS__workItem[data-focused-program]:focus-visible {
+  outline: 1px solid var(--neural-amber);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .AiOS__signalTrace i {
+    animation: none;
+    opacity: 0;
+  }
+}
+.AiOS__shell:not(.AiOS__shell--full) .AiOS__signalTrace i {
+  animation: none;
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .AiOS__commandLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .AiOS__commandNav {
+    position: static;
+    padding: 0 0 8px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--neural-line);
+  }
+  .AiOS__commandNav .AiOS__firmwareNav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .AiOS__signalBoard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .AiOS__signalCore {
+    grid-area: 1 / 1 / 2 / -1;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .AiOS__signalPort--cpu,
+  .AiOS__signalPort--ram {
+    grid-area: auto;
+  }
+  .AiOS__signalPort .AiOS__signalTrace {
+    display: none;
+  }
+}
+
 .AiOS__observationCaption {
-  color: #b4bea6;
+  color: var(--neural-muted);
   font-size: 10px;
   margin-bottom: 12px;
 }
@@ -1190,14 +1471,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #3d4c34;
+  border-bottom: 1px solid var(--neural-line);
   time {
-    color: #c9ae7a;
-    font:
-      10px Consolas,
-      'Lucida Console',
-      'Courier New',
-      monospace;
+    color: var(--neural-muted);
+    font: 10px var(--neural-mono-font);
   }
   span {
     overflow-wrap: anywhere;
@@ -1208,17 +1485,9 @@
 }
 
 .AiOS__lawSummary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
   color: var(--neural-amber);
-  font:
-    10px Consolas,
-    'Lucida Console',
-    'Courier New',
-    monospace;
+  font: 10px var(--neural-mono-font);
 }
 .AiOS__lawList {
   display: grid;
@@ -1231,7 +1500,7 @@
   grid-template-columns: 72px minmax(0, 1fr);
   border: 1px solid var(--neural-line);
   border-left: 3px solid var(--neural-accent);
-  background: #111a11;
+  background: var(--neural-surface);
 }
 .AiOS__lawNumber {
   min-width: 0;
@@ -1239,7 +1508,7 @@
   border-right: 1px solid var(--neural-line);
   text-align: center;
   color: var(--neural-accent);
-  font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
+  font-family: var(--neural-mono-font);
   overflow-wrap: anywhere;
   span {
     display: block;
@@ -1258,7 +1527,7 @@
 }
 .AiOS__lawType {
   margin-bottom: 6px;
-  color: #a7b99b;
+  color: var(--neural-muted);
   font:
     9px/1.5 Consolas,
     'Lucida Console',
@@ -1436,21 +1705,43 @@
 }
 
 .AiOS__settings {
-  padding: 6px;
-  border: 1px solid #a08f64;
-  background: #1e291b;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
+  width: 220px;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  border: 1px solid var(--neural-line);
+  background: var(--neural-raised);
   box-shadow: 0 5px 18px #0009;
-  .Section {
-    margin: 0;
+
+  label {
+    display: contents;
+  }
+
+  > span {
+    grid-column: 1 / -1;
+    color: var(--neural-muted);
   }
 }
-.AiOS__effectChoices {
-  display: flex;
-  gap: 6px;
-  .Button {
-    flex: 1;
-    margin: 0;
-    text-align: center;
+.AiOS__settingsTrigger {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--neural-text);
+  background: transparent;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--neural-selected);
+    border-color: var(--neural-accent);
   }
 }
 
@@ -1464,9 +1755,9 @@
   cursor: pointer;
   outline: none;
   overflow: hidden;
-  background: radial-gradient(ellipse at center, #293724, #0b140b 75%);
-  color: #c8dfb2;
-  font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
+  background: radial-gradient(ellipse at center, var(--neural-raised), var(--neural-background) 75%);
+  color: var(--neural-accent);
+  font-family: var(--neural-mono-font);
 }
 .AiOS__bootScreen::before {
   content: '';
@@ -1488,15 +1779,15 @@
   position: relative;
   font-size: 9px;
   letter-spacing: 1px;
-  color: #c5b37f;
+  color: var(--neural-amber);
 }
 .AiOS__bootTopline {
   padding-bottom: 14px;
-  border-bottom: 1px solid #596945;
+  border-bottom: 1px solid var(--neural-line);
 }
 .AiOS__bootBottomline {
   padding-top: 14px;
-  border-top: 1px solid #596945;
+  border-top: 1px solid var(--neural-line);
 }
 .AiOS__bootCenter {
   flex: 1;
@@ -1511,10 +1802,10 @@
 .AiOS__bootEmblem {
   width: 150px;
   height: 150px;
-  color: #b1d691;
+  color: var(--neural-accent);
   grid-row: 1 / 6;
   align-self: center;
-  filter: drop-shadow(0 0 10px #90bd4f33);
+  filter: drop-shadow(0 0 10px var(--neural-glow));
 }
 .AiOS__bootEmblem svg {
   width: 100%;
@@ -1542,26 +1833,26 @@
   animation: aiOS-logo-write 1.2s ease-out both;
 }
 .AiOS__bootWordmark {
-  font: 900 46px var(--neural-heading-font);
+  font: 800 46px var(--neural-text-font);
   letter-spacing: 7px;
-  color: #f0ebc9;
+  color: var(--neural-text);
   span {
-    color: #d8b46d;
+    color: var(--neural-accent);
   }
 }
 .AiOS__bootEdition {
   font-size: 9px;
   letter-spacing: 2px;
-  color: #bacb9f;
+  color: var(--neural-muted);
 }
 .AiOS__bootApplication {
-  color: #d2c698;
+  color: var(--neural-amber);
   font-size: 12px;
 }
 .AiOS__bootConsole {
   margin: 8px 0;
-  border-top: 1px solid #566843;
-  border-bottom: 1px solid #566843;
+  border-top: 1px solid var(--neural-line);
+  border-bottom: 1px solid var(--neural-line);
   font-size: 10px;
 }
 .AiOS__bootConsole > div {
@@ -1569,10 +1860,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 7px 0;
-  color: #8c9d79;
+  color: var(--neural-muted);
 }
 .AiOS__bootConsole .AiOS__bootRow--active {
-  color: #e4c589;
+  color: var(--neural-amber);
 }
 .AiOS__bootProgress {
   display: flex;
@@ -1582,18 +1873,18 @@
   margin-top: 12px;
   i {
     flex: 1;
-    background: #3f4e32;
+    background: var(--neural-selected);
   }
   .AiOS__bootSegment--ready {
-    background: #b1d691;
-    box-shadow: 0 0 8px #8abd6544;
+    background: var(--neural-accent);
+    box-shadow: 0 0 8px var(--neural-glow);
   }
 }
 .AiOS__bootPhase {
   grid-column: 1 / -1;
   font-size: 10px;
   letter-spacing: 1px;
-  color: #c4d8a6;
+  color: var(--neural-accent);
   min-height: 14px;
 }
 .AiOS__shell--full .AiOS__bootEmblem {
@@ -1620,7 +1911,7 @@
 .AiOS__interferenceBand {
   background: linear-gradient(
     transparent 24%,
-    #b9e89926 24% 25%,
+    #86c7ff26 24% 25%,
     #7295d51a 25% 29%,
     transparent 29% 65%,
     #e6b8731c 65% 66%,
@@ -1631,7 +1922,7 @@
   background: repeating-linear-gradient(
     0deg,
     transparent 0 13px,
-    #a6dd8b20 13px 14px,
+    #75beff20 13px 14px,
     transparent 14px 23px,
     #96c2ee1a 23px 24px
   );
@@ -1666,7 +1957,7 @@
       animation-duration: 4s;
       background: linear-gradient(
         transparent 24%,
-        #b9e89946 24% 25%,
+        #86c7ff46 24% 25%,
         #548cf830 25% 29%,
         transparent 29% 65%,
         #e6b8733a 65% 66%,
@@ -1677,16 +1968,16 @@
       animation: aiOS-interference-noise 4s step-end infinite;
     }
     .AiOS__systemBar,
-    .AiOS__systemFooter {
+    .AiOS__displayFeedback {
       border-color: #c1815d;
     }
   }
 }
 .AiOS__shell--load1 .AiOS__displayFeedback {
-  color: #d4bb85;
+  color: var(--neural-amber);
 }
 .AiOS__shell--load2 .AiOS__displayFeedback {
-  color: #e7b56b;
+  color: var(--neural-amber);
 }
 .AiOS__shell--load3 .AiOS__displayFeedback {
   color: #f2a28f;
@@ -1708,72 +1999,9 @@
     opacity: 1;
   }
 }
-@keyframes aiOS-phosphor {
-  0%,
-  100% {
-    color: #b1e6a3;
-  }
-  50% {
-    color: #8fc3e6;
-  }
-}
-@keyframes aiOS-scan {
-  to {
-    transform: translateY(600%);
-  }
-}
 @keyframes aiOS-orbit {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes aiOS-glow {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes aiOS-breakup {
-  0%,
-  90%,
-  93%,
-  100% {
-    clip-path: inset(0);
-    transform: none;
-    opacity: 1;
-  }
-  91% {
-    clip-path: inset(30% 0 35%);
-    transform: translateX(-2px);
-    opacity: 0.75;
-  }
-  92% {
-    clip-path: inset(10% 0 60%);
-    transform: translateX(2px);
-  }
-}
-@keyframes aiOS-fragments {
-  0%,
-  90%,
-  94%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-  91% {
-    opacity: 0.65;
-    transform: translate(5px, -2px);
-  }
-  92% {
-    opacity: 0.35;
-    transform: translate(-4px, 3px);
-  }
-  93% {
-    opacity: 0.2;
-    transform: translate(2px);
   }
 }
 @keyframes aiOS-logo-write {
@@ -1841,23 +2069,19 @@
   }
 }
 
-@media (max-width: 850px) {
-  .AiOS__resourceModel {
-    grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr);
-    gap: 8px;
+@media (min-width: 821px) {
+  .AiOS--resources .AiOS__commandLayout {
+    grid-template-columns: 148px minmax(0, 1fr);
   }
-  .AiOS__modelCore {
-    width: 70px;
-    height: 70px;
-  }
-  .AiOS__modelEndpoint strong {
-    font-size: 20px;
+  .AiOS--resources .AiOS__workspaceLayout {
+    grid-template-columns: minmax(0, 1fr) 184px;
   }
 }
+
 @media (max-width: 700px) {
   .AiOS__workspaceLayout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'nav' 'toggle' 'instruments' 'work';
+    grid-template-areas: 'toggle' 'instruments' 'work';
     gap: 10px;
   }
   .AiOS__sideRail {
@@ -1871,22 +2095,15 @@
     grid-area: toggle;
   }
   .AiOS__instrumentToggle .Button {
-    border: 1px solid #687059;
+    border: 1px solid var(--neural-line);
   }
   .AiOS__railInstruments .AiOS__vitals,
   .AiOS__workspaceLayout--focus .AiOS__railInstruments .AiOS__vitals,
   .AiOS__railInstruments .AiOS__telemetry {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .AiOS__firmwareNav .Icon,
-  .AiOS__navIndex {
-    display: none;
-  }
   .AiOS .AiOS__firmwareNav .Button {
     padding: 7px;
-  }
-  .AiOS__systemEdition {
-    display: none;
   }
 }
 @media (max-width: 520px) {
@@ -1896,48 +2113,8 @@
   .AiOS .Stack {
     flex-wrap: wrap;
   }
-  .AiOS__masthead {
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 10px;
-  }
-  .AiOS__headerTools {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .AiOS__headerTools > .AiOS__eyebrow {
-    display: none;
-  }
-  .AiOS__linkStatus {
-    max-width: 230px;
-    font-size: 9px;
-  }
-  .AiOS__identityTitle {
-    font-size: 21px;
-  }
   .AiOS__eyebrow {
     font-size: 8px;
-  }
-  .AiOS__glass {
-    height: 42px;
-  }
-  .AiOS__systemFooter {
-    font-size: 8px;
-    padding: 5px 8px;
-  }
-  .AiOS__resourceModel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .AiOS__modelCore {
-    display: none;
-  }
-  .AiOS__modelEndpoint {
-    padding: 8px;
-  }
-  .AiOS__overviewColumns {
-    grid-template-columns: minmax(0, 1fr);
   }
   .AiOS__bootScreen {
     padding: 14px;
@@ -1992,14 +2169,6 @@
 
 @media (max-width: 520px) {
   .AiOS__projectGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .AiOS__projectCard {
-    padding: 12px;
-  }
-  .AiOS__catalogPager > span {
-    order: 3;
-    flex-basis: 100%;
-    text-align: center;
+    --catalog-columns: 1;
   }
 }

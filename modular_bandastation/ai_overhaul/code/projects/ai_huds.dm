@@ -1,7 +1,9 @@
 /** Даёт расширенный охранный HUD при работающей программе. */
 /datum/ai_project/security_hud
 	name = "Advanced Security HUD"
+	process_name = "sechudd"
 	description = "Анализ записей службы безопасности и имплантов слежения."
+	short_description = "Показывает записи СБ и импланты слежения."
 	research_cost = 1250
 	ram_required = 2
 	category = AI_PROJECT_HUDS
@@ -18,7 +20,9 @@
 /** Даёт медицинский и диагностический HUD при работающей программе. */
 /datum/ai_project/diag_med_hud
 	name = "Advanced Medical & Diagnostic HUD"
+	process_name = "medhudd"
 	description = "Анализ медицинских записей и диагностических данных."
+	short_description = "Показывает медданные и диагностику."
 	research_cost = 1000
 	ram_required = 1
 	category = AI_PROJECT_HUDS

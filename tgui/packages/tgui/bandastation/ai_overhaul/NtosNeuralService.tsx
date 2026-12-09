@@ -477,19 +477,35 @@ export const NtosNeuralService = () => {
             }
             status={
               !data.connected
-                ? 'НЕТ МЕСТНОЙ СВЯЗИ'
+                ? 'Нет связи с сетью'
                 : data.intrusions?.length
-                  ? 'ПОСТОРОННЕЕ ПОДКЛЮЧЕНИЕ К СТОЙКЕ ЗАКОНОВ'
+                  ? 'Постороннее подключение'
                   : data.benchmark
-                    ? 'МЕСТНЫЙ АНАЛИЗ / ТОЛЬКО ЧТЕНИЕ'
-                    : 'МЕСТНАЯ СВЯЗЬ УСТАНОВЛЕНА'
+                    ? 'Только чтение'
+                    : undefined
             }
-            subtitle={
-              data.benchmark
-                ? 'Анализ ресурсов / рекорды станции'
-                : 'Переносной терминал / местное оборудование'
+            subtitle={data.connected ? data.name : undefined}
+            actions={
+              !!data.connected &&
+              !data.benchmark && (
+                <Button
+                  color="transparent"
+                  disabled={!data.can_allocate}
+                  onClick={() => command('rename_network')}
+                >
+                  Переименовать сеть
+                </Button>
+              )
             }
           />
+          {!data.connected && (
+            <NoticeBox info>
+              Вставьте ID-карту с доступом робототехники, РД или
+              телекоммуникаций. Нажмите терминалом ПКМ по оптоволокну, ядру или
+              серверу и оставайтесь рядом с узлом. Компьютер на кабеле
+              подключается автоматически. На пересечении выберите линию.
+            </NoticeBox>
+          )}
           {!data.benchmark && !!data.intrusions?.length && (
             <Section title="Телеметрия безопасности">
               {data.intrusions.map((session) => (
@@ -528,35 +544,29 @@ export const NtosNeuralService = () => {
                           {
                             id: 'compare',
                             label: 'Сравнение',
-                            icon: 'gauge-high',
                           },
                           {
                             id: 'records',
                             label: 'Рекорды станции',
-                            icon: 'trophy',
                           },
                         ]
                       : [
                           {
                             id: 'servers',
                             label: 'Серверы',
-                            icon: 'server',
                             count: data.servers?.length || 0,
                           },
                           {
                             id: 'network',
                             label: 'Сеть и ретрансляторы',
-                            icon: 'network-wired',
                           },
                           {
                             id: 'maintenance',
                             label: 'Обслуживание ядра',
-                            icon: 'tools',
                           },
                           {
                             id: 'ais',
                             label: 'ИИ',
-                            icon: 'brain',
                             count: data.ais?.length || 0,
                           },
                         ]
@@ -565,48 +575,14 @@ export const NtosNeuralService = () => {
               )
             }
             instruments={
-              <>
-                <Section title="Подключение">
-                  <Box color="label">
-                    {' '}
-                    МЕСТНАЯ НЕЙРОННАЯ СВЯЗЬ /{' '}
-                    {data.connected ? 'ПОДКЛЮЧЕНО' : 'ОТКЛЮЧЕНО'}
-                  </Box>
-                  {!data.connected ? (
-                    <NoticeBox mt={1}>
-                      {' '}
-                      Вставьте ID-карту с доступом робототехники, РД или
-                      телекоммуникаций. Для подключения нажмите этим устройством
-                      ПКМ по оптоволоконному кабелю, ядру или серверу
-                      поблизости. Оставайтесь рядом с узлом. Компьютер на одном
-                      оптоволоконном кабеле подключается автоматически; на
-                      пересечении нужно выбрать линию.{' '}
-                    </NoticeBox>
-                  ) : (
-                    <Box mt={1}>
-                      {data.name}{' '}
-                      {!data.benchmark && (
-                        <Button
-                          icon="pen"
-                          disabled={!data.can_allocate}
-                          onClick={() => command('rename_network')}
-                        >
-                          {' '}
-                          Переименовать сеть{' '}
-                        </Button>
-                      )}
-                    </Box>
-                  )}
-                </Section>
-                {!!data.connected && (
-                  <NetworkTelemetry
-                    cpu={data.spare_cpu || 0}
-                    ram={data.free_ram || 0}
-                    jobs={data.jobs || 0}
-                    segments={data.segment_count || 0}
-                  />
-                )}
-              </>
+              !!data.connected && (
+                <NetworkTelemetry
+                  cpu={data.spare_cpu || 0}
+                  ram={data.free_ram || 0}
+                  jobs={data.jobs || 0}
+                  segments={data.segment_count || 0}
+                />
+              )
             }
           >
             {!data.benchmark && tab === 'maintenance' && maintenance}

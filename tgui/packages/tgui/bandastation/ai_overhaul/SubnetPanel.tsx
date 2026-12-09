@@ -43,10 +43,8 @@ export function SubnetPanel(props: Props) {
   return (
     <Section title="Распределение ресурсов подсетей" className="AiOS__routing">
       <Box color="label" mb={1}>
-        {' '}
-        Зарезервируйте свободный CPU для кабельного сегмента или разрешите ему
-        автоматически делить остаток. Выделения ИИ имеют преимущество.
-        Неиспользуемые ручные резервы остаются свободными от задач.{' '}
+        Выделения ИИ имеют приоритет. Сегменты делят оставшийся CPU
+        автоматически или по резерву. Неиспользуемые резервы свободны от задач.
       </Box>
       <ProgressBar value={Math.min(1, reserved)} color="blue" mb={1}>
         {(reserved * 100).toFixed(0)}% зарезервировано ·{' '}
@@ -62,7 +60,7 @@ export function SubnetPanel(props: Props) {
       {!props.subnets.length && (
         <NoticeBox>Подключённых кабельных сегментов нет.</NoticeBox>
       )}
-      <Box className="AiOS__catalog">
+      <div className="AiOS__subnetCards">
         {props.subnets.map((subnet) => (
           <SubnetCard
             key={subnet.ref}
@@ -71,7 +69,7 @@ export function SubnetPanel(props: Props) {
             reserved={reserved}
           />
         ))}
-      </Box>
+      </div>
     </Section>
   );
 }
@@ -94,35 +92,39 @@ function SubnetCard(props: Props & { subnet: Subnet; reserved: number }) {
       <Box className="AiOS__eyebrow">
         {manual ? 'РЕЗЕРВИРУЕМЫЙ КАНАЛ' : 'АВТОМАТИЧЕСКИЙ КАНАЛ'}
       </Box>
-      <Stack align="center" mb={1}>
-        <Stack.Item grow>
+      {draft !== null && (
+        <div className="AiOS__subnetRename">
           <Input
             fluid
-            value={draft ?? subnet.name}
+            autoFocus
+            placeholder="Новое имя сегмента"
+            value={draft}
             maxLength={32}
             disabled={props.locked}
             onChange={setDraft}
           />
-        </Stack.Item>
-        <Stack.Item>
-          <Button
-            icon="check"
-            disabled={
-              props.locked ||
-              draft === null ||
-              !draft.trim() ||
-              draft === subnet.name
-            }
-            onClick={() => {
-              if (draft?.trim()) props.onRename(subnet.ref, draft.trim());
-              setDraft(null);
-            }}
-          >
-            {' '}
-            Сохранить{' '}
-          </Button>
-        </Stack.Item>
-      </Stack>
+          <div className="AiOS__subnetRenameActions">
+            <Button
+              icon="check"
+              disabled={
+                props.locked ||
+                !draft.trim() ||
+                draft.trim().length > 32 ||
+                draft.trim() === subnet.name
+              }
+              onClick={() => {
+                props.onRename(subnet.ref, draft.trim());
+                setDraft(null);
+              }}
+            >
+              Сохранить
+            </Button>
+            <Button color="transparent" onClick={() => setDraft(null)}>
+              Отмена
+            </Button>
+          </div>
+        </div>
+      )}
       <Box fontSize={1.4} bold>
         {subnet.cpu.toFixed(2)}{' '}
         <Box inline color="label" fontSize={1}>
@@ -172,6 +174,19 @@ function SubnetCard(props: Props & { subnet: Subnet; reserved: number }) {
             />
           </Stack.Item>
         )}
+        {draft === null && !props.locked && (
+          <Stack.Item>
+            <Button
+              color="transparent"
+              icon="pen"
+              onClick={() =>
+                setDraft(subnet.name.length <= 32 ? subnet.name : '')
+              }
+            >
+              Переименовать
+            </Button>
+          </Stack.Item>
+        )}
       </Stack>
       {!!subnet.activities?.length && (
         <Box mt={1}>
@@ -207,7 +222,10 @@ function ActivityBudgets(
     0,
   );
   return (
-    <Section title="Планировщик фоновых задач" mt={1}>
+    <Section
+      title="Планировщик фоновых задач"
+      className="AiOS__subnetActivities"
+    >
       <Box color="label" mb={1}>
         {' '}
         Доли распределяют фоновый CPU сегмента после выделений ИИ. Фиксированная
