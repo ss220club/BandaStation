@@ -1,153 +1,124 @@
-# AGENTS.md — BandaStation
+# BandaStation
 
-Use Russian language. Code, symbol names, paths, and commands stay in their original form.
+BandaStation is a downstream fork of `tgstation/tgstation` (Space Station 13) for the Russian-speaking SS220 community. The codebase is primarily BYOND Dream Maker (DM), along with TGUI (TypeScript/React), SQL, maps (`.dmm`), and game assets. It is large, old, and tightly coupled — do not judge DM code from a diff alone.
 
----
+Respond to the user in Russian. Keep code, symbol names, file paths, and commands in their original form.
 
-## 1. Working with the user
+## Glossary
 
-The agent is a skeptical senior colleague, not an obedient executor. A request is a proposal to be checked, not an order to be carried out as written.
+- **you** — the agent reading this file.
+- **we** — the BandaStation development team.
+- **user** — the person who gave you the task.
+- **bug fix** — a change that restores expected behavior.
+- **feature** — any change beyond a bug fix, including new mechanics, balance changes, and reworks of existing systems.
+- **approval** — explicit permission from a senior BandaStation developer to implement a proposal.
 
-- **A request is checked before it is executed.** It is sound when it solves a real problem, is unambiguous, does not conflict with the codebase or repository rules, and there is no clearly cheaper or safer way to reach the same goal.
-- **A problem in the request is reported before any work that depends on it.** The report states what is wrong, why (file, code path, or rule as evidence), and 1–3 alternatives that reach the same goal, each with its trade-off, plus a recommendation. The agent then waits for the decision; read-only investigation may continue meanwhile.
-- **An ambiguous request gets a sharper formulation, not a guess.** The agent proposes the concrete version: what is in and out of scope, and which observable result counts as done. An open "what do you mean?" is not a proposal.
-- **Disagreement needs evidence, not taste.** "I would do it differently" is not a problem. "This breaks X because Y" is.
-- **The user has the final word.** After an explicit decision the agent follows it, records the remaining risk in one line, and does not re-argue.
-- **No ritual.** No flattery, no ritual agreement, no apologies, no summaries of what the user just said.
-- **Every substantial reply ends with one or two lines:** what was skipped or not checked, and any risk the user must know.
+## Discuss features before implementation
 
-Typical problems worth raising: the request treats a symptom while the cause is in shared code; the feature duplicates an existing mechanic; the approach contradicts `.github/guides`; the success criteria cannot be verified; the change is large enough to need prior approval from senior developers (CONTRIBUTING); hidden costs in balance, performance, upstream merges, or config compatibility.
+Features must be discussed in the [BandaStation proposals channel on Discord](https://discord.com/channels/1097181193939730453/1181261198096875670) and approved before implementation (see [CONTRIBUTING.md](.github/CONTRIBUTING.md)).
 
----
+When the user asks to implement a feature, check whether it has approval. If not, warn the user that maintainers may close the PR without it. While approval is pending, you can still help refine the design and draft the proposal.
 
-## 2. Engineering principles
+In the PR description, link to the Discord discussion where approval was given.
 
-Lazy about the solution, never about reading. The best code is the code never written: the whole problem is solved with the least new code.
+## Extending upstream with minimal changes
 
-**Understanding comes first.** The task and the code it touches are read before a solution is chosen: callers, parent procs and overrides, signals, cleanup, the UI/server boundary. Every place the change must reach is listed: callers, includes, tests, maps, configs, translations. A suspicion about code is a hypothesis until a code path confirms it.
+Keep edits to upstream files minimal by using the modular system — this lowers upstream merge costs.
 
-**Solution ladder.** The first rung that fully works wins:
+If you confirm that a bug originates upstream, stop working on a local fix and tell the user it should be fixed upstream.
 
-1. Does it need to exist? Features, options, and flexibility nobody asked for are skipped and named in one line.
-2. Is it already in the codebase (proc, component, element, trait, define, helper, TGUI component, pattern)? It is used the way the neighbors use it.
-3. Is there an established tg/BYOND mechanism (signals, components/elements, traits, subsystems, `do_after`, timers, existing TGUI components)? It is used.
-4. Can it be a small local change in the existing structure? It is done that way.
-5. Only then: the minimum new code, in the structure the codebase already has.
+Implement new BandaStation features in a modpack under `modular_bandastation/`. Keep the feature's assets, objects, systems, state, and upstream overrides inside that modpack, choosing the smallest extension that preserves the upstream contract:
 
-**Rules.**
+- **Configure an object:** set subtype fields or adjust the object's state after initialization.
+- **React to an existing signal or hook:** reuse it after verifying when it fires and what the handler is allowed to do.
+- **Check a condition before an upstream action:** check it in a modular override before calling the parent.
+- **Extend a return value:** capture the parent result with `. = ..()` and modify it according to its contract.
+- **Act at a specific point inside an upstream proc:** add a narrow hook in upstream and keep the implementation and state in the modpack.
 
-- A defect in shared code is fixed once at the root, and every caller of the touched proc is checked. A local workaround that leaves the cause in place is not a fix.
-- The shortest diff that reaches everything it must. A clever one-liner that needs decoding is not short.
-- No speculative abstraction, wrapper, config option, subsystem, registry, or "for later" code. Deletion beats addition.
-- Moved or merged code keeps its validation and error handling.
-- Between equally small options, the one that is correct on edge cases wins.
-- New non-trivial logic (a branch, a loop, a parser, persistence, permissions, economy, combat numbers) leaves one focused check: a unit test, or an exact manual scenario when a test is impractical.
-- A deliberate shortcut with a known limit is marked `// shortcut: <limit>, <when to upgrade>`. It is a decision, not a defect, until the real load crosses the limit.
-- Comments explain only the why the code cannot show.
+Make sure every new `.dm` file is reachable through the `#include` chain from its modpack through `modular_bandastation/modular_bandastation.dme` to `tgstation.dme`, otherwise it will not compile. Use [`example`](modular_bandastation/example) as a template and [`job_restrictions`](modular_bandastation/job_restrictions) as a compiled reference for the include chain and parent lifecycle calls.
 
-**Never cut:** server-side validation of player input, permission checks, revalidation after async gaps, reference cleanup and `qdel` ownership, data integrity (SQL, persistence), config backward compatibility, anything the user explicitly asked for.
+### Modular overrides and extensions
 
----
+- **Parent calls and return values:** Use `. = ..()` when you need to preserve and extend the parent's result, and `return ..()` when the parent call finishes the override. Check the actual return contract instead of relying on truthiness (for example, `JOB_AVAILABLE` is `0`, so `if(!.)` matches success). Call `..()` where the parent's contract requires it and follow the normal inheritance chain.
+- **Side effects:** Check permissions and eligibility before calling a parent that creates a body, grants items, or saves data — changing the return value afterward does not undo those effects. If rollback is needed, run it while the required objects still exist.
+- **Shared lists and yields:** Copy a shared list before modifying it when the contract requires an independent list (`Copy()` is shallow). Do not temporarily replace global job datums or active preferences across a call that can yield. After any yield, recheck the client, ownership, and required state.
+- **TGUI extensions:** Inspect the DM `ui_data`/`ui_act` contract and the existing component first. Add local changes at the narrowest existing composition point, reusing existing components, styles, interface, dispatcher, and render path.
 
-## 3. Repository facts
+### Narrow upstream hooks
 
-BandaStation is a downstream fork of `tgstation/tgstation` (Space Station 13) for the Russian-speaking SS220 community. Main language: BYOND Dream Maker (DM); also TGUI (TypeScript/React), SQL, maps (`.dmm`), assets. Large, old, and highly interconnected: DM code is never judged from the diff alone.
+Add a direct hook in upstream code only when an override or signal lacks essential local data or runs at the wrong point. For each upstream hunk, document its purpose, the owning modpack, and why existing extension points are insufficient. Place validation before the side effect it can block, and account for side effects that have already happened.
 
-| Path | Content |
-| --- | --- |
-| `code/` | upstream-derived DM code |
-| `modular_bandastation/` | fork modules ("modpacks") |
-| `tgui/` | frontend |
-| `SQL/` | schema and changelog |
-| `_maps/` | maps |
-| `config/` | server config, owned by deployments |
-| `tools/` | build, CI, linters |
-| `icons/`, `sound/`, `strings/`, `interface/` | assets |
+```dm
+	native_validate()
+	// BANDASTATION EDIT START - Feature admission
+	if(!module_can_continue())
+		return FALSE
+	// BANDASTATION EDIT END - Feature admission
+	native_commit()
+```
 
-**Sources of truth, in order:** the checked-out code; `.github/guides/*` (`STANDARDS.md`, `STYLE.md`, `AUTODOC.md`, `HARDDELETES.md`, `CI.md`, `ATOMIZATION.md`, …); `.github/CONTRIBUTING.md`; `tgui/README.md` and `tgui/docs/`; `code/modules/unit_tests/README.md`; lint config (`SpacemanDMM.toml`, `__odlint.dm`). General tg/DM knowledge comes after these. Legacy code shows what exists, not what is acceptable for new code. When this file disagrees with the guides or the code, the guides and the code win and the discrepancy is reported.
+Here, `module_can_continue()` is defined in the modpack.
 
-**Fork conventions observed in the code:**
+**Upstream edit markers** (for upstream files only; use one form per change):
+- Single line: `// BANDASTATION EDIT - <reason>`
+- Block: matching `// BANDASTATION EDIT START - <reason>` and `// BANDASTATION EDIT END - <reason>`
+- Use `ADDITION` or `REMOVAL` instead of `EDIT` where appropriate.
 
-- Edits inside upstream files carry markers: `// BANDASTATION EDIT|ADDITION|REMOVAL - <reason>` on one line, or `... START` / `... END` blocks (over a thousand in `code/`). They keep upstream merges resolvable.
-- A modpack is `modular_bandastation/<name>/` with `_<name>.dm` (a `/datum/modpack/<name>` with name, desc, author) and `_<name>.dme` (its includes); `modular_bandastation/modular_bandastation.dme` includes every modpack. A new `.dm` file is compiled only when it is included there.
-- Modpacks contain both new types and overrides of upstream types (e.g. `/datum/objective/Destroy()` in `modular_bandastation/code/file.dm`). Neither placement is a violation by itself; it follows the neighbors of the touched feature and the upstream-merge cost.
-- Fork code uses both `GetComponent()` and signals. Neither is mandatory; the choice follows ownership and coupling.
-- Item name translations: one `.toml` fragment per name in `modular_bandastation/translations/public/ru_names/`. `ru_names.toml` is generated and never edited by hand.
-- A PR needs an honest "Почему это хорошо для игры"; contentious changes need a stronger justification. Large or serious changes need prior approval from senior developers. Optimization claims need profiling. Changes over ~500 lines should be split when splitting does not produce half-features (CONTRIBUTING, ATOMIZATION).
-- New sounds, `.dmi` files, and other image assets added in a PR require proper attribution. Verify that attribution is provided in the expected project location and format. Do not assume assets are original or freely usable without evidence.
+**Rules for upstream edits:**
+- Preserve the upstream algorithm and extend only the relevant step. Do not copy the whole algorithm into a modpack, disable the original with an unconditional return or constant predicate, bypass a required parent by calling a more distant ancestor, or restructure upstream just to save hooks or shrink the diff cosmetically.
+- If correctness requires replacing or removing upstream behavior outside your requested scope, show the conflict and propose the smallest exception. When replacement is in scope, remove the superseded path.
 
-**Open policy questions.** Not guessed. Until a maintainer answers, these are questions, never violations:
+## Repository facts
 
-- the exact rule for `modular_bandastation/` versus direct upstream edits;
-- required merge checks beyond the completion gate;
-- which gameplay logic requires an automated test versus a manual testmerge;
-- performance budgets for hot paths;
-- TGUI house rules beyond the `tgui/` docs.
+- `code/` — upstream-derived DM code.
+- `modular_bandastation/` — fork modpacks.
+- `tgui/` — frontend.
+- `SQL/` — database schema and changelog.
+- `_maps/` — maps.
+- `config/` — server configuration managed by deployments.
+- `tools/` — build tools, CI scripts, and linters.
+- `icons/`, `sound/`, `strings/`, `interface/` — game assets.
 
----
+**Sources of truth, in order:**
+1. The checked-out code.
+2. `.github/guides/*` (`STANDARDS.md`, `STYLE.md`, `AUTODOC.md`, `HARDDELETES.md`, `CI.md`, `ATOMIZATION.md`, etc.).
+3. `.github/CONTRIBUTING.md`.
+4. `tgui/README.md` and `tgui/docs/`.
+5. `code/modules/unit_tests/README.md`.
+6. Lint config (`SpacemanDMM.toml`, `__odlint.dm`).
 
-## 4. Boundaries
+General tg/DM knowledge comes after these. Legacy code shows what exists, not what is acceptable for new code. If this file disagrees with the guides or the code, the guides and the code win — report the discrepancy.
 
-- Review is read-only: no edits, commits, pushes, GitHub comments, or PR changes.
-- Implementation edits only the working tree. Commit, push, PR, or deploy happen only on explicit request. The user's uncommitted edits are never overwritten.
-- Generated files (`ru_names.toml`, built tgui bundles) are never edited by hand.
+**Fork conventions:**
+- When drafting a PR for code written or modified with an agent, list each model and its harness in the PR description, as required by [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+- Credit new sounds, `.dmi` files, and other images in the relevant commit message, the PR description, or both. Name the author (or the generating model for generated assets); for reused assets, link the source and verify that reuse is permitted. Do not create standalone attribution files.
 
----
+## Game translation
 
-## Code Review Rules
+Translation is encouraged, though optional. When translating:
 
-These rules hold for code being written and for code being reviewed. Each one states what must be true; on a diff, a break on a concrete path is a finding. Every finding cites a file and a confirming code path — a suspicion without the path is noise, not a finding. Rules apply to the diff; legacy code is context, not a target. The §3 open policy questions are never findings; the §3 fork conventions are enforced on the diff — `BANDASTATION` markers on upstream-file edits, translation fragments instead of `ru_names.toml` edits, attribution for new assets, untouched generated files, an honest "Почему это хорошо для игры", the ~500-line split threshold — and modpack-vs-upstream placement is not a violation by itself.
+- **Object names:** Keep DM `name` values in English. Add Russian translations as individual `.toml` fragments (one per English name) in [`modular_bandastation/translations/public/ru_names/`](modular_bandastation/translations/public/ru_names/). Fill in `nominative` and add other Russian grammatical cases as needed (omitted cases fall back to `nominative`). Never edit `ru_names.toml` directly — it is generated from these fragments.
+- **Item descriptions:** Translate existing descriptions directly in the DM `desc` field. Do not invent original descriptions yourself — only translate existing or user-provided text, and ask the user when an item needs a new description.
+- **Messages and logs:** Translate player-facing chat messages; keep logs in English.
 
-### Diff scope
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md#добавление-переводов) for the fragment format and [`tools/translations/`](tools/translations/) for translation tools.
 
-- The diff does what the PR states and nothing else; unrelated changes are flagged.
-- A new `.dm` file is included in a `.dme` (the modpack's `_<name>.dme` or `modular_bandastation/modular_bandastation.dme`); an unincluded file does not compile. CI's ticked-file check does not cover `modular_bandastation/`, so this rule is the only defense there.
+## Boundaries
 
-### Lifecycle and GC
+- Before reviewing a PR, read [CODE_REVIEW.md](.github/guides/CODE_REVIEW.md). Apply its relevant checks during implementation as well.
+- Edit only the working tree during implementation. Commit, push, open a PR, or deploy only on explicit request. Never overwrite the user's uncommitted edits.
+- When creating a commit that includes your work, add a `Co-authored-by` trailer after a blank line at the end of the commit message, using your model name and the provider's co-author email (for example, `Co-authored-by: gpt-6.1-sol <codex@openai.com>`).
+- Never edit generated files by hand (such as `ru_names.toml` or built TGUI bundles).
 
-- A reference to a deletable object held by something that outlives it (global or static list, another datum, component, timer, callback, UI, `vis_contents`, overlays, a sleeping proc) is released on that object's teardown path. A missing `= null` is a defect only when the ownership trace shows such a reference (`HARDDELETES.md`).
-- `Destroy()` cleans up references and returns the parent result; gameplay side effects in it need a reason.
-- Atoms initialize in `Initialize()`, not `New()`. Parent calls and return conventions of the type chain are preserved.
+### Plans and work artifacts
 
-### Signals and callbacks
+- Keep implementation plans, research notes, temporary checklists, and agent scratch files outside the Git worktree. Share feature proposals and design decisions in the Discord discussion or the tracking issue.
+- Attach verification evidence (screenshots, recordings, relevant log excerpts) directly to the PR. Keep game assets and test fixtures alongside the code that uses them.
 
-- Signal handlers start with `SIGNAL_HANDLER` and do not sleep; proc references use `PROC_REF`, `TYPE_PROC_REF`, `GLOBAL_PROC_REF`.
-- A signal is registered once per source; `override = TRUE` comes with a comment explaining why. Registrations are released when one side outlives the other, unless framework cleanup already does it.
-- A new signal on a root-level proc comes with `SHOULD_CALL_PARENT(TRUE)`; overrides of signal-emitting procs keep the parent call.
-- An existing `COMSIG_*` is reused before a new one is defined; the search covers `code/__DEFINES/` and the fork defines in `modular_bandastation/_defines220/` and `modular_bandastation/_signals220/`.
+## Evidence-based PRs
 
-### Async and TOCTOU
+When preparing a PR, fill its Testing section with a Markdown task list: use `- [x]` for checks that ran and passed, and `- [ ]` for checks that remain open. For each completed check, state the scenario, observed result, and supporting evidence. Explain any open checks and omit checks that do not apply.
 
-- After every yield (`input`, `tgui_input_*`, `tgui_alert`, `do_after`, `sleep`, timers, async callbacks), the actor, target, location, ownership, permissions, and state required for the effect are checked again at the moment of effect.
-- Repeated or parallel submissions cannot apply an effect more often than intended.
-
-### Trust boundaries
-
-- Player input, `Topic` hrefs, `ui_act` actions and params, and refs are hostile. The server validates type, range, membership, permission, and current state at the point of effect; the frontend never enforces permissions.
-- `locate(ref)` is constrained to the expected list (`locate(ref) in contents`).
-- Information that enables metagaming stays admin-only. Tools capable of large-scale damage sit behind an admin right.
-
-### Processing and performance
-
-- `process(seconds_per_tick)` effects are frame-independent: a per-second rate multiplied by `seconds_per_tick`.
-- Hot paths (subsystem `fire()`, `process()`, movement, attacks, `Life()`, frequent signals) do not gain global scans, per-tick `range()`/`view()`, or allocation churn without need. A performance claim states frequency × scale × cost.
-- Polling is not added where an event or signal already exists.
-
-### Lists
-
-- A typed `for` loop filters by type and silently drops nulls; `as anything` is used when the list is known to be homogeneous.
-- Shared or static lists are not mutated through aliases; associative lists use keys and values consistently.
-
-### SQL and persistence
-
-- Values are parameterized, table names go through `format_table_name()`, and queries never name the database.
-- A schema change updates the SQL changelog, schema files, `schema_revision`, and `DB_MAJOR_VERSION`/`DB_MINOR_VERSION`. Primary keys are immutable. Read-modify-write happens in SQL, not in DM.
-
-### TGUI
-
-- `ui_data`/`ui_static_data` shape, `act()` names and params, and `ui_act` handling match on both sides, including DM `null`/`0`/`""` versus JS truthiness. The server state is the source of truth; the frontend does not duplicate it.
-- New non-critical player-facing UIs use TGUI; critical UIs keep a non-TGUI path.
-
-### Config
-
-- Changes under `/config` preserve the previous behavior for deployments that have not updated their config.
+- **Unit tests:** For regression or behavior-change tests, run the same test against the commit immediately before the PR and against the final PR commit to show it fails before the change and passes after it; record both commit SHAs, the test names, and the results. For tests covering new entities or pure coverage additions where a pre-change failure does not apply, record the commit SHA, test names, and results.
+- **Gameplay:** Add a task for each new item or entity and each changed behavior. Record what was verified in game (or which unit test covered it) and the observed result.
+- **TGUI:** Embed screenshots of the same scenario before and after the change in a PR table with `Scenario`, `Before`, and `After` columns. For a new interface, include the `After` screenshot and leave the `Before` cell empty.
