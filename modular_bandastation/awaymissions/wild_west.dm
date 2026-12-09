@@ -58,25 +58,30 @@
 /obj/structure/wish_granter/examine(mob/user)
 	. = ..()
 	if(IS_CULTIST(user))
-		. += span_cult("Ваше культисткое чутье подсказывает вам, что [name] искушает вас, дабы завладеть вашей душой.")
+		. += span_cult("Ваше культистское чутьё подсказывает вам, что [name] искушает вас, дабы завладеть вашей душой.")
 	if(!charges)
 		. += span_notice("[name] не подаёт никаких признаков активности.")
 	else
-		. += span_notice("[name] издаётся манящим кроваво-красным светом.")
+		. += span_notice("[name] излучает манящий кроваво-красный свет.")
 
 /obj/structure/wish_granter/update_icon_state()
 	. = ..()
+	if(!charges)
+		icon_state = "[initial(icon_state)]_dormant"
+		return
 	if(insisting)
 		icon_state = "[initial(icon_state)]_pulse"
 		return
-	if(!charges)
-		icon_state = "[initial(icon_state)]_dormant"
+	icon_state = initial(icon_state)
 
 /obj/structure/wish_granter/attack_hand(mob/living/carbon/human/user, list/modifiers)
+	. = ..()
+	if(.)
+		return
 	if(!charges)
 		to_chat(user, span_notice("[name] никак не реагирует."))
 		return
-	if(!istype(user))
+	if(!ishuman(user))
 		to_chat(user, span_warning("Вы чувствуете темное движение внутри [name], которого опасаются ваши инстинкты."))
 		return
 	if(user.is_antag())
@@ -89,8 +94,19 @@
 		return
 
 	var/wish = tgui_input_list(user, "Вы хотите...", "Желание", list("Силу", "Богатство", "Бессмертие", "Покой"))
-	if(isnull(wish) || !charges)
+	if(QDELETED(src) || QDELETED(user))
 		return
+	if(isnull(wish))
+		insisting = FALSE
+		update_icon(UPDATE_ICON_STATE)
+		return
+	if(!charges || !ishuman(user) || !Adjacent(user) || user.incapacitated || user.is_antag())
+		return
+	grant_wish(user, wish)
+
+/obj/structure/wish_granter/proc/grant_wish(mob/living/carbon/human/user, wish)
+	if(!charges || !ishuman(user) || user.is_antag())
+		return FALSE
 	charges--
 	insisting = FALSE
 	update_icon(UPDATE_ICON_STATE)
@@ -98,8 +114,9 @@
 	var/list/output = list()
 	switch(wish)
 		if("Силу")
-			for(var/mutation_type in power_mutations)
-				user.dna.add_mutation(mutation_type, MUTATION_SOURCE_WISHGRANTER)
+			if(user.dna)
+				for(var/mutation_type in power_mutations)
+					user.dna.add_mutation(mutation_type, MUTATION_SOURCE_WISHGRANTER)
 
 		if("Богатство")
 			var/obj/structure/closet/syndicate/resources/everything/closet = new /obj/structure/closet/syndicate/resources/everything(loc)
@@ -114,24 +131,25 @@
 			ability.Grant(user)
 
 		if("Покой")
-			for(var/mob/living/basic/faithless/faithless in GLOB.alive_mob_list)
+			for(var/mob/living/basic/faithless/wild_west/faithless in GLOB.alive_mob_list)
 				faithless.death()
 			become_shadow = FALSE
 
 	if(become_shadow && !isshadow(user))
 		to_chat(user, span_warning("Ваша плоть темнеет!"))
 		to_chat(user, span_warning("Ваше тело бурно реагирует на свет, однако естественным образом исцеляется в темноте..."))
-		output.Add(span_userdanger("Ваше желание исполнено, но какой ценой?..."))
+		output.Add(span_userdanger("Ваше желание исполнено, но какой ценой...?"))
 		output.Add(span_danger("[name] наказывает вас за ваш эгоизм, забирая душу и деформируя тело, чтобы оно соответствовало тьме в вашем сердце."))
 		output.Add(span_revenbignotice("Вы теперь <b>Тень</b>, раса живущих во тьме гуманоидов."))
 		output.Add(span_revenboldnotice("Помимо ваших новых качеств, вы психически не изменились и сохраняете свою прежнюю личность."))
 		user.set_species(/datum/species/shadow)
 		user.regenerate_icons()
 	else
-		output.Add(span_boldnotice("Вы чувствуете как избежали горькой судьбы..."))
-		output.Add(span_notice("Каким бы инопланетным разумом ни обладал [name], оно удовлетворяет ваше желание.\nНаступает тишина..."))
+		output.Add(span_boldnotice("Вы чувствуете, как избежали горькой судьбы..."))
+		output.Add(span_notice("Каким бы инопланетным разумом ни обладал [name], он удовлетворяет ваше желание.\nНаступает тишина..."))
 
 	to_chat(user, custom_boxed_message("red_box", output.Join("<br>")))
+	return TRUE
 
 /datum/action/cooldown/wish_granter_revive
 	name = "Возрождение"
@@ -140,8 +158,8 @@
 	var/reviving = FALSE
 
 /datum/action/cooldown/wish_granter_revive/Activate(atom/target)
-	if(owner.stat != DEAD)
-		owner.balloon_alert(owner, "живы!")
+	if(!owner || owner.stat != DEAD)
+		owner?.balloon_alert(owner, "живы!")
 		return FALSE
 	reviving = TRUE
 	to_chat(owner, span_notice("Смерть - ещё не конец!"))
@@ -157,7 +175,7 @@
 
 /datum/action/cooldown/wish_granter_revive/proc/revive()
 	reviving = FALSE
-	if(owner.stat != DEAD)
+	if(!owner || QDELETED(owner) || !ishuman(owner) || owner.stat != DEAD)
 		return
 	var/mob/living/carbon/human/human = owner
 	human.revive(ADMIN_HEAL_ALL)

@@ -108,8 +108,11 @@
 	name = "random library book"
 	icon_state = "book"
 
-/obj/effect/spawner/random/book/spawn_loot(spawn_loc, type_path_to_make)
-	create_random_books(amount = spawn_loot_count, location = loc, category = BOOK_CATEGORY_RANDOM)
+/obj/effect/spawner/random/book/spawn_loot(lootcount_override)
+	if(!prob(spawn_loot_chance))
+		return
+	var/amount = isnull(lootcount_override) ? spawn_loot_count : lootcount_override
+	create_random_books(amount = amount, location = loc, category = BOOK_CATEGORY_RANDOM)
 
 /obj/effect/spawner/random/food_common
 	name = "random common food"
