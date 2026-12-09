@@ -88,7 +88,7 @@ def render_report_markdown(
     header_block = (
         f"## PR Diff Coverage: {dot} **{report.pct:.1f}%** "
         f"({report.covered_lines}/{report.total_lines} строк) · `{short_sha}`\n\n"
-        "| Покрытие строк | Новые проки (вызвано) | Изменённые проки | Невызвано (0%) |\n"
+        "| Покрытие строк | Новые проки (вызвано) | Изменённые проки | Не вызваны ни разу |\n"
         "| :---: | :---: | :---: | :---: |\n"
         f"| {dot} **{report.pct:.1f}%** ({report.covered_lines}/{report.total_lines}) "
         f"| {new_called} / {len(new_procs)} "
