@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Collapsible, Icon, NoticeBox, Section } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
@@ -17,21 +17,27 @@ export type DirectoryPreview = {
   node: string;
   network: string;
   revision: number;
-  image?: string | null;
-  rate_limited?: BooleanLike;
+  image: string | null;
   camera_jump?: BooleanLike | null;
 };
+
+export type DirectoryPreviewRetry = Pick<
+  DirectoryPreview,
+  'node' | 'network' | 'revision'
+> & { after_ms: number };
 
 export function NetworkDirectory({
   nodes,
   subnets,
   preview,
+  retry,
   onPreview,
   onJump,
 }: {
   nodes: DirectoryNode[];
   subnets: { ref: string; name: string }[];
   preview?: DirectoryPreview | null;
+  retry?: DirectoryPreviewRetry | null;
   onPreview: (node: string) => void;
   onJump: (node: string) => void;
 }) {
@@ -44,6 +50,19 @@ export function NetworkDirectory({
   const visibleNodes = attention
     ? nodes.filter((node) => node.attention)
     : nodes;
+  const canRetry = visibleNodes.some(
+    (node) => node.ref === selected && node.previewable,
+  );
+  const retryPreview = useEffectEvent(onPreview);
+  useEffect(() => {
+    if (!retry || retry.node !== selected || !canRetry) return;
+    const timer = window.setTimeout(
+      () => retryPreview(retry.node),
+      retry.after_ms,
+    );
+    return () => window.clearTimeout(timer);
+  }, [canRetry, retry, selected]);
+
   const bySubnet = new Map<string, DirectoryNode[]>();
   for (const node of visibleNodes) {
     const key = node.subnet ?? '';
@@ -121,7 +140,6 @@ export function NetworkDirectory({
                         node={node}
                         preview={preview?.node === node.ref ? preview : null}
                         onJump={onJump}
-                        onRetry={() => onPreview(node.ref)}
                       />
                     )}
                   </li>
@@ -145,12 +163,10 @@ function NodePreview({
   node,
   preview,
   onJump,
-  onRetry,
 }: {
   node: DirectoryNode;
   preview: DirectoryPreview | null;
   onJump: (node: string) => void;
-  onRetry: () => void;
 }) {
   const image = node.previewable && preview?.image && (
     <img
@@ -180,14 +196,6 @@ function NodePreview({
             {preview?.camera_jump != null && <span>Нет покрытия камер</span>}
           </>
         )
-      ) : node.previewable && preview?.rate_limited ? (
-        <button
-          type="button"
-          className="Button Button--color--transparent"
-          onClick={onRetry}
-        >
-          Повторить запрос схемы
-        </button>
       ) : (
         <span role="status">
           {!node.previewable || preview

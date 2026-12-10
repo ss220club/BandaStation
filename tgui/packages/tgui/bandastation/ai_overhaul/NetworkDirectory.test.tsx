@@ -102,7 +102,7 @@ describe('Список узлов сети', () => {
     assert.deepEqual(requests, ['core']);
   });
 
-  it('предлагает повторить ограниченный запрос и показывает полученную схему', () => {
+  it('повторяет отложенный запрос и сохраняет уже показанную схему', async () => {
     const requests: string[] = [];
     const props = {
       nodes,
@@ -111,22 +111,42 @@ describe('Список узлов сети', () => {
       onJump: () => {},
     };
     const response = { node: 'core', network: 'net', revision: 1 };
-    const view = render(
+    const preview = { ...response, image: 'cG5n' };
+    const view = render(<NetworkDirectory {...props} preview={preview} />);
+    fireEvent.click(view.getByRole('button', { name: /Ядро А/ }));
+    view.rerender(
       <NetworkDirectory
         {...props}
-        preview={{ ...response, rate_limited: 1 }}
+        preview={preview}
+        retry={{ ...response, after_ms: 20 }}
       />,
     );
-    fireEvent.click(view.getByRole('button', { name: /Ядро А/ }));
-    assert.equal(view.queryByText('Схема недоступна'), null);
-    fireEvent.click(
-      view.getByRole('button', { name: 'Повторить запрос схемы' }),
-    );
-    assert.deepEqual(requests, ['core', 'core']);
-    view.rerender(
-      <NetworkDirectory {...props} preview={{ ...response, image: 'cG5n' }} />,
-    );
+    assert.deepEqual(requests, ['core']);
     assert.ok(view.getByRole('img', { name: /Участок 3×3/ }));
+    await act(() => new Promise((resolve) => window.setTimeout(resolve, 30)));
+    assert.deepEqual(requests, ['core', 'core']);
+  });
+
+  it('отменяет повтор схемы при смене выбранного узла', async () => {
+    const requests: string[] = [];
+    const props = {
+      nodes,
+      subnets,
+      onPreview: (ref: string) => requests.push(ref),
+      onJump: () => {},
+    };
+    const view = render(<NetworkDirectory {...props} />);
+    fireEvent.click(view.getByRole('button', { name: /Ядро А/ }));
+    view.rerender(
+      <NetworkDirectory
+        {...props}
+        retry={{ node: 'core', network: 'net', revision: 1, after_ms: 20 }}
+      />,
+    );
+    assert.ok(view.getByText('Загрузка схемы…'));
+    fireEvent.click(view.getByRole('button', { name: /Сервер Б/ }));
+    await act(() => new Promise((resolve) => window.setTimeout(resolve, 30)));
+    assert.deepEqual(requests, ['core']);
   });
 
   it('открывает камеру только по схеме выбранного узла с доступным обзором', () => {

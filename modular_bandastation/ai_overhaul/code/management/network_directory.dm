@@ -94,15 +94,18 @@
 		"network" = params["network"],
 		"revision" = params["revision"],
 	)
-	if(!COOLDOWN_FINISHED(client, ai_node_preview_cooldown))
-		response["rate_limited"] = TRUE
-	else
-		COOLDOWN_START(client, ai_node_preview_cooldown, 0.3 SECONDS)
-		var/icon/preview = node.directory_preview_icon()
-		var/mob/living/silicon/ai/ai = ui.user
-		response["image"] = preview ? icon2base64(preview) : null
-		response["camera_jump"] = preview && istype(ai) ? !!node.directory_camera_target(ai) : null
-	ui.send_update(list("node_preview" = response))
+	var/cooldown_remaining = COOLDOWN_TIMELEFT(client, ai_node_preview_cooldown)
+	if(cooldown_remaining > 0)
+		response["after_ms"] = (cooldown_remaining / (1 SECONDS)) * 1000
+		ui.send_update(list("node_preview_retry" = response))
+		return
+
+	COOLDOWN_START(client, ai_node_preview_cooldown, 0.3 SECONDS)
+	var/icon/preview = node.directory_preview_icon()
+	var/mob/living/silicon/ai/ai = ui.user
+	response["image"] = preview ? icon2base64(preview) : null
+	response["camera_jump"] = preview && istype(ai) ? !!node.directory_camera_target(ai) : null
+	ui.send_update(list("node_preview" = response, "node_preview_retry" = null))
 
 /** Переводит глаз на видимый узел и сохраняет предыдущую позицию камеры. */
 /mob/living/silicon/ai/proc/look_at_directory_node(obj/machinery/ai/node)

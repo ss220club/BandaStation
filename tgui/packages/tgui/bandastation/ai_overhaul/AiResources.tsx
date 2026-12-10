@@ -22,6 +22,7 @@ import {
 import {
   type DirectoryNode,
   type DirectoryPreview,
+  type DirectoryPreviewRetry,
   NetworkDirectory,
 } from './NetworkDirectory';
 import { NeuralNavigation } from './NeuralNavigation';
@@ -107,6 +108,7 @@ type Data = {
   selected_network: string | null;
   network_nodes?: DirectoryNode[];
   node_preview?: DirectoryPreview | null;
+  node_preview_retry?: DirectoryPreviewRetry | null;
 };
 
 export function AiResources() {
@@ -265,6 +267,13 @@ export function AiResources() {
                     data.node_preview.network === data.selected_network &&
                     data.node_preview.revision === data.policy_revision
                       ? data.node_preview
+                      : null
+                  }
+                  retry={
+                    data.node_preview_retry &&
+                    data.node_preview_retry.network === data.selected_network &&
+                    data.node_preview_retry.revision === data.policy_revision
+                      ? data.node_preview_retry
                       : null
                   }
                   onPreview={(node) =>
