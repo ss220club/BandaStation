@@ -1,6 +1,6 @@
 /obj/item/organ/brain
 	name = "brain"
-	desc = "A piece of juicy meat found in a person's head."
+	desc = "Кусок сочного мяса, что можно найти в чьей-то голове."
 	icon_state = "brain"
 	visual = TRUE
 	throw_speed = 3
@@ -68,7 +68,7 @@
 		|| (brainmob?.mind.has_antag_datum(/datum/antagonist/vampire) && (isnull(brain_owner.dna?.species) || !brain_owner.dna?.species?.is_vampire_compatible())))
 	// BANDASTATION EDIT END
 		if(brainmob && !IS_DEAD_OR_FAKING(brain_owner))
-			to_chat(brainmob, span_danger("You can't feel your body! You're still just a brain!"))
+			to_chat(brainmob, span_danger("Вы не чувствуете своего тела! Вы всё ещё просто мозг!"))
 		forceMove(brain_owner)
 		brain_owner.update_body_parts()
 		return
@@ -120,7 +120,7 @@
 	// Delete skillchips first as parent proc sets owner to null, and skillchips need to know the brain's owner.
 	if(!QDELETED(organ_owner) && length(skillchips))
 		if(!special)
-			to_chat(organ_owner, span_notice("You feel your skillchips enable emergency power saving mode, deactivating as your brain leaves your body..."))
+			to_chat(organ_owner, span_notice("Вы чувствуете, как ваши скиллчипы активируют аварийный режим энергосбережения и отключаются, когда ваш мозг покидает тело..."))
 			for(var/chip in skillchips)
 				var/obj/item/skillchip/skillchip = chip
 				// Run the try_ proc with force = TRUE.
@@ -171,7 +171,7 @@
 
 	if(L.mind && L.mind.current && !decoy_override)
 		L.mind.transfer_to(brainmob)
-		to_chat(brainmob, span_notice("You feel slightly disoriented. That's normal when you're just a brain."))
+		to_chat(brainmob, span_notice("Вы чувствуете лёгкую дезориентацию. Это нормально, когда вы всего лишь мозг."))
 
 /obj/item/organ/brain/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(istype(tool, /obj/item/borg/apparatus/organ_storage))
@@ -184,7 +184,7 @@
 	if(!length(skillchips) || tool.get_sharpness() != SHARP_EDGED)
 		return NONE
 
-	to_chat(user,span_notice("You begin to excise skillchips from [src]."))
+	to_chat(user,span_notice("Вы начинаете извлекать скиллчипы из [src.declent_ru(GENITIVE)]."))
 	if(!do_after(user, 15 SECONDS, target = src))
 		return ITEM_INTERACT_BLOCKING
 
@@ -215,21 +215,21 @@
 		user.do_attack_animation(src)
 		playsound(loc, 'sound/effects/meatslap.ogg', 50)
 		set_organ_damage(maxHealth) //fails the brain as the brain was attacked, they're pretty fragile.
-		visible_message(span_danger("[user] hits [src] with [item]!"))
-		to_chat(user, span_danger("You hit [src] with [item]!"))
+		visible_message(span_danger("[user] бьёт [src.declent_ru(ACCUSATIVE)] с помощью [item.declent_ru(GENITIVE)]!"))
+		to_chat(user, span_danger("Вы бьёте [src.declent_ru(ACCUSATIVE)] с помощью [item.declent_ru(GENITIVE)]!"))
 
 /obj/item/organ/brain/proc/check_for_repair(obj/item/item, mob/user)
 	if(damage && item.is_drainable() && item.reagents.has_reagent(/datum/reagent/medicine/mannitol) && (organ_flags & ORGAN_ORGANIC)) //attempt to heal the brain
 		if(brainmob?.health <= brainmob?.dead_threshold) //if the brain is fucked anyway, do nothing
-			to_chat(user, span_warning("[src] is far too damaged, there's nothing else we can do for it!"))
+			to_chat(user, span_warning("[capitalize(src.declent_ru(NOMINATIVE))] слишком поврежден[genderize_ru(src.gender, "", "а", "о", "ы")], мы уже ничего не можем с этим сделать!"))
 			return TRUE
 
 		user.visible_message(span_notice("[user] starts to slowly pour the contents of [item] onto [src]."), span_notice("You start to slowly pour the contents of [item] onto [src]."))
 		if(!do_after(user, 3 SECONDS, src))
-			to_chat(user, span_warning("You failed to pour the contents of [item] onto [src]!"))
+			to_chat(user, span_warning("Вам не удалось вылить содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)]!"))
 			return TRUE
-		var/and_bright_shade = !shade_color ? "" : " and turn a slightly brighter shade of [shade_color]"
-		user.visible_message(span_notice("[user] pours the contents of [item] onto [src], causing it to reform its original shape[and_bright_shade]."), span_notice("You pour the contents of [item] onto [src], causing it to reform its original shape[and_bright_shade]."))
+		var/and_bright_shade = !shade_color ? "" : " и обрести чуть более яркий оттенок [shade_color]"
+		user.visible_message(span_notice("[user] выливает содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."), span_notice("Вы выливаете содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."))
 		var/amount = item.reagents.get_reagent_amount(/datum/reagent/medicine/mannitol)
 		var/healto = max(0, damage - amount * 2)
 		item.reagents.remove_all(ROUND_UP(item.reagents.total_volume / amount * (damage - healto) * 0.5)) //only removes however much solution is needed while also taking into account how much of the solution is mannitol
@@ -240,28 +240,28 @@
 /obj/item/organ/brain/examine(mob/user)
 	. = ..()
 	if(length(skillchips))
-		. += span_info("It has a skillchip embedded in it.")
+		. += span_info("В него вживлён скиллчип.")
 	. += brain_damage_examine()
 	if (smooth_brain)
-		. += span_notice("All the pesky wrinkles are gone. Now it just needs a good drying...")
+		. += span_notice("Все эти надоедливые извилины исчезли. Теперь его нужно просто хорошенько просушить...")
 	if(brain_size < 1)
-		. += span_notice("It is a bit on the smaller side...")
+		. += span_notice("Он немного маловат...")
 	if(brain_size > 1)
-		. += span_notice("It is bigger than average...")
+		. += span_notice("Он больше среднего...")
 
-/// Needed so subtypes can override examine text while still calling parent
+/// Нужен, чтобы подтипы могли переопределять текст осмотра, при этом вызывая родительский
 /obj/item/organ/brain/proc/brain_damage_examine()
 	if(suicided)
-		return span_info("It's started turning slightly grey. They must not have been able to handle the stress of it all.")
+		return span_info("Он начал слегка сереть. Должно быть, они не смогли справиться со всем этим стрессом.")
 	if(brainmob && (decoy_override || brainmob.client || brainmob.get_ghost()))
 		if(organ_flags & ORGAN_FAILING)
-			return span_info("It seems to still have a bit of energy within it, but it's rather damaged... You may be able to restore it with some <b>mannitol</b>.")
+			return span_info("Кажется, в нём всё ещё есть немного энергии, но он изрядно повреждён... Вы можете попробовать восстановить его с помощью <b>маннитола</b>.")
 		else if(damage >= BRAIN_DAMAGE_DEATH*0.5)
-			return span_info("You can feel the small spark of life still left in this one, but it's got some bruises. You may be able to restore it with some <b>mannitol</b>.")
+			return span_info("Вы чувствуете, что в нём всё ещё теплится искра жизни, но на нём есть синяки. Вы можете попробовать восстановить его с помощью <b>маннитола</b>.")
 		else
-			return span_info("You can feel the small spark of life still left in this one.")
+			return span_info("Вы чувствуете, что в нём всё ещё теплится искра жизни.")
 	else
-		return span_info("This one is completely devoid of life.")
+		return span_info("Этот полностью лишён жизни.")
 
 /obj/item/organ/brain/get_status_appendix(scanpower, add_tooltips)
 	var/list/trauma_text
@@ -269,33 +269,32 @@
 		var/trauma_desc = ""
 		switch(trauma.resilience)
 			if(TRAUMA_RESILIENCE_BASIC)
-				trauma_desc = conditional_tooltip("Mild ", "Repair via brain surgery or medication such as [/datum/reagent/medicine/neurine::name].", add_tooltips)
+				trauma_desc = conditional_tooltip(" (лёгкая)", "Лечится хирургией мозга или медикаментами, такими как [/datum/reagent/medicine/neurine::name].", add_tooltips)
 			if(TRAUMA_RESILIENCE_SURGERY)
-				trauma_desc = conditional_tooltip("Severe ", "Repair via brain surgery.", add_tooltips)
+				trauma_desc = conditional_tooltip(" (тяжёлая)", "Лечится только хирургией мозга.", add_tooltips)
 			if(TRAUMA_RESILIENCE_LOBOTOMY)
-				trauma_desc = conditional_tooltip("Deep-rooted ", "Repair via Lobotomy.", add_tooltips)
+				trauma_desc = conditional_tooltip(" (глубокая)", "Лечится только лоботомией.", add_tooltips)
 			if(TRAUMA_RESILIENCE_WOUND)
-				trauma_desc = conditional_tooltip("Fracture-derived ", "Repair via treatment of wounds afflicting the head.", add_tooltips)
+				trauma_desc = conditional_tooltip(" (вызванная переломом)", "Лечится обработкой ран головы.", add_tooltips)
 			if(TRAUMA_RESILIENCE_MAGIC)
-				trauma_desc = conditional_tooltip("Persistent ", "Only repairable via magic.", add_tooltips)
+				trauma_desc = conditional_tooltip(" (стойкая)", "Лечится только магией.", add_tooltips)
 			if(TRAUMA_RESILIENCE_ABSOLUTE)
-				trauma_desc = conditional_tooltip("Permanent ", "Irreparable under normal circumstances.", add_tooltips)
-		trauma_desc += capitalize(trauma.scan_desc)
-		LAZYADD(trauma_text, trauma_desc)
+				trauma_desc = conditional_tooltip("(неизлечимая)", "Не поддаётся лечению в обычных условиях.", add_tooltips)
+		var/combined_desc = "[trauma.scan_desc][trauma_desc]" //BANDASTATION ADD: Translate brain traumas
+		LAZYADD(trauma_text, combined_desc)
 	if(LAZYLEN(trauma_text))
-		return "Mental trauma: [english_list(trauma_text, and_text = ", and ")]."
+		return "Психическая травма: [english_list(trauma_text, and_text= ", и ")]."
 
 /obj/item/organ/brain/feel_for_damage(self_aware)
 	if(damage < low_threshold)
 		return ""
 	if(self_aware)
 		if(damage < high_threshold)
-			return span_warning("Your brain hurts a bit.")
-		return span_warning("Your brain hurts a lot.")
+			return span_warning("Ваш мозг немного болит.")
+		return span_warning("Ваш мозг сильно болит.")
 	if(damage < high_threshold)
-		return span_warning("It feels a bit fuzzy.")
-	return span_warning("It aches incessantly.")
-
+		return span_warning("В голове немного туманно.")
+	return span_warning("Он непрестанно ноет.")
 /obj/item/organ/brain/attack(mob/living/carbon/C, mob/user)
 	if(!istype(C))
 		return ..()
@@ -308,7 +307,7 @@
 	var/target_has_brain = C.get_organ_by_type(/obj/item/organ/brain)
 
 	if(!target_has_brain && C.is_eyes_covered())
-		to_chat(user, span_warning("You're going to need to remove [C.p_their()] head cover first!"))
+		to_chat(user, span_warning("Сначала вам нужно снять с [C.ru_p_theirs()] головной убор!"))
 		return
 
 	//since these people will be dead M != usr
@@ -324,11 +323,10 @@
 						span_userdanger("[msg]"))
 
 		if(C != user)
-			to_chat(C, span_notice("[user] inserts [src] into your head."))
-			to_chat(user, span_notice("You insert [src] into [C]'s head."))
+			to_chat(C, span_notice("[user] вживляет [src.declent_ru(ACCUSATIVE)] вам в голову."))
+			to_chat(user, span_notice("Вы вживляете [src.declent_ru(ACCUSATIVE)] в голову [C]."))
 		else
-			to_chat(user, span_notice("You insert [src] into your head.") )
-
+			to_chat(user, span_notice("Вы вживляете [src.declent_ru(ACCUSATIVE)] себе в голову."))
 		Insert(C)
 	else
 		..()
@@ -347,7 +345,7 @@
 	if(HAS_TRAIT(src, TRAIT_BRAIN_DAMAGE_NODEATH))
 		return
 	if(damage >= BRAIN_DAMAGE_DEATH) //rip
-		to_chat(owner, span_userdanger("The last spark of life in your brain fizzles out..."))
+		to_chat(owner, span_userdanger("Последняя искра жизни в вашем мозге угасает..."))
 		owner.investigate_log("has been killed by brain damage.", INVESTIGATE_DEATHS)
 		owner.death()
 
@@ -435,11 +433,11 @@
 	// Conscious or soft-crit
 	var/brain_message
 	if(prev_damage < BRAIN_DAMAGE_MILD && damage >= BRAIN_DAMAGE_MILD)
-		brain_message = span_warning("You feel lightheaded.")
+		brain_message = span_warning("Вы чувствуете лёгкое головокружение.")
 	else if(prev_damage < BRAIN_DAMAGE_SEVERE && damage >= BRAIN_DAMAGE_SEVERE)
-		brain_message = span_warning("You feel less in control of your thoughts.")
+		brain_message = span_warning("Вы чувствуете, что хуже контролируете свои мысли.")
 	else if(prev_damage < (BRAIN_DAMAGE_DEATH - 20) && damage >= (BRAIN_DAMAGE_DEATH - 20))
-		brain_message = span_warning("You can feel your mind flickering on and off...")
+		brain_message = span_warning("Вы чувствуете, как ваш разум мерцает, то угасая, то возвращаясь...")
 
 	if(.)
 		. += "\n[brain_message]"

@@ -22,11 +22,11 @@
 	var/poll_key
 	///Response messages sent in specific key areas for full customization of polling.
 	var/list/response_messages = list(
-		POLL_RESPONSE_SIGNUP = "You have signed up for %ROLE%! A candidate will be picked randomly soon.",
-		POLL_RESPONSE_ALREADY_SIGNED = "You have already signed up for this!",
-		POLL_RESPONSE_NOT_SIGNED = "You aren't signed up for this!",
-		POLL_RESPONSE_TOO_LATE_TO_UNREGISTER = "It's too late to unregister yourself, selection has already begun!",
-		POLL_RESPONSE_UNREGISTERED = "You have been unregistered as a candidate for %ROLE%. You can sign up again before the poll ends.",
+		POLL_RESPONSE_SIGNUP = "Вы записались на %ROLE%! Скоро кандидат будет выбран случайным образом.",
+		POLL_RESPONSE_ALREADY_SIGNED = "Вы уже записались!",
+		POLL_RESPONSE_NOT_SIGNED = "Вы не записаны!",
+		POLL_RESPONSE_TOO_LATE_TO_UNREGISTER = "Слишком поздно отменять запись - отбор уже начался!",
+		POLL_RESPONSE_UNREGISTERED = "Вы отменили свою кандидатуру на %ROLE%. Вы можете записаться снова до окончания опроса.",
 	)
 	var/list/chosen_candidates = list()
 
@@ -73,13 +73,13 @@
 		return FALSE
 	if(time_left() <= 0)
 		if(!silent)
-			to_chat(candidate, span_danger("Sorry, you were too late for the consideration!"))
+			to_chat(candidate, span_danger("К сожалению, вы опоздали для участия в отборе!"))
 			SEND_SOUND(candidate, 'sound/machines/buzz/buzz-sigh.ogg')
 		return FALSE
 
 	signed_up += candidate
 
-	log_ghost_poll("Player [candidate.key] signed candidate poll", data = list(
+	log_ghost_poll("Игрок [candidate.key] зарегистрировался в опросе кандидатов.", data = list(
 		"player key" = candidate.key,
 		"role name" = role,
 		"poll question" = question,
@@ -110,7 +110,7 @@
 
 	signed_up -= candidate
 
-	log_ghost_poll("Player [candidate.key] removed from poll candidacy", data = list(
+	log_ghost_poll("Игрок [candidate.key] убран из опроса кандидатов.", data = list(
 		"player key" = candidate.key,
 		"role name" = role,
 		"poll question" = question,
@@ -131,12 +131,12 @@
 	if(!ignore_list)
 		GLOB.poll_ignore[ignoring_category] = list()
 	GLOB.poll_ignore[ignoring_category] += candidate.ckey
-	to_chat(candidate, span_danger("Choice registered: Never for this round."))
+	to_chat(candidate, span_danger("Выбор утчён: не в этом раунде."))
 	remove_candidate(candidate, silent = TRUE)
 
 /datum/candidate_poll/proc/undo_never_for_this_round(mob/candidate)
 	GLOB.poll_ignore[ignoring_category] -= candidate.ckey
-	to_chat(candidate, span_notice("Choice registered: Eligible for this round"))
+	to_chat(candidate, span_notice("Выбор учтён: допустить в этом раунде"))
 
 /datum/candidate_poll/proc/trim_candidates()
 	list_clear_nulls(signed_up)
@@ -155,4 +155,4 @@
 	for(var/mob/chosen in chosen_candidates)
 		var/client/chosen_client = chosen.client
 		for(var/mob/poll_recipient as anything in poll_recipients)
-			to_chat(poll_recipient, span_ooc("[isobserver(poll_recipient) ? FOLLOW_LINK(poll_recipient, chosen_client.mob) : null][span_warning(" [full_capitalize(role)] Poll: ")][key_name(chosen_client, include_name = FALSE)] was selected."))
+			to_chat(poll_recipient, span_ooc("[isobserver(poll_recipient) ? FOLLOW_LINK(poll_recipient, chosen_client.mob) : null][span_warning(" Опрос на роль «[full_capitalize(role)]»: ")][key_name(chosen_client, include_name = FALSE)] был выбран."))

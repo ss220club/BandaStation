@@ -53,7 +53,7 @@
 /datum/brain_trauma/special/bluespace_prophet
 	name = "Блюспейс пророчество"
 	desc = "Пациент может ощущать колебания и переплетения блюспейса вокруг себя, показывающего проходы, которые никто другой не может увидеть."
-	scan_desc = "bluespace attunement"
+	scan_desc = "связь с блюспейсом"
 	symptoms = "Gains the ability to perceive hidden pathways through bluespace, allowing for spontaneous creation of temporary portals \
 		that connect two distant locations. To the average eye, the patient appears to disappear into thin air, only to reappear elsewhere nearby."
 	gain_text = span_notice("Вы чувствуете, как блюспейс пульсирует вокруг тебя...")
