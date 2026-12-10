@@ -123,7 +123,7 @@
 		core_label = "Отключён"
 	else if(owner.is_dying)
 		core_label = "Поиск ядра"
-	else if(istype(core) && core.valid_ticks > 0 && core.has_power() && !(core.machine_stat & (BROKEN | EMPED)))
+	else if(istype(core) && core.valid_ticks > 0 && core.valid_holder())
 		core_state = "Online"
 		on_backup_power = !!(core.machine_stat & NOPOWER)
 		core_label = on_backup_power ? "Резерв [battery_percent]%" : "В сети"

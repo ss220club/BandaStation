@@ -26,12 +26,12 @@ export function NetworkHeader({
         <h2 className="AiOS__commandName">{title}</h2>
         {subtitle && <div className="AiOS__commandLink">{subtitle}</div>}
       </div>
-      {(status || actions) && (
-        <div className="AiOS__commandActions">
-          {status && <span className="AiOS__commandStatus">{status}</span>}
-          {actions}
-        </div>
-      )}
+      <div className="AiOS__commandActions">
+        <span className="AiOS__commandStatus" role="status">
+          {status}
+        </span>
+        {actions}
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import {
 import type { BooleanLike } from 'tgui-core/react';
 import { NeuralGlyph } from './NeuralGlyph';
 import type { TelemetryHistory } from './NeuralTelemetry';
-import { safeRatio } from './resourceMath';
+import { lacksProgramCpu, safeRatio } from './resourceMath';
 
 type WorkItem = {
   name: string;
@@ -38,6 +38,7 @@ type WorkData = {
     ProcessDiagnostic & {
       running: BooleanLike;
       ram_required: number;
+      runtime_cpu_cost?: number;
       memory_priority: number;
     })[];
   chargeable_abilities: {
@@ -537,14 +538,23 @@ export function NeuralActiveWork({
                     <div className="AiOS__workControls">
                       <Button
                         color="transparent"
-                        disabled={freeRam < program.ram_required}
-                        tooltip={`Для запуска требуется ${program.ram_required} ТБ RAM`}
+                        disabled={
+                          freeRam < program.ram_required ||
+                          lacksProgramCpu(freeCpu, program.runtime_cpu_cost)
+                        }
                         onClick={() =>
                           act('run_project', { project_name: program.name })
                         }
                       >
                         Запустить
                       </Button>
+                      {lacksProgramCpu(freeCpu, program.runtime_cpu_cost) && (
+                        <span>
+                          Нужно{' '}
+                          {Math.round((program.runtime_cpu_cost || 0) * 100)}%
+                          свободного CPU
+                        </span>
+                      )}
                     </div>
                   </>
                 )}

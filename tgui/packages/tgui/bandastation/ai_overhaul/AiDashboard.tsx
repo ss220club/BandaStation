@@ -32,7 +32,7 @@ import {
   type WorkProfilePreview,
 } from './NeuralProfiles';
 import { NeuralTelemetry, type TelemetryHistory } from './NeuralTelemetry';
-import { safeRatio } from './resourceMath';
+import { lacksProgramCpu, safeRatio } from './resourceMath';
 
 type Project = ProcessDiagnostic & {
   name: string;
@@ -565,6 +565,7 @@ function ProjectDossier({
   const params = { project_name: project.name };
   const assignedCpu = project.assigned_cpu || 0;
   const missingRam = Math.max(0, project.ram_required - freeRam);
+  const missingCpu = lacksProgramCpu(freeCpu, project.runtime_cpu_cost);
   const runtimeCpu = Math.round((project.runtime_cpu_cost || 0) * 100);
   const launchResources = [
     project.ram_required > 0 ? `${project.ram_required} ТБ RAM` : '',
@@ -620,7 +621,7 @@ function ProjectDossier({
             <div className="AiOS__workControls">
               <Button
                 color={project.running ? 'average' : 'good'}
-                disabled={!project.running && missingRam > 0}
+                disabled={!project.running && (missingRam > 0 || missingCpu)}
                 onClick={() =>
                   act(project.running ? 'stop_project' : 'run_project', params)
                 }
@@ -629,6 +630,9 @@ function ProjectDossier({
               </Button>
               {!project.running && missingRam > 0 && (
                 <span>Не хватает {missingRam} ТБ RAM</span>
+              )}
+              {!project.running && missingCpu && (
+                <span>Нужно {runtimeCpu}% свободного CPU</span>
               )}
             </div>
           </>

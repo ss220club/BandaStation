@@ -303,7 +303,9 @@
 			SSarea_spawn.clear_cache()
 			return
 	SSarea_spawn.clear_cache()
-	log_mapping("[placement.type] could not find a clear placement in [SSmapping.current_map.map_name].")
+	if(!placement.optional)
+		log_mapping("[placement.type] could not find a clear placement in [SSmapping.current_map.map_name].")
+		SSarea_spawn.failed_area_spawns |= placement.type
 
 /** Отводит тепло из атмосферы стартового отсека оборудования ИИ. */
 /obj/machinery/ai_floor_cooler

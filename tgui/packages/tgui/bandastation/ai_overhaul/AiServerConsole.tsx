@@ -50,6 +50,7 @@ export function AiServerConsole() {
   const [tab, setTab] = useState('all');
   const machines = [...(data.cores || []), ...(data.servers || [])];
   const bridges = data.bridges || [];
+  const nodeCount = machines.length + bridges.length;
   const unavailable = [...machines, ...bridges].filter(
     (node) => !node.working,
   ).length;
@@ -67,8 +68,8 @@ export function AiServerConsole() {
         >
           <NetworkHeader
             title="Состояние оборудования"
-            subtitle={`Узлов: ${machines.length + bridges.length}`}
-            signal={unavailable ? 'degraded' : 'nominal'}
+            subtitle={`Узлов: ${nodeCount}`}
+            signal={unavailable || !nodeCount ? 'degraded' : 'nominal'}
             status={
               unavailable ? `Требуют внимания: ${unavailable}` : undefined
             }
@@ -99,7 +100,7 @@ export function AiServerConsole() {
               />
             }
           >
-            {!machines.length && !data.bridges?.length && (
+            {!nodeCount && (
               <NoticeBox>Оборудование ИИ не обнаружено.</NoticeBox>
             )}
             {((tab === 'cores' && !data.cores?.length) ||

@@ -10,7 +10,7 @@
 	if(!can_see(target) || !can_interact_with(target))
 		return FALSE
 	var/obj/machinery/machine = target
-	if(istype(machine) && (machine.machine_stat & EMPED))
+	if(istype(machine) && ((machine.machine_stat & EMPED) || !machine.can_interact(src)))
 		return FALSE
 	if(istype(target, /obj/machinery/power/apc))
 		var/obj/machinery/power/apc/apc = target

@@ -37,9 +37,9 @@
 /mob/living/silicon/ai/proc/neural_law_channel_prefix(channel)
 	if(channel == "local")
 		return ""
-	if(!radio_enabled || QDELETED(radio) || !radio.on || radio.wires?.is_cut(WIRE_TX))
+	if(!radio_enabled || QDELETED(radio) || !radio.is_on() || radio.wires?.is_cut(WIRE_TX))
 		return null
-	if(istype(radio, /obj/item/radio/headset) && !radio.broadcasting)
+	if(istype(radio, /obj/item/radio/headset) && !radio.get_broadcasting())
 		return null
 	if(channel == "main")
 		return ";"

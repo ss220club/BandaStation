@@ -105,4 +105,61 @@ describe('Поиск и досье проектов ИИ', () => {
       store.set(gameDataAtom, previousData);
     }
   });
+
+  it('блокирует запуск без свободного CPU в досье и в списке работы', () => {
+    const previousConfig = store.get(configAtom);
+    const previousData = store.get(gameDataAtom);
+    store.set(configAtom, {
+      ...previousConfig,
+      client: { ckey: 'project-launch-cpu', address: '', computer_id: '' },
+    });
+    const data = {
+      requested_section: 'active',
+      requested_program: 'Language Translation',
+      current_cpu: 1,
+      used_cpu: 0.95,
+      current_ram: 3,
+      used_ram: 0,
+      completed_projects: [
+        {
+          name: 'Language Translation',
+          display_name: 'Переводчик',
+          description: 'Анализирует речь.',
+          running: 0,
+          can_be_run: 1,
+          stop_reason: 'Недостаточно RAM',
+          ram_required: 2,
+          runtime_cpu_cost: 0.1,
+        },
+      ],
+    };
+    store.set(gameDataAtom, data);
+    const send = spyOn(actions, 'sendAct');
+    const view = render(<AiDashboard />);
+    try {
+      const launch = () => screen.getByText('Запустить').closest('.Button')!;
+      assert.ok(launch().classList.contains('Button--disabled'));
+      assert.ok(screen.getByText('Нужно 10% свободного CPU'));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Программы' }));
+      fireEvent.click(screen.getByRole('button', { name: /Переводчик/ }));
+      assert.ok(launch().classList.contains('Button--disabled'));
+      assert.ok(screen.getByText('Нужно 10% свободного CPU'));
+      fireEvent.click(launch());
+      assert.deepEqual(send.mock.calls, []);
+
+      store.set(gameDataAtom, { ...data, used_cpu: 0.9 });
+      view.rerender(<AiDashboard />);
+      assert.equal(launch().classList.contains('Button--disabled'), false);
+      fireEvent.click(launch());
+      assert.deepEqual(send.mock.calls, [
+        ['run_project', { project_name: 'Language Translation' }],
+      ]);
+    } finally {
+      view.unmount();
+      send.mockRestore();
+      store.set(configAtom, previousConfig);
+      store.set(gameDataAtom, previousData);
+    }
+  });
 });

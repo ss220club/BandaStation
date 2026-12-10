@@ -17,7 +17,8 @@ export type DirectoryPreview = {
   node: string;
   network: string;
   revision: number;
-  image: string | null;
+  image?: string | null;
+  rate_limited?: BooleanLike;
   camera_jump?: BooleanLike | null;
 };
 
@@ -37,6 +38,7 @@ export function NetworkDirectory({
   const [attention, setAttention] = useState(false);
   const [selected, setSelected] = useState('');
   const hoverTimer = useRef<number | undefined>(undefined);
+  const requestedNode = useRef('');
   useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
   const visibleNodes = attention
@@ -53,7 +55,12 @@ export function NetworkDirectory({
   const inspect = (node: DirectoryNode) => {
     window.clearTimeout(hoverTimer.current);
     setSelected(node.ref);
-    if (node.previewable) onPreview(node.ref);
+    if (node.previewable && requestedNode.current !== node.ref) {
+      requestedNode.current = node.ref;
+      onPreview(node.ref);
+    } else if (!node.previewable) {
+      requestedNode.current = '';
+    }
   };
 
   return (
@@ -114,6 +121,7 @@ export function NetworkDirectory({
                         node={node}
                         preview={preview?.node === node.ref ? preview : null}
                         onJump={onJump}
+                        onRetry={() => onPreview(node.ref)}
                       />
                     )}
                   </li>
@@ -137,10 +145,12 @@ function NodePreview({
   node,
   preview,
   onJump,
+  onRetry,
 }: {
   node: DirectoryNode;
   preview: DirectoryPreview | null;
   onJump: (node: string) => void;
+  onRetry: () => void;
 }) {
   const image = node.previewable && preview?.image && (
     <img
@@ -170,6 +180,14 @@ function NodePreview({
             {preview?.camera_jump != null && <span>Нет покрытия камер</span>}
           </>
         )
+      ) : node.previewable && preview?.rate_limited ? (
+        <button
+          type="button"
+          className="Button Button--color--transparent"
+          onClick={onRetry}
+        >
+          Повторить запрос схемы
+        </button>
       ) : (
         <span role="status">
           {!node.previewable || preview

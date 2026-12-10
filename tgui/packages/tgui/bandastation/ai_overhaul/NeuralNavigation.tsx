@@ -23,7 +23,7 @@ export function NeuralNavigation({
         >
           <span className="Button__content">
             <span className="AiOS__navLabel">{item.label}</span>
-            {!!item.count && (
+            {item.count !== undefined && (
               <span className="AiOS__navCaption">{item.count}</span>
             )}
           </span>

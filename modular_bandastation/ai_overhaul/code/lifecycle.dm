@@ -126,7 +126,7 @@
 
 /** Проверяет физическое размещение ИИ в ядре, сохраняя совместимость со штатным ИИ на клетке. */
 /mob/living/silicon/ai/proc/in_network_core()
-	return isturf(loc) || istype(loc, /obj/machinery/ai/data_core)
+	return istype(loc, /obj/machinery/ai/data_core) || (!decentralized && isturf(loc))
 
 /** Определяет, получает ли синтетик сообщения станционной системы тревог. */
 /mob/living/silicon/proc/can_receive_station_alarms()

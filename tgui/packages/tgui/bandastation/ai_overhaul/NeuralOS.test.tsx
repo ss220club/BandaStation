@@ -220,6 +220,7 @@ describe('Общий запуск NT/OS', () => {
       const nextWindow = render(<NeuralShell application="Следующее окно" />);
       await act(async () => {});
       assert.equal(nextWindow.queryByRole('button', { name }), null);
+      assert.ok(nextWindow.getByText('Следующее окно'));
       nextWindow.unmount();
     } finally {
       get.mockRestore();

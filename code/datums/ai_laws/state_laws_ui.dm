@@ -98,9 +98,10 @@
 	var/list/lawcache_hacked = owner.laws.hacked.Copy()
 	var/list/lawcache_inherent = owner.laws.inherent.Copy()
 	var/list/lawcache_supplied = owner.laws.supplied.Copy()
-	// BANDASTATION ADD START - Перенос ИИ: берём снимок выбора из открытого реестра.
-	var/list/to_state_cached = (selected_laws || to_state).Copy()
-	// BANDASTATION ADD END - Перенос ИИ
+	// BANDASTATION EDIT START - Перенос ИИ: снимок выбора из реестра перед объявлением.
+	var/list/laws_to_announce = selected_laws || to_state
+	var/list/to_state_cached = laws_to_announce.Copy()
+	// BANDASTATION EDIT END - Перенос ИИ: снимок выбора из реестра перед объявлением.
 
 	//"radiomod" is inserted before a hardcoded message to change if and how it is handled by an internal radio.
 	say_stated_law("Текущие активные законы:", forced_log_message, FALSE, announcement_channel) // BANDASTATION EDIT - Канал объявления законов

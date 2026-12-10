@@ -20,9 +20,15 @@ describe('local display feedback', () => {
   });
 
   it('keeps the display stable at full valid CPU and RAM reservations', () => {
-    for (const cpuScope of ['projects', 'network'] as const) {
+    for (const [cpuScope, label] of [
+      ['projects', 'ПРОЕКТЫ'],
+      ['network', 'СЕТЬ'],
+    ] as const) {
       assert.equal(displayFeedback({ cpuReserved: 1, cpuScope }).level, 0);
-      assert.equal(displayFeedback({ cpuReserved: 1.1, cpuScope }).level, 2);
+      assert.deepEqual(displayFeedback({ cpuReserved: 1.1, cpuScope }), {
+        level: 2,
+        reason: `${label}: ПРЕВЫШЕН БЮДЖЕТ CPU`,
+      });
     }
     assert.equal(
       displayFeedback({ memoryUsed: 1, memoryCapacity: 1 }).level,

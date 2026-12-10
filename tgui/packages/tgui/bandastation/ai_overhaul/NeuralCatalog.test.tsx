@@ -173,6 +173,8 @@ describe('Каталог исследований ИИ', () => {
 
   it('обрабатывает сокращение числа результатов и пустой каталог', () => {
     const { container, rerender } = render(<Catalog />);
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
+    assert.ok(screen.getByText('2 / 2'));
     rerender(<Catalog items={projects.slice(0, 2)} />);
     assert.equal(container.querySelectorAll('[data-project]').length, 2);
     assert.ok(screen.queryByText('Проект 1'));
