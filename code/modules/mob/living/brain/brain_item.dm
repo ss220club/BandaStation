@@ -138,7 +138,7 @@
 		organ_owner.med_hud_set_status()
 
 /obj/item/organ/brain/update_icon_state()
-	icon_state = "[initial(icon_state)][smooth_brain ? " без извилин" : ""]"
+	icon_state = "[initial(icon_state)][smooth_brain ? "-smooth" : ""]"
 	return ..()
 
 /obj/item/organ/brain/proc/transfer_identity(mob/living/L)
@@ -228,7 +228,7 @@
 		if(!do_after(user, 3 SECONDS, src))
 			to_chat(user, span_warning("Вам не удалось вылить содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)]!"))
 			return TRUE
-		var/and_bright_shade = !shade_color ? "" : " и обрести чуть более яркий оттенок [shade_color]"
+		var/and_bright_shade = !shade_color ? "" : " и обрести чуть более яркий оттенок"
 		user.visible_message(span_notice("[user] выливает содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."), span_notice("Вы выливаете содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."))
 		var/amount = item.reagents.get_reagent_amount(/datum/reagent/medicine/mannitol)
 		var/healto = max(0, damage - amount * 2)
@@ -581,7 +581,7 @@
 
 /obj/item/organ/brain/abductor
 	name = "grey brain"
-	desc = "Кусок сочного мяса найденный в голове инопришеленца."
+	desc = "Кусок сочного мяса, найденный в голове инопришеленца."
 	icon_state = "brain-x"
 	brain_size = 1.3
 	variant_traits_added = list(TRAIT_REMOTE_TASTING, TRAIT_ABDUCTOR_KNOWLEDGE)
