@@ -264,6 +264,7 @@
 	icon_state = "black_scarlet_dress"
 	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
 	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+	can_adjust = FALSE
 
 /obj/item/clothing/under/black_strap_dress
 	name = "black strappy dress"
