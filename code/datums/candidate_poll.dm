@@ -131,7 +131,7 @@
 	if(!ignore_list)
 		GLOB.poll_ignore[ignoring_category] = list()
 	GLOB.poll_ignore[ignoring_category] += candidate.ckey
-	to_chat(candidate, span_danger("Выбор утчён: не в этом раунде."))
+	to_chat(candidate, span_danger("Выбор учтён: не в этом раунде."))
 	remove_candidate(candidate, silent = TRUE)
 
 /datum/candidate_poll/proc/undo_never_for_this_round(mob/candidate)
