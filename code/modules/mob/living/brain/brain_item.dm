@@ -120,7 +120,7 @@
 	// Delete skillchips first as parent proc sets owner to null, and skillchips need to know the brain's owner.
 	if(!QDELETED(organ_owner) && length(skillchips))
 		if(!special)
-			to_chat(organ_owner, span_notice("Вы чувствуете, как ваши скиллчипы активируют аварийный режим энергосбережения и отключаются, когда ваш мозг покидает тело..."))
+			to_chat(organ_owner, span_notice("Вы чувствуете, как ваши скилл-чипы активируют аварийный режим энергосбережения и отключаются, когда ваш мозг покидает тело..."))
 			for(var/chip in skillchips)
 				var/obj/item/skillchip/skillchip = chip
 				// Run the try_ proc with force = TRUE.
@@ -184,7 +184,7 @@
 	if(!length(skillchips) || tool.get_sharpness() != SHARP_EDGED)
 		return NONE
 
-	to_chat(user,span_notice("Вы начинаете извлекать скиллчипы из [src.declent_ru(GENITIVE)]."))
+	to_chat(user,span_notice("Вы начинаете извлекать скилл-чипы из [src.declent_ru(GENITIVE)]."))
 	if(!do_after(user, 15 SECONDS, target = src))
 		return ITEM_INTERACT_BLOCKING
 
@@ -240,7 +240,7 @@
 /obj/item/organ/brain/examine(mob/user)
 	. = ..()
 	if(length(skillchips))
-		. += span_info("В него вживлён скиллчип.")
+		. += span_info("В него вживлён скилл-чип.")
 	. += brain_damage_examine()
 	if (smooth_brain)
 		. += span_notice("Все эти надоедливые извилины исчезли. Теперь его нужно просто хорошенько просушить...")
@@ -269,18 +269,18 @@
 		var/trauma_desc = ""
 		switch(trauma.resilience)
 			if(TRAUMA_RESILIENCE_BASIC)
-				trauma_desc = conditional_tooltip(" (лёгкая)", "Лечится хирургией мозга или медикаментами, такими как [/datum/reagent/medicine/neurine::name].", add_tooltips)
+				trauma_desc = conditional_tooltip("(лёгкая)", "Лечится хирургией мозга или медикаментами, такими как [/datum/reagent/medicine/neurine::name].", add_tooltips)
 			if(TRAUMA_RESILIENCE_SURGERY)
-				trauma_desc = conditional_tooltip(" (тяжёлая)", "Лечится только хирургией мозга.", add_tooltips)
+				trauma_desc = conditional_tooltip("(тяжёлая)", "Лечится только хирургией мозга.", add_tooltips)
 			if(TRAUMA_RESILIENCE_LOBOTOMY)
-				trauma_desc = conditional_tooltip(" (глубокая)", "Лечится только лоботомией.", add_tooltips)
+				trauma_desc = conditional_tooltip("(глубокая)", "Лечится только лоботомией.", add_tooltips)
 			if(TRAUMA_RESILIENCE_WOUND)
-				trauma_desc = conditional_tooltip(" (вызванная переломом)", "Лечится обработкой ран головы.", add_tooltips)
+				trauma_desc = conditional_tooltip("(вызванная переломом)", "Лечится обработкой ран головы.", add_tooltips)
 			if(TRAUMA_RESILIENCE_MAGIC)
-				trauma_desc = conditional_tooltip(" (стойкая)", "Лечится только магией.", add_tooltips)
+				trauma_desc = conditional_tooltip("(стойкая)", "Лечится только магией.", add_tooltips)
 			if(TRAUMA_RESILIENCE_ABSOLUTE)
 				trauma_desc = conditional_tooltip("(неизлечимая)", "Не поддаётся лечению в обычных условиях.", add_tooltips)
-		var/combined_desc = "[trauma.scan_desc][trauma_desc]" //BANDASTATION ADD: Translate brain traumas
+		var/combined_desc = "[trauma.scan_desc] [trauma_desc]" //BANDASTATION ADD: Translate brain traumas
 		LAZYADD(trauma_text, combined_desc)
 	if(LAZYLEN(trauma_text))
 		return "Психическая травма: [english_list(trauma_text, and_text= ", и ")]."
@@ -294,7 +294,7 @@
 		return span_warning("Ваш мозг сильно болит.")
 	if(damage < high_threshold)
 		return span_warning("В голове немного туманно.")
-	return span_warning("Он непрестанно ноет.")
+	return span_warning("Мозг непрестанно ноет.")
 /obj/item/organ/brain/attack(mob/living/carbon/C, mob/user)
 	if(!istype(C))
 		return ..()
@@ -497,14 +497,14 @@
 
 /obj/item/organ/brain/alien
 	name = "alien brain"
-	desc = "We barely understand the brains of terrestial animals. Who knows what we may find in the brain of such an advanced species?"
+	desc = "Мы едва понимаем мозг земных животных. Кто знает, что мы можем обнаружить в мозге столь развитого вида?"
 	icon_state = "brain-x"
 	variant_traits_removed = list(TRAIT_LITERATE, TRAIT_ADVANCEDTOOLUSER)
 	shade_color = "green"
 
 /obj/item/organ/brain/primitive //No like books and stompy metal men
 	name = "primitive brain"
-	desc = "This juicy piece of meat has a clearly underdeveloped frontal lobe."
+	desc = "Этот сочный кусок мяса имеет явно недоразвитую лобную долю."
 	variant_traits_removed = list(TRAIT_LITERATE)
 	variant_traits_added = list(
 		TRAIT_PRIMITIVE, // No literacy
@@ -518,7 +518,7 @@
 
 /obj/item/organ/brain/golem
 	name = "crystalline matrix"
-	desc = "This collection of sparkling gems somehow allows a golem to think."
+	desc = "Эта коллекция сверкающих самоцветов каким-то образом позволяет голему думать."
 	icon_state = "adamantine_resonator"
 	can_smoothen_out = FALSE
 	color = COLOR_GOLEM_GRAY
@@ -528,7 +528,7 @@
 
 /obj/item/organ/brain/lustrous
 	name = "lustrous brain"
-	desc = "This is your brain on bluespace dust. Not even once."
+	desc = "Это ваш мозг с блюспейс пылью. Даже не пробуй."
 	icon_state = "random_fly_4"
 	can_smoothen_out = FALSE
 	shade_color = null
@@ -568,12 +568,12 @@
 
 /obj/item/organ/brain/lizard
 	name = "lizard brain"
-	desc = "This juicy piece of meat has a oversized brain stem and cerebellum, with not much of a limbic system to speak of at all. You would expect its owner to be pretty cold blooded."
+	desc = "Этот сочный кусок мяса имеет непропорционально большой ствол мозга и мозжечок, а лимбическая система практически отсутствует. Можно ожидать, что его владелец был довольно хладнокровным."
 	variant_traits_added = list(TRAIT_TACKLING_TAILED_DEFENDER)
 
 /obj/item/organ/brain/ghost
 	name = "ghost brain"
-	desc = "How are you even able to hold this?"
+	desc = "Как вы вообще это держите?"
 	icon_state = "brain-ghost"
 	movement_type = PHASING
 	organ_flags = parent_type::organ_flags | ORGAN_GHOST
@@ -581,7 +581,7 @@
 
 /obj/item/organ/brain/abductor
 	name = "grey brain"
-	desc = "A piece of juicy meat found in an ayy lmao's head."
+	desc = "Кусок сочного мяса найденный в голове инопришеленца."
 	icon_state = "brain-x"
 	brain_size = 1.3
 	variant_traits_added = list(TRAIT_REMOTE_TASTING, TRAIT_ABDUCTOR_KNOWLEDGE)
@@ -763,7 +763,7 @@
 
 /obj/item/organ/brain/pod
 	name = "pod nucleus"
-	desc = "The brain of a pod person, it's a bit more plant-like than a human brain."
+	desc = "Мозг подперсоны. Больше похож на растительный, чем человеческий мозг."
 	foodtype_flags = PODPERSON_ORGAN_FOODTYPES
 	color = COLOR_LIME
 	shade_color = "lime"
