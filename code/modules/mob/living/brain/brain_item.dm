@@ -138,11 +138,11 @@
 		organ_owner.med_hud_set_status()
 
 /obj/item/organ/brain/update_icon_state()
-	icon_state = "[initial(icon_state)][smooth_brain ? "-smooth" : ""]"
+	icon_state = "[initial(icon_state)][smooth_brain ? " без извилин" : ""]"
 	return ..()
 
 /obj/item/organ/brain/proc/transfer_identity(mob/living/L)
-	name = "[L.name]'s [initial(name)]"
+	name = "[L.name] [initial(name)]"
 	if(brainmob)
 		if(!decoy_override)
 			return
@@ -224,7 +224,7 @@
 			to_chat(user, span_warning("[capitalize(src.declent_ru(NOMINATIVE))] слишком поврежден[genderize_ru(src.gender, "", "а", "о", "ы")], мы уже ничего не можем с этим сделать!"))
 			return TRUE
 
-		user.visible_message(span_notice("[user] starts to slowly pour the contents of [item] onto [src]."), span_notice("You start to slowly pour the contents of [item] onto [src]."))
+		user.visible_message(span_notice("[user] начинает медленно выливать содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)]."), span_notice("Вы начинаете медленно выливать содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)]."))
 		if(!do_after(user, 3 SECONDS, src))
 			to_chat(user, span_warning("Вам не удалось вылить содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)]!"))
 			return TRUE
@@ -315,9 +315,9 @@
 	if(!target_has_brain)
 		if(!C.get_bodypart(BODY_ZONE_HEAD) || !user.temporarilyRemoveItemFromInventory(src))
 			return
-		var/msg = "[C] has [src] inserted into [C.p_their()] head by [user]."
+		var/msg = "[user] вставляет [src.declent_ru(ACCUSATIVE)] в голову [C.declent_ru(DATIVE)]."
 		if(C == user)
-			msg = "[user] inserts [src] into [user.p_their()] head!"
+			msg = "[user] вставляет [src.declent_ru(ACCUSATIVE)] себе в голову!"
 
 		C.visible_message(span_danger("[msg]"),
 						span_userdanger("[msg]"))

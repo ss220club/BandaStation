@@ -1,0 +1,8 @@
+["pod nucleus"]
+nominative = "ядро пода"
+genitive = "ядра пода"
+dative = "ядру поду"
+accusative = "ядро пода"
+instrumental = "ядром пода"
+prepositional = "ядре поде"
+gender = "neuter"
