@@ -142,7 +142,7 @@
 	return ..()
 
 /obj/item/organ/brain/proc/transfer_identity(mob/living/L)
-	name = "[L.name] [initial(name)]"
+	name = "[declent_ru_initial(initial(name), override_backup = initial(name))] [L.name]"
 	if(brainmob)
 		if(!decoy_override)
 			return
