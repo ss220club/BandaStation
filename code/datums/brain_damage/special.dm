@@ -5,11 +5,11 @@
 	abstract_type = /datum/brain_trauma/special
 
 /datum/brain_trauma/special/godwoken
-	name = "Синдром пробужденного Бога"
+	name = "Синдром пробуждённого Бога"
 	desc = "Время от времени пациент неконтролируемо транслирует речь древнего бога."
 	scan_desc = "божественная иллюзия"
-	symptoms = "Occasionally utters phrases or commands in a commanding tone, often accompanied by a sense of divine authority. \
-		These utterances can influence the behavior of others, compelling them to act in accordance with the spoken words."
+	symptoms = "Иногда произносит фразы или приказы командным тоном, часто сопровождающиеся ощущением божественного \
+		авторитета. Эти высказывания могут влиять на поведение окружающих, побуждая их действовать в соответствии с произнесёнными словами."
 	gain_text = span_notice("Вы чувствуете высшую силу внутри своего разума...")
 	lose_text = span_warning("Божественное присутствие покидает вашу голову, потеряв интерес.")
 
@@ -54,8 +54,8 @@
 	name = "Блюспейс пророчество"
 	desc = "Пациент может ощущать колебания и переплетения блюспейса вокруг себя, показывающего проходы, которые никто другой не может увидеть."
 	scan_desc = "связь с блюспейсом"
-	symptoms = "Gains the ability to perceive hidden pathways through bluespace, allowing for spontaneous creation of temporary portals \
-		that connect two distant locations. To the average eye, the patient appears to disappear into thin air, only to reappear elsewhere nearby."
+	symptoms = "Больной обретает способность видеть скрытые тропы сквозь блюспейс, что позволяет спонтанно создавать временные порталы, \
+		соединяющие два удалённых места. Для обычного взгляда пациент словно растворяется в воздухе, чтобы появиться где-нибудь неподалёку."
 	gain_text = span_notice("Вы чувствуете, как блюспейс пульсирует вокруг тебя...")
 	lose_text = span_warning("Слабая пульсация блюспейса сменяется тишиной.")
 	/// Cooldown so we can't teleport literally everywhere on a whim
@@ -160,8 +160,8 @@
 	name = "Квантовое выравнивание"
 	desc = "Пациент склонен к частой спонтанной квантовой запутанности, вопреки всем обстоятельствам, что приводит к пространственным аномалиям."
 	scan_desc = "квантовое выравнивание"
-	symptoms = "Frequently experiences spontaneous quantum entanglement with nearby objects or beings, \
-		resulting in sudden and unpredictable teleportation events that connect the patient to the entangled target."
+	symptoms = "Пациент часто вступает в спонтанную квантовую запутанность с ближайшими объектами \
+		или существами, что приводит к внезапным и непредсказуемым телепортациям, связывающим его с запутанной целью."
 	gain_text = span_notice("Вы чувствуете слабую связь со всем, что вас окружает...")
 	lose_text = span_warning("Вы больше не чувствуете связи со своим окружением.")
 	var/atom/linked_target = null
@@ -245,8 +245,8 @@
 	name = "Насильственный психоз"
 	desc = "Пациент сражается непредсказуемыми способами, начиная от оказания помощи своей жертве и заканчивая нанесением ей жестоких ударов."
 	scan_desc = "насильственный психоз"
-	symptoms = "Exhibits erratic and potentially violent behavior when in physical contact with others, \
-		often accidentally attacking those they intend to offer a hand, or hugging those who they mean to strike."
+	symptoms = "Проявляет непредсказуемое и потенциально агрессивное поведение при физическом контакте \
+		с окружающими: часто случайно атакует тех, кому хочет протянуть руку, или обнимает тех, кого намеревается ударить."
 	gain_text = span_warning("Вы чувствуете себя расстроенными...")
 	lose_text = span_notice("Вы чувствуете себя более уравновешенным.")
 	/// The martial art we teach
@@ -269,8 +269,8 @@
 	name = "Упорство"
 	desc = "Пациент психологически нечувствителен к боли и травмам и может оставаться на ногах гораздо дольше обычного человека."
 	scan_desc = "травматическая невропатия"
-	symptoms = "Exhibits a remarkable resistance to pain and physical trauma, \
-		allowing them to sustain severe injuries that would incapacitate an otherwise normal individual."
+	symptoms = "Проявляет удивительную устойчивость к боли и физическим травмам, \
+		то позволяет переносить тяжёлые ранения, которые вывели бы из строя обычное существо."
 	gain_text = span_warning("Вы внезапно перестаете чувствовать боль.")
 	lose_text = span_warning("Вы понимаете, что снова можете чувствовать боль.")
 
@@ -286,8 +286,8 @@
 	name = "Функциональный церебральный некроз"
 	desc = "Мозг пациента находится в функциональном предсмертном состоянии, что время от времени вызывает осознанные галлюцинации, которые часто интерпретируются как голоса умерших."
 	scan_desc = "хронический функциональный некроз"
-	symptoms = "Experiences intermittent auditory hallucinations characterized by whispering voices, \
-		which are often perceived as communications from the deceased."
+	symptoms = "Испытывает периодические слуховые галлюцинации в виде шёпота, который часто \
+		воспринимается как общение с умершими."
 	gain_text = span_warning("Вы чувствуете себя мертвым внутри.")
 	lose_text = span_notice("Вы снова чувствуете себя живым.")
 	var/active = FALSE
@@ -315,8 +315,8 @@
 	name = "Экзистенциальный кризис"
 	desc = "Связь пациента с реальностью ослабевает, вызывая периодические эпизоды несуществования."
 	scan_desc = "экзистенциальный кризис"
-	symptoms = "Experiences sporadic episodes of \"non-existence\", during which the patient temporarily fades out of reality, \
-		becoming intangible and invisible to others. Often accompanied by feelings of detachment, depression, and disorientation."
+	symptoms = "Испытывает спорадические эпизоды «несуществования», во время которых пациент временно \
+		выпадает из реальности, становясь нематериальным и невидимым для окружающих. Часто сопровождается чувством отстранённости, подавленностью и дезориентацией."
 	gain_text = span_warning("Вы чувствуете себя менее реальным.")
 	lose_text = span_notice("Вы снова чувствуете себя более значимым.")
 	var/obj/effect/abstract/sync_holder/veil/veil
@@ -445,10 +445,10 @@
 	name = "Боевое ПТСР"
 	desc = "Пациент испытывает посттравматическое стрессовое расстройство, вызванное пережитыми боевыми действиями, что приводит к отсутствию эмоций. Кроме того, у него наблюдаются лёгкие галлюцинации."
 	scan_desc = "ПТСР"
-	symptoms = "Witnessed or experienced a traumatic, horrific, or potentially life threatening event, \
-		resulting in avoidance, intrusive thoughts, flashbacks, auditory hallucinations, \
-		emotional numbness, detachment from others, and heightened reactivity to stimuli - \
-		particularly in situations reminiscent of the traumatic event."
+	symptoms = "Стал свидетелем или участником травмирующего, ужасающего или потенциально \
+		смертельного события, что привело к избегающему поведению, навязчивым мыслям, \
+		флешбэкам, слуховым галлюцинациям, эмоциональной тупости, отстранённости от \
+		окружающих и повышенной реактивности на раздражители — особенно в ситуациях, напоминающих о пережитой травме."
 	gain_text = span_warning("Вы возвращаетесь в хаос прошлого! Взрывы! Стрельба! Эмоции покинули строй!")
 	lose_text = span_notice("Вы чувствуете, как исчезают воспоминания о прошлом, как возвращаются ваши эмоции и проясняется разум.")
 	resilience = TRAUMA_RESILIENCE_ABSOLUTE
@@ -496,9 +496,9 @@
 	name = "Дикие инстинкты"
 	desc = "Разум пациента застревает в первобытном состоянии, заставляя его действовать скорее инстинктивно, чем разумно."
 	scan_desc = "одичание"
-	symptoms = "Rarely experiences episodes where higher cognitive functions are suppressed, \
-		resulting in behavior driven primarily by primal instincts. During these episodes, \
-		the patient may exhibit increased aggression, territoriality, and a focus on basic survival needs."
+	symptoms = "Редко испытывает эпизоды подавления высших когнитивных функций, в результате чего \
+		поведение определяется в первую очередь первобытными инстинктами. В ходе таких эпизодов, \
+		пациент может проявлять повышенную агрессивность, территориальность и сосредоточенность на базовых потребностях выживания."
 	gain_text = span_warning("Ваши зрачки расширяются, и вам становится все труднее мыслить здраво.")
 	lose_text = span_notice("Ваш разум проясняется, и вы чувствуете, что лучше контролируете ситуацию.")
 	resilience = TRAUMA_RESILIENCE_SURGERY
