@@ -249,7 +249,7 @@
 	if(brain_size > 1)
 		. += span_notice("Он больше среднего...")
 
-/// Нужен, чтобы подтипы могли переопределять текст осмотра, при этом вызывая родительский
+/// Needed so subtypes can override examine text while still calling parent
 /obj/item/organ/brain/proc/brain_damage_examine()
 	if(suicided)
 		return span_info("Он начал слегка сереть. Должно быть, они не смогли справиться со всем этим стрессом.")
