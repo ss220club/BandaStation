@@ -6,10 +6,20 @@
 	w_class = WEIGHT_CLASS_NORMAL
 	inhand_icon_state = "hoslaserkill4"
 	accepted_magazine_type = /obj/item/ammo_box/magazine/recharge/small
+	mag_display_ammo = TRUE
 	fire_delay = 2 DECISECONDS
+	min_recoil = 0
+	fire_sound_volume = 50
 	rack_sound = 'modular_bandastation/weapon/sound/ranged/pulse_push.ogg'
 	lock_back_sound = 'modular_bandastation/weapon/sound/ranged/pulse_pull.ogg'
 	bolt_drop_sound = 'modular_bandastation/weapon/sound/ranged/pulse_push.ogg'
+
+/obj/item/gun/ballistic/automatic/laser/pistol/add_seclight_point()
+    AddComponent(/datum/component/seclite_attachable, \
+        light_overlay_icon = 'icons/obj/weapons/guns/flashlights.dmi', \
+        light_overlay = "mini-light", \
+        overlay_x = 18, \
+        overlay_y = 14)
 
 /obj/item/ammo_box/magazine/recharge
 	icon = 'modular_bandastation/weapon/icons/ranged/ammo.dmi'
