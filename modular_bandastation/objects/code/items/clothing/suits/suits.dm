@@ -118,3 +118,14 @@
 	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
 	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
 	body_parts_covered = CHEST | GROIN | ARMS
+
+// MARK: Port Prime
+/obj/item/clothing/suit/woodcutter_shirt
+	name = "woodcutter plaid shirt"
+	desc = "Красная клетчатая рубашка, которую можно носить нараспашку поверх футболки."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/suits/suits.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/suits/suits.dmi'
+	icon_state = "woodcutter_shirt"
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+	body_parts_covered = CHEST|ARMS
