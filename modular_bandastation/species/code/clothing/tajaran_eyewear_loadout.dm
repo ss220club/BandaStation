@@ -46,21 +46,9 @@
 	preview_name = "Форма A"
 	new_icon_state = "tajvisor_a"
 
-/datum/atom_skin/tajaran_visor/b
-	preview_name = "Форма B"
-	new_icon_state = "tajvisor_b"
-
 /datum/atom_skin/tajaran_visor/c
 	preview_name = "Форма C"
 	new_icon_state = "tajvisor_c"
-
-/datum/atom_skin/tajaran_visor/d
-	preview_name = "Форма D"
-	new_icon_state = "tajvisor_d"
-
-/datum/atom_skin/tajaran_visor/e
-	preview_name = "Форма E"
-	new_icon_state = "tajvisor_e"
 
 /datum/atom_skin/tajaran_visor/f
 	preview_name = "Форма F"
@@ -77,6 +65,14 @@
 		var/colors = details?[INFO_GREYSCALE]
 		if (istext(colors) && length(colors) > 7)
 			details[INFO_GREYSCALE] = copytext(colors, 1, 8)
+	var/list/visor = loadout?[/obj/item/clothing/glasses/tajaran/visor]
+	switch (visor?[INFO_RESKIN])
+		if ("Форма B")
+			visor[INFO_RESKIN] = /datum/atom_skin/tajaran_visor/f::preview_name
+		if ("Форма D")
+			visor[INFO_RESKIN] = /datum/atom_skin/tajaran_visor/g::preview_name
+		if ("Форма E")
+			visor[INFO_RESKIN] = /datum/atom_skin/tajaran_visor/a::preview_name
 	return loadout
 
 /proc/migrate_tajaran_visor_loadout(list/loadout)
@@ -84,19 +80,18 @@
 		return loadout
 
 	var/static/list/old_forms = list(
-		/obj/item/clothing/glasses/tajaran/visor/b = /datum/atom_skin/tajaran_visor/b,
-		/obj/item/clothing/glasses/tajaran/visor/c = /datum/atom_skin/tajaran_visor/c,
-		/obj/item/clothing/glasses/tajaran/visor/d = /datum/atom_skin/tajaran_visor/d,
-		/obj/item/clothing/glasses/tajaran/visor/e = /datum/atom_skin/tajaran_visor/e,
-		/obj/item/clothing/glasses/tajaran/visor/f = /datum/atom_skin/tajaran_visor/f,
-		/obj/item/clothing/glasses/tajaran/visor/g = /datum/atom_skin/tajaran_visor/g,
+		"/obj/item/clothing/glasses/tajaran/visor/b" = /datum/atom_skin/tajaran_visor/f,
+		"/obj/item/clothing/glasses/tajaran/visor/c" = /datum/atom_skin/tajaran_visor/c,
+		"/obj/item/clothing/glasses/tajaran/visor/d" = /datum/atom_skin/tajaran_visor/g,
+		"/obj/item/clothing/glasses/tajaran/visor/e" = /datum/atom_skin/tajaran_visor/a,
+		"/obj/item/clothing/glasses/tajaran/visor/f" = /datum/atom_skin/tajaran_visor/f,
+		"/obj/item/clothing/glasses/tajaran/visor/g" = /datum/atom_skin/tajaran_visor/g,
 	)
 	var/base_visor = /obj/item/clothing/glasses/tajaran/visor
 	var/has_base_visor = (base_visor in loadout) || ("[base_visor]" in loadout)
 	var/list/migrated
 	for (var/saved_path in loadout)
-		var/item_path = istext(saved_path) ? text2path(saved_path) : saved_path
-		var/datum/atom_skin/skin = old_forms[item_path]
+		var/datum/atom_skin/skin = old_forms["[saved_path]"]
 		if (!skin)
 			continue
 

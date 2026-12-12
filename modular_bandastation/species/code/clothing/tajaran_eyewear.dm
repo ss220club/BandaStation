@@ -101,21 +101,9 @@
 	. = ..()
 	AddElement(/datum/element/tajaran_visor_shape)
 
-/obj/item/clothing/glasses/tajaran/visor/b
-	icon_state = "/obj/item/clothing/glasses/tajaran/visor/b"
-	post_init_icon_state = "tajvisor_b"
-
 /obj/item/clothing/glasses/tajaran/visor/c
 	icon_state = "/obj/item/clothing/glasses/tajaran/visor/c"
 	post_init_icon_state = "tajvisor_c"
-
-/obj/item/clothing/glasses/tajaran/visor/d
-	icon_state = "/obj/item/clothing/glasses/tajaran/visor/d"
-	post_init_icon_state = "tajvisor_d"
-
-/obj/item/clothing/glasses/tajaran/visor/e
-	icon_state = "/obj/item/clothing/glasses/tajaran/visor/e"
-	post_init_icon_state = "tajvisor_e"
 
 /obj/item/clothing/glasses/tajaran/visor/f
 	icon_state = "/obj/item/clothing/glasses/tajaran/visor/f"
