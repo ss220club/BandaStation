@@ -24,6 +24,12 @@
 	var/datum/antagonist/vampire/vampire = source.mind?.has_antag_datum(/datum/antagonist/vampire)
 	if(!vampire || vampire.draining || target == source)
 		return
+	// BANDASTATION EDIT START: Vampire bite amnesia effect
+	if(source.pulling != target || source.grab_state < GRAB_AGGRESSIVE)
+		return
+	if(target.check_block(source, 0, "укуса [source.declent_ru(GENITIVE)]", UNARMED_ATTACK))
+		return
+	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	INVOKE_ASYNC(vampire, TYPE_PROC_REF(/datum/antagonist/vampire, handle_bloodsucking), target)
 	return COMPONENT_CANCEL_ATTACK_CHAIN
 
@@ -34,6 +40,10 @@
 		return FALSE
 	if(owner?.current != caster || victim == caster || !caster.Adjacent(victim))
 		return FALSE
+	// BANDASTATION EDIT START: Vampire bite amnesia effect
+	if(caster.pulling != victim || caster.grab_state < GRAB_AGGRESSIVE)
+		return FALSE
+	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	if(!caster.combat_mode || caster.zone_selected != BODY_ZONE_HEAD || caster.get_active_held_item() || caster.incapacitated)
 		return FALSE
 	if(!caster.can_unarmed_attack())
@@ -92,11 +102,22 @@
 		span_danger("Вы вонзаете клыки в [target_human.declent_ru(ACCUSATIVE)] и начинаете высасывать [target_human.ru_p_them()] кровь."),
 		span_notice("Вы слышите влажный чавкающий звук."),
 	)
-
+	playsound(target_human, 'sound/items/weapons/bite.ogg', 50, TRUE)
+	// BANDASTATION EDIT START: Vampire bite Kiss notifications
 	var/datum/callback/bite_checks = CALLBACK(src, PROC_REF(can_bloodsuck), caster, target_human)
+	SEND_SOUND(caster, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 65))
+	SEND_SOUND(target_human, sound('modular_bandastation/vampire/sound/heartbeat_loop.ogg', repeat = TRUE, channel = CHANNEL_VAMPIRE_BITE_HEARTBEAT, volume = 65))
+	var/blood_drained_total = 0
 	while(do_after(caster, suck_rate, target_human, extra_checks = bite_checks, cog_icon = null))
-		if(!bloodsuck_tick(caster, target_human))
+		var/blood_drained = bloodsuck_tick(caster, target_human)
+		if(!blood_drained)
 			break
+		blood_drained_total += blood_drained
+		if(blood_drained_total >= VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD)
+			target_human.adjust_confusion_up_to(VAMPIRE_BITE_CLOUDING_DURATION, VAMPIRE_BITE_CLOUDING_DURATION)
+			target_human.adjust_eye_blur_up_to(VAMPIRE_BITE_CLOUDING_DURATION, VAMPIRE_BITE_CLOUDING_DURATION)
+			target_human.adjust_temp_blindness_up_to(VAMPIRE_BITE_TEMPORARY_BLINDNESS_DURATION, VAMPIRE_BITE_TEMPORARY_BLINDNESS_DURATION)
+	// BANDASTATION EDIT END: Vampire bite amnesia effect
 
 		if(target_human.blood_volume)
 			if(target_human.blood_volume <= BLOOD_VOLUME_BAD && blood_volume_warning > BLOOD_VOLUME_BAD)
@@ -108,8 +129,21 @@
 			to_chat(caster, span_warning("Вы обескровили свою жертву!"))
 			break
 
+	if(!QDELETED(caster))
+		caster.stop_sound_channel(CHANNEL_VAMPIRE_BITE_HEARTBEAT)
+	if(!QDELETED(target_human))
+		target_human.stop_sound_channel(CHANNEL_VAMPIRE_BITE_HEARTBEAT)
 	if(!QDELETED(src))
 		draining = null
+	if(blood_drained_total >= VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD && !QDELETED(target_human) && target_human.stat != DEAD)
+	// BANDASTATION EDIT START: Vampire bite amnesia effect
+		var/datum/status_effect/incapacitating/unconscious/unconsciousness = target_human.Unconscious(VAMPIRE_BITE_UNCONSCIOUS_DURATION)
+		if(unconsciousness)
+			target_human.apply_status_effect(/datum/status_effect/vampire_kiss_amnesia)
+			if(!QDELETED(caster))
+				log_combat(caster, target_human, "knocked out with the Vampire's Kiss", addition = "after draining [blood_drained_total] units of blood")
+				to_chat(caster, span_notice("[target_human.name] скоро придёт в себя и всё забудет."))
+	// BANDASTATION EDIT END: Vampire bite amnesia effect
 	if(!QDELETED(caster) && !QDELETED(target_human))
 		to_chat(caster, span_notice("Вы прекращаете высасывать кровь из [target_human.declent_ru(GENITIVE)]."))
 
