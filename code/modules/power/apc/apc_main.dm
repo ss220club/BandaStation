@@ -295,7 +295,10 @@
 /obj/machinery/power/apc/update_name(updates)
 	. = ..()
 	if(auto_name)
-		name = "[declent_ru(NOMINATIVE)] [area.declent_ru(GENITIVE)]"
+		// BANDASTATION EDIT START - Translation
+		var/apc_name = declent_ru_initial(initial(name), NOMINATIVE, initial(name))
+		name = "[apc_name] [area.declent_ru(GENITIVE)]"
+		// BANDASTATION EDIT END - Translation
 
 /obj/machinery/power/apc/proc/assign_to_area(area/target_area = get_area(src))
 	if(area == target_area)
