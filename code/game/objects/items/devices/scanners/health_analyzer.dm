@@ -45,7 +45,7 @@
 /obj/item/healthanalyzer/examine(mob/user)
 	. = ..()
 	if(src.mode != SCANNER_NO_MODE)
-		. += span_notice("Alt+ЛКМ по [declent_ru(DATIVE)], чтобы переключить отображение повреждений конечностей. Ctrl+shift+ЛКМ чтобы распечатать отчёт.")
+		. += span_notice("Alt+ЛКМ по [declent_ru(DATIVE)], чтобы переключить отображение повреждений конечностей. Ctrl+SHIFT+ЛКМ чтобы распечатать отчёт.")
 
 /obj/item/healthanalyzer/suicide_act(mob/living/user)
 	user.visible_message(span_suicide("[user.declent_ru(NOMINATIVE)] начинает анализировать себя при помощи [declent_ru(GENITIVE)]! Дисплей показывает, что [user.ru_p_they()] мёртв!"))
@@ -183,8 +183,8 @@
 			else if(HAS_TRAIT_FROM(target, TRAIT_HUSK, SKELETON_TRAIT))
 				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска вследствие значительной потери мягких тканей.</span><br>"
 			else if(HAS_TRAIT_FROM(target, TRAIT_HUSK, /datum/status_effect/zombie::id))
-				render_list += "<span class='alert ml-1'>Subject has been husked by [conditional_tooltip("zombification", \
-					"Surgically remove the source of the infection, typically located in the head. If no source is found, it is otherwise irreparable.", tochat)].</span><br>"
+				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска вследствие [conditional_tooltip("зомбификации", \
+					"Хирургически удалите источник инфекции, обычно расположенный в голове. Если источник не найден, иных способов исправить это нет.", tochat)].</span><br>"
 			else if(!HAS_TRAIT_FROM(target, TRAIT_HUSK, BURN)) // prioritize showing unknown causes over burns
 				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска по мистическим причинам.</span><br>"
 			else
@@ -255,7 +255,7 @@
 						dmgreport += "<td><font color='#cc3333'>-</font></td>"
 						dmgreport += "<td><font color='#ff9933'>-</font></td>"
 						dmgreport += "</tr>"
-						dmgreport += "<tr><td colspan=6><span class='alert ml-2'>&rdsh; Физическая травма: [conditional_tooltip("Ампутирована", "Переприсоединить или заменить хирургическим путем.", tochat)]</span></td></tr>"
+						dmgreport += "<tr><td colspan=6><span class='alert ml-2'>&rdsh; Физическая травма: [conditional_tooltip("ампутирована", "Переприсоединить или заменить хирургическим путем.", tochat)]</span></td></tr>"
 						continue
 					var/has_any_embeds = LAZYLEN(limb.embedded_objects) >= 1
 					var/has_any_wounds = length(limb.wounds) >= 1
@@ -282,7 +282,7 @@
 							dmgreport += "<tr><td colspan=6><span class='alert ml-2'>&rdsh; Инородные объекты: [conditional_tooltip(displayed, "Используйте гемостат для извлечения.", tochat)]</span></td></tr>"
 					if(has_any_wounds)
 						for(var/datum/wound/wound as anything in limb.wounds)
-							dmgreport += "<tr><td colspan=6><span class='alert ml-2'>&rdsh; Физическая травма: [conditional_tooltip("[wound.name] ([wound.severity_text()])", wound.treat_text_short, tochat)]</span></td></tr>"
+							dmgreport += "<tr><td colspan=6><span class='alert ml-2'>&rdsh; Физическая травма: [conditional_tooltip("[LOWER_TEXT(wound.name)] ([LOWER_TEXT(wound.severity_text())])", wound.treat_text_short, tochat)]</span></td></tr>"
 
 			dmgreport += "</table></font>"
 			render_list += dmgreport // tables do not need extra linebreak
@@ -433,18 +433,18 @@
 		var/charge_format = "[display_power(charge)] / [display_power(ETHEREAL_CHARGE_FULL)]"
 
 		if(charge_dangerous)
-			var/recommendation = "Recommendation: "
+			var/recommendation = "Рекомендация: "
 			switch(charge)
 				if(-INFINITY to ETHEREAL_CHARGE_LOWPOWER)
-					recommendation += "charging by LE-fortified food"
+					recommendation += "зарядка от еды с добавлением ЖЭ"
 				if(ETHEREAL_CHARGE_FULL to ETHEREAL_CHARGE_OVERLOAD)
-					recommendation += "discharge into nearest undercapacity APC"
+					recommendation += "разряд в ближайший ЛКП с недостаточной зарядкой"
 				if(ETHEREAL_CHARGE_OVERLOAD to ETHEREAL_CHARGE_DANGEROUS)
-					recommendation += "preparation for violent electrocardiac discharge event"
+					recommendation += "подготовка к насильственному электрическому разряду в сердце"
 					recommendation = uppertext(recommendation)
-			charge_format = span_tooltip("[recommendation] followed with toxins treatment.", charge_format)
+			charge_format = span_tooltip("[recommendation] с последующей обработкой от токсинов.", charge_format)
 
-		render_list += "<span class='[charge_dangerous ? "alert" : "info"] ml-1'>Electrical charge: [charge_format]</span><br>"
+		render_list += "<span class='[charge_dangerous ? "alert" : "info"] ml-1'>Электрический заряд: [charge_format]</span><br>"
 
 	//Diseases
 	var/disease_hr = FALSE
@@ -471,7 +471,7 @@
 			<div class='ml-2'>\
 			Название: [disease.name].<br>\
 			Распространение: [disease.spread_text].<br>\
-			Stage: [disease.stage]/[disease.max_stages].<br>\
+			Стадия: [disease.stage]/[disease.max_stages].<br>\
 			Возможное лекарство: [cure_text]</div>\
 			</span>"
 
@@ -502,8 +502,8 @@
 	var/obj/item/paper/medical_report/report_paper = new(get_turf(src))
 
 	report_paper.color = "#99ccff"
-	report_paper.name = "Отчет сканирования здоровья - [server_timestamp(format = "hh:mm", ic_time = TRUE)]"
-	var/report_text = "<center><B>Отчет сканирования здоровья</br>\
+	report_paper.name = "Отчёт сканирования здоровья - [server_timestamp(format = "hh:mm", ic_time = TRUE)]"
+	var/report_text = "<center><B>Отчёт сканирования здоровья</br>\
 		Время сканирования: [UNDERLINED_HTML_TEXT("[server_timestamp(format = "hh:mm", ic_time = TRUE)]", "Время смены: [round_timestamp(format = "hh:mm")]")]</B></center><HR>"
 	report_text += last_scan_text
 
@@ -828,7 +828,7 @@
 				var/datum/disease/advance/advanced_disease = disease
 				disease_cure = advanced_disease.generate_cure_text(1)
 			render += "<span class='alert ml-1'><b>Внимание: [disease.form] detected</b><br>\
-			<div class='ml-2'>Name: [disease.name].<br>Распространение: [disease.spread_text].<br>Стадия: [disease.stage]/[disease.max_stages].<br>Возможное лекарство: [disease_cure]</div>\
+			<div class='ml-2'>Название: [disease.name].<br>Распространение: [disease.spread_text].<br>Стадия: [disease.stage]/[disease.max_stages].<br>Возможное лекарство: [disease_cure]</div>\
 			</span>"
 
 	if(!length(render))

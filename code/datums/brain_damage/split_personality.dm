@@ -2,20 +2,20 @@
 #define STRANGER 1
 
 /datum/brain_trauma/severe/split_personality
-	name = "Split Personality"
-	desc = "Patient's brain is split into two personalities, which randomly switch control of the body."
-	scan_desc = "complete lobe separation"
-	symptoms = "Exhibits two distinct personalities that alternate control over the same body, \
-		each with its own memories, behaviors, and preferences. While both personalities are aware of each other, \
-		they may have conflicting desires and actions, leading to confusion and disorientation for the host."
-	gain_text = span_warning("You feel like your mind was split in two.")
-	lose_text = span_notice("You feel alone again.")
+	name = "Раздвоение личности"
+	desc = "Мозг пациента разделён на две личности, которые случайным образом берут под контроль тело."
+	scan_desc = "полное разделение долей"
+	symptoms = "Демонстрирует две различные личности, попеременно контролирующие одно и то же тело, \
+		каждая со своими воспоминаниями, поведением и предпочтениями. Хотя обе личности осознают друг друга, \
+		у них могут быть конфликтующие желания и действия, что приводит к замешательству и дезориентации носителя."
+	gain_text = span_warning("Вы чувствуете, будто ваш разум раскололся надвое.")
+	lose_text = span_notice("Вы снова чувствуете себя в одиночестве.")
 	var/current_controller = OWNER
 	var/initialized = FALSE //to prevent personalities deleting themselves while we wait for ghosts
 	var/mob/living/split_personality/stranger_backseat //there's two so they can swap without overwriting
 	var/mob/living/split_personality/owner_backseat
 	///The role to display when polling ghost
-	var/poll_role = "split personality"
+	var/poll_role = "другая личность"
 	///How long do we give ghosts to respond?
 	var/poll_time = 20 SECONDS
 
@@ -44,13 +44,13 @@
 /// Attempts to get a ghost to play the personality
 /datum/brain_trauma/severe/split_personality/proc/get_ghost()
 	var/mob/chosen_one = SSpolling.poll_ghosts_for_target(
-		question = "Do you want to play as [span_danger("[owner.real_name]'s")] [span_notice(poll_role)]?",
+		question = "Хотите сыграть за «[span_notice(poll_role)]» [span_danger("[owner.real_name]")]?",
 		check_jobban = ROLE_PAI,
 		poll_time = poll_time,
 		checked_target = owner,
 		ignore_category = POLL_IGNORE_SPLITPERSONALITY,
 		alert_pic = owner,
-		role_name_text = poll_role,
+		role_name_text = capitalize(poll_role),
 	)
 	schism(chosen_one)
 
@@ -99,8 +99,8 @@
 		return
 
 	current_backseat.log_message("assumed control of [key_name(owner)] due to [src]. (Original owner: [current_controller == OWNER ? owner.key : current_backseat.key])", LOG_GAME)
-	to_chat(owner, span_userdanger("You feel your control being taken away... your other personality is in charge now!"))
-	to_chat(current_backseat, span_userdanger("You manage to take control of your body!"))
+	to_chat(owner, span_userdanger("Вы чувствуете, как контроль ускользает от вас... теперь всем управляет ваша другая личность!"))
+	to_chat(current_backseat, span_userdanger("Вам удаётся взять тело под контроль!"))
 
 	//Body to backseat
 
@@ -145,8 +145,8 @@
 
 
 /mob/living/split_personality
-	name = "split personality"
-	real_name = "unknown conscience"
+	name = "другая личность"
+	real_name = "неизвестное сознание"
 	var/mob/living/carbon/body
 	var/datum/brain_trauma/severe/split_personality/trauma
 
@@ -177,12 +177,11 @@
 	. = ..()
 	if(!. || !client)
 		return FALSE
-	to_chat(src, span_notice("As a split personality, you cannot do anything but observe. However, you will eventually gain control of your body, switching places with the current personality."))
-	to_chat(src, span_warning("<b>Do not commit suicide or put the body in a deadly position. Behave like you care about it as much as the owner.</b>"))
-
+	to_chat(src, span_notice("Будучи второй личностью, вы можете только наблюдать. Однако со временем вы получите контроль над телом, поменявшись местами с текущей личностью."))
+	to_chat(src, span_warning("<b>Не совершайте самоубийство и не подвергайте тело смертельной опасности. Ведите себя так, будто заботитесь о нём так же, как его владелец.</b>"))
 /mob/living/split_personality/try_speak(message, ignore_spam, forced, filterproof)
 	SHOULD_CALL_PARENT(FALSE)
-	to_chat(src, span_warning("You cannot speak, your other self is controlling your body!"))
+	to_chat(src, span_warning("Вы не можете говорить: ваше тело контролирует другая личность!"))
 	return FALSE
 
 /mob/living/split_personality/emote(act, type_override = NONE, message = null, intentional = FALSE, force_silence = FALSE, forced = FALSE)
@@ -191,11 +190,11 @@
 ///////////////BRAINWASHING////////////////////
 
 /datum/brain_trauma/severe/split_personality/brainwashing
-	name = "Split Personality"
-	desc = "Patient's brain is split into two personalities, which randomly switch control of the body."
-	scan_desc = "complete lobe separation"
+	name = "Раздвоение личности"
+	desc = "Мозг пациента разделён на две личности, которые случайным образом берут под контроль тело."
+	scan_desc = "полное разделение долей"
 	gain_text = ""
-	lose_text = span_notice("You are free of your brainwashing.")
+	lose_text = span_notice("Вы свободны от промывки мозгов.")
 	can_gain = FALSE
 	known_trauma = FALSE
 	var/codeword
@@ -225,7 +224,7 @@
 
 /datum/brain_trauma/severe/split_personality/brainwashing/get_ghost()
 	set waitfor = FALSE
-	var/mob/chosen_one = SSpolling.poll_ghosts_for_target("Do you want to play as [span_danger("[owner.real_name]'s")] brainwashed mind?", poll_time = 7.5 SECONDS, checked_target = stranger_backseat, alert_pic = owner, role_name_text = "brainwashed mind")
+	var/mob/chosen_one = SSpolling.poll_ghosts_for_target("Хотите сыграть за [span_danger("промытый разум")] [owner.real_name]?", poll_time = 7.5 SECONDS, checked_target = stranger_backseat, alert_pic = owner, role_name_text = "промытый разум")
 	if(chosen_one)
 		stranger_backseat.PossessByPlayer(chosen_one.ckey)
 	else
@@ -248,8 +247,8 @@
 		speech_args[SPEECH_MESSAGE] = "" //oh hey did you want to tell people about the secret word to bring you back?
 
 /mob/living/split_personality/traitor
-	name = "split personality"
-	real_name = "unknown conscience"
+	name = "другая личность"
+	real_name = "неизвестное сознание"
 	var/objective
 	var/codeword
 
@@ -257,21 +256,19 @@
 	. = ..()
 	if(!. || !client)
 		return FALSE
-	to_chat(src, span_notice("As a brainwashed personality, you cannot do anything yet but observe. However, you may gain control of your body if you hear the special codeword, switching places with the current personality."))
-	to_chat(src, span_notice("Your activation codeword is: <b>[codeword]</b>"))
+	to_chat(src, span_notice("Будучи промытой личностью, вы пока можете только наблюдать. Однако вы можете получить контроль над телом, если услышите специальное кодовое слово, поменявшись местами с текущей личностью."))
+	to_chat(src, span_notice("Ваше активационное кодовое слово: <b>[codeword]</b>"))
 	if(objective)
-		to_chat(src, span_notice("Your master left you an objective: <b>[objective]</b>. Follow it at all costs when in control."))
+		to_chat(src, span_notice("Ваш хозяин оставил вам задание: <b>[objective]</b>. Выполните его любой ценой, когда получите контроль."))
 
 /datum/brain_trauma/severe/split_personality/blackout
-	name = "Alcohol-Induced CNS Impairment"
-	desc = "Patient's CNS has been temporarily impaired by imbibed alcohol, blocking memory formation, and causing reduced cognition and stupefaction."
-	scan_desc = "alcohol-induced CNS impairment"
-	symptoms = "Excessive alcohol consumption leading to a temporary blackout, followed by confusion, disorientation, and an almost \
-		completely altered state of consciousness upon waking for several minutes - during which the individual may exhibit \
-		impaired fine motor skills, an incredible resistance to pain, and a complete lack of memory."
-	gain_text = span_warning("Crap, that was one drink too many. You black out...")
-	lose_text = "You wake up very, very confused and hungover. All you can remember is drinking a lot of alcohol... what happened?"
-	poll_role = "blacked out drunkard"
+	name = "Повреждение ЦНС, вызванное алкоголем"
+	desc = "Центральная нервная система пациента временно повреждена употреблённым алкоголем, что блокирует формирование памяти, снижает когнитивные способности и вызывает оцепенение."
+	scan_desc = "повреждение ЦНС, вызванное алкоголем"
+	symptoms = "Чрезмерное употребление алкоголя привело к временной потере сознания, за которой последовали спутанность, дезориентация и почти полностью изменённое состояние сознания при пробуждении в течение нескольких минут - в течение которых человек может демонстрировать нарушение мелкой моторики, невероятную устойчивость к боли и полное отсутствие памяти."
+	gain_text = span_warning("Чёрт, это был лишний стакан. Вы отключаетесь...")
+	lose_text = "Вы просыпаетесь очень, очень растерянным и с похмельем. Всё, что вы помните - как пили много алкоголя... что произошло?"
+	poll_role = "отключившийся пьяница"
 	random_gain = FALSE
 	poll_time = 10 SECONDS
 	/// Duration of effect, tracked in seconds, not deciseconds. qdels when reaching 0.
@@ -285,9 +282,9 @@
 
 	RegisterSignal(owner, COMSIG_ATOM_SPLASHED, PROC_REF(on_splashed))
 	notify_ghosts(
-		"[owner.real_name] is blacking out!",
+		"[owner.real_name] отключается!",
 		source = owner,
-		header = "Bro I'm not even drunk right now",
+		header = "Братан, я сейчас даже не пьяный",
 		notify_flags = NOTIFY_CATEGORY_NOFLASH,
 	)
 	var/datum/status_effect/inebriated/inebriation = owner.has_status_effect(/datum/status_effect/inebriated)
@@ -319,13 +316,13 @@
 		qdel(src)
 		return
 	else if(duration_in_seconds <= 60 && !(duration_in_seconds % 20))
-		to_chat(owner, span_warning("You have [duration_in_seconds] seconds left before sobering up!"))
+		to_chat(owner, span_warning("У вас осталось [duration_in_seconds] секунд[declension_ru(duration_in_seconds, "а", "ы", "")] до протрезвления!"))
 	if(prob(10) && !HAS_TRAIT(owner, TRAIT_DISCOORDINATED_TOOL_USER))
 		ADD_TRAIT(owner, TRAIT_DISCOORDINATED_TOOL_USER, TRAUMA_TRAIT)
-		owner.balloon_alert(owner, "dexterity reduced temporarily!")
+		owner.balloon_alert(owner, "ловкость временно снижена!")
 		//We then send a callback to automatically re-add the trait
 		addtimer(TRAIT_CALLBACK_REMOVE(owner, TRAIT_DISCOORDINATED_TOOL_USER, TRAUMA_TRAIT), 10 SECONDS)
-		addtimer(CALLBACK(owner, TYPE_PROC_REF(/atom, balloon_alert), owner, "dexterity regained!"), 10 SECONDS)
+		addtimer(CALLBACK(owner, TYPE_PROC_REF(/atom, balloon_alert), owner, "ловкость вернулась!"), 10 SECONDS)
 	if(prob(15))
 		playsound(owner,'sound/mobs/humanoids/human/hiccup/sf_hiccup_male_01.ogg', 50)
 		owner.emote("hiccup")
@@ -336,15 +333,15 @@
 	duration_in_seconds -= seconds_per_tick
 
 /mob/living/split_personality/blackout
-	name = "blacked-out drunkard"
-	real_name = "drunken consciousness"
+	name = "отключившийся пьяница"
+	real_name = "пьяное сознание"
 
 /mob/living/split_personality/blackout/Login()
 	. = ..()
 	if(!. || !client)
 		return FALSE
-	to_chat(src, span_notice("You're the incredibly inebriated leftovers of your host's consciousness! Make sure to act the part and leave a trail of confusion and chaos in your wake."))
-	to_chat(src, span_boldwarning("While you're drunk, you're not suicidal. Do not commit suicide or put the body in danger. You have a minor license to grief just like a clown, but do not kill anyone or create a situation leading to the body being put in danger or at risk of being harmed."))
+	to_chat(src, span_notice("Вы - невероятно опьянённые остатки сознания вашего носителя! Обязательно отыгрывайте эту роль и оставляйте за собой след из замешательства и хаоса."))
+	to_chat(src, span_boldwarning("Хотя вы пьяны, вы не склонны к суициду. Не совершайте самоубийство и не подвергайте тело опасности. У вас есть небольшое разрешение на мелкое хулиганство, как у клоуна, но не убивайте никого и не создавайте ситуаций, которые могут привести к тому, что тело окажется в опасности или рискует получить урон."))
 
 #undef OWNER
 #undef STRANGER
