@@ -382,6 +382,8 @@
 #include "weird_food.dm"
 #include "wizard_loadout.dm"
 // END_INCLUDE
+// BANDASTATION ADDITION - FinesPRO+ unit tests.
+#include "../../../modular_bandastation/fines_pro/tests/fines_pro.dm"
 #ifdef REFERENCE_TRACKING_DEBUG //Don't try and parse this file if ref tracking isn't turned on. IE: don't parse ref tracking please mr linter
 #include "find_reference_sanity.dm"
 #endif
