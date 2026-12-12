@@ -20,6 +20,10 @@ on:
       max_required_byond_client:
         required: true
         type: string
+      collect_coverage:
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   run_integration_tests:
@@ -48,6 +52,7 @@ jobs:
             dependencies.sh
             SQL/tgstation_schema.sql
             SQL/tgstation_schema_prefixed.sql
+            tools/ci/220_code_coverage/install_auxtools.sh
             tools/ci/install_byond.sh
             tools/ci/install_dreamluau.sh
             tools/ci/install_rust_g.sh
@@ -72,6 +77,11 @@ jobs:
           run: |
             bash tools/ci/install_dreamluau.sh
 
+        - name: Install auxtools for PR diff coverage
+          if: inputs.collect_coverage
+          run: |
+            bash tools/ci/220_code_coverage/install_auxtools.sh
+
       # Excluded from the above parallel group because it reads event.json as it loads, and the runner empties and rewrites that file whenever another step starts (actions/runner#4641)
       - name: Download build artifact
         uses: actions/download-artifact@v8
@@ -93,9 +103,19 @@ jobs:
 
       - name: Run unit tests
         id: run_tests
+        env:
+          COLLECT_COVERAGE: ${{ inputs.collect_coverage }}
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
           bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
+
+      - name: Upload coverage data
+        if: inputs.collect_coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-info
+          path: data/coverage.info
+          retention-days: 1
 
       - name: Upload screenshot tests
         if: always()

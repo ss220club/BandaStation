@@ -69,6 +69,12 @@ jobs:
     name: Compare Screenshot Tests
     uses: ./.github/workflows/compare_screenshots.yml
 
+  pr_coverage:
+    if: github.event_name == 'pull_request'
+    needs: [run_all_tests]
+    name: PR Diff Coverage
+    uses: ./.github/workflows/220_coverage_report.yml
+
   completion_gate: # Serves as a non-moving target for branch rulesets
     if: always() && !cancelled()
     name: Completion Gate

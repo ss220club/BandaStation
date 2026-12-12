@@ -20,8 +20,14 @@ fi
 #set the map
 cp _maps/map_jsons/$MAP.json ci_test/data/next_map.json
 
+DREAM_DAEMON_ARGS=(-close -trusted -verbose -params "log-directory=ci")
+AUXTOOLS_BIN="${AUXTOOLS_DIR:-$HOME/auxtools}/auxtools"
 cd ci_test
-DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci"
+if [ "${COLLECT_COVERAGE:-}" = "true" ]; then
+    "$AUXTOOLS_BIN" launch tgstation.dmb --byond "$HOME/BYOND/byond" --no-hot-reload --lcov "$PWD/data/coverage.info" -- "${DREAM_DAEMON_ARGS[@]}"
+else
+    DreamDaemon tgstation.dmb "${DREAM_DAEMON_ARGS[@]}"
+fi
 
 cd ..
 
@@ -31,5 +37,8 @@ if [ -d "ci_test/data/screenshots_new" ]; then
     cp -r ci_test/data/screenshots_new data/screenshots_new
 fi
 cp ci_test/data/unit_tests.json data/unit_tests.json
+if [ "${COLLECT_COVERAGE:-}" = "true" ]; then
+    cp ci_test/data/coverage.info data/coverage.info
+fi
 
 cat ci_test/data/logs/ci/clean_run.lk
