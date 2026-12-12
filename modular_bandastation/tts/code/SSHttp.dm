@@ -14,7 +14,6 @@ SUBSYSTEM_DEF(http)
 
 /datum/controller/subsystem/http/PreInit()
 	. = ..()
-	rustg_create_async_http_client() // Open the door
 
 /datum/controller/subsystem/http/stat_entry(msg)
 	return "[..()] P:[length(active_async_requests)] T:[total_requests]"
