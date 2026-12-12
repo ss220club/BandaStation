@@ -46,6 +46,7 @@ type ReagentTypepath = string;
 type ReactionComponent = {
   name: string;
   ru_display_name?: string; // BANDASTATION ADDITION - Reagent translations
+  ru_declensions?: { name: string; genitive: string }; // BANDASTATION ADDITION - Reagent translations
   amount: number;
   id: ReagentTypepath;
 };
@@ -171,25 +172,25 @@ export const ChemDispenser = (props) => {
   const windowWidth = mainWidth + (showReactionList ? reactionWidth : 0);
 
   return (
-    <Window width={windowWidth} height={620}>
+    <Window width={windowWidth} height={700}>
       <Window.Content scrollable>
         <Stack fill>
           <Stack.Item width={mainWidth} gr>
             <Stack vertical fill>
               <Stack.Item>
                 <Section
-                  title="Status"
+                  title="Статус"
                   buttons={
                     <>
                       {recording && (
                         <Box inline mx={1} color="red">
                           <Icon name="circle" mr={1} />
-                          Recording
+                          Идёт запись
                         </Box>
                       )}
                       <Button
                         icon="cog"
-                        tooltip="Color code the reagents by pH"
+                        tooltip="Окрасьте реагенты по шкале pH"
                         tooltipPosition="bottom-start"
                         selected={showPhCol}
                         onClick={() => setShowPhCol(!showPhCol)}
@@ -199,31 +200,31 @@ export const ChemDispenser = (props) => {
                         disabled={!beaker}
                         tooltip={
                           beaker
-                            ? 'Look up recipes and reagents!'
-                            : 'Please insert a beaker!'
+                            ? 'Искать рецепты и реагенты!'
+                            : 'Пожалуйста, вставьте мензурку!'
                         }
                         tooltipPosition="bottom-start"
                         onClick={() => act('reaction_lookup')}
                       >
-                        Reactions
+                        Реакции
                       </Button>
                       <Button
                         icon={showReactionList ? 'arrow-left' : 'arrow-right'}
                         tooltipPosition="bottom-start"
                         onClick={() => setShowReactionList(!showReactionList)}
                       >
-                        Recipes
+                        Рецепты
                       </Button>
                     </>
                   }
                 >
                   <LabeledList>
-                    <LabeledList.Item label="Energy">
+                    <LabeledList.Item label="Энергия">
                       <ProgressBar value={data.energy / data.maxEnergy}>
                         {data.displayedUnits +
                           ' / ' +
                           data.displayedMaxUnits +
-                          ' units'}
+                          ' ю.'}
                       </ProgressBar>
                     </LabeledList.Item>
                   </LabeledList>
@@ -231,7 +232,7 @@ export const ChemDispenser = (props) => {
               </Stack.Item>
               <Stack.Item>
                 <Section
-                  title="Custom Recipes"
+                  title="Пользовательские рецепты"
                   buttons={
                     <>
                       {!recording && (
@@ -240,7 +241,7 @@ export const ChemDispenser = (props) => {
                             color="transparent"
                             onClick={() => act('clear_recipes')}
                           >
-                            Clear recipes
+                            Очистить рецепты
                           </Button>
                         </Box>
                       )}
@@ -250,7 +251,7 @@ export const ChemDispenser = (props) => {
                           disabled={!beaker}
                           onClick={() => act('record_recipe')}
                         >
-                          Record
+                          Запись
                         </Button>
                       )}
                       {recording && (
@@ -259,7 +260,7 @@ export const ChemDispenser = (props) => {
                           color="transparent"
                           onClick={() => act('cancel_recording')}
                         >
-                          Discard
+                          Сброс
                         </Button>
                       )}
                       {recording && (
@@ -268,7 +269,7 @@ export const ChemDispenser = (props) => {
                           color="green"
                           onClick={() => act('save_recording')}
                         >
-                          Save
+                          Сохранить
                         </Button>
                       )}
                     </>
@@ -291,14 +292,14 @@ export const ChemDispenser = (props) => {
                       </Button>
                     ))}
                     {recipes.length === 0 && (
-                      <Box color="light-gray">No recipes.</Box>
+                      <Box color="light-gray">Нет рецептов.</Box>
                     )}
                   </Box>
                 </Section>
               </Stack.Item>
               <Stack.Item>
                 <Section
-                  title="Dispense"
+                  title="Добавить"
                   buttons={beakerTransferAmounts.map((amount) => (
                     <Button
                       key={amount}
@@ -316,7 +317,7 @@ export const ChemDispenser = (props) => {
                 >
                   <Stack wrap>
                     {data.chemicals.map((chemical) => (
-                      <Stack.Item width="24.5%" key={chemical.id} mr={-0.5}>
+                      <Stack.Item width="32.5%" key={chemical.id} mr={-0.5}>
                         <ReagentDispenseButton
                           chemical={chemical}
                           showPhCol={showPhCol}
@@ -330,7 +331,7 @@ export const ChemDispenser = (props) => {
               <Stack.Item grow>
                 <Section
                   fill
-                  title="Beaker"
+                  title="Мензурка"
                   buttons={beakerTransferAmounts.map((amount) => (
                     <Button
                       key={amount}
@@ -345,7 +346,7 @@ export const ChemDispenser = (props) => {
                   {beaker || recording ? (
                     <BeakerDisplay
                       beaker={beaker}
-                      title_label={recording && 'Virtual beaker'}
+                      title_label={recording && 'Виртуальная мензурка'}
                       replace_contents={recordedContents}
                       showpH={data.showpH}
                     />
@@ -357,18 +358,18 @@ export const ChemDispenser = (props) => {
                         alignItems: 'center',
                       }}
                     >
-                      <Box color="label">No beaker loaded.</Box>
+                      <Box color="label">Мензурка не вставлена.</Box>
                       <Button
                         icon="eject"
                         onClick={() => act('insert')}
                         disabled={!hasBeakerInHand}
                         tooltip={
                           !hasBeakerInHand &&
-                          'You need to hold a container in your hand!'
+                          'Вам нужно держать контейнер в руке!'
                         }
                         tooltipPosition="left-start"
                       >
-                        Insert
+                        Вставить
                       </Button>
                     </Box>
                   )}
@@ -378,13 +379,13 @@ export const ChemDispenser = (props) => {
           </Stack.Item>
           {showReactionList && (
             <Stack.Item width={reactionWidth}>
-              <Section title="Recipes" fill>
+              <Section title="Рецепт" fill>
                 <Stack vertical fill>
                   <Stack.Item>
                     <Stack>
                       <Stack.Item grow>
                         <Input
-                          placeholder="Search reactions..."
+                          placeholder="Поиск реакций..."
                           value={searchTerm}
                           fluid
                           onChange={(value) => setSearchTerm(value)}
@@ -452,7 +453,7 @@ export const ChemDispenser = (props) => {
                             </Stack.Item>
                           ))
                         ) : (
-                          <NoticeBox>No reactions found.</NoticeBox>
+                          <NoticeBox>Реакции не найдены.</NoticeBox>
                         )}
                       </Stack>
                     </Section>
@@ -508,7 +509,10 @@ const ReagentDispenseButton = (props: ReagentDispenseButtonProps) => {
         }}
       >
         {prefix}
-        {chemical.ru_display_name ?? chemical.title /* BANDASTATION EDIT - Reagent translations */}
+        {
+          chemical.ru_display_name ??
+            chemical.title /* BANDASTATION EDIT - Reagent translations */
+        }
       </span>
     </Button>
   );
@@ -644,7 +648,10 @@ const ReactionDisplay = (props: ReactionDisplayProps) => {
                     overflow: 'hidden',
                   }}
                 >
-                  {reaction.reaction.ru_display_name ?? reaction.name /* BANDASTATION EDIT - Reagent translations */}
+                  {
+                    reaction.reaction.ru_display_name ??
+                      reaction.name /* BANDASTATION EDIT - Reagent translations */
+                  }
                 </Stack.Item>
                 <Stack.Item
                   backgroundColor={reaction.reaction.color}
@@ -661,7 +668,7 @@ const ReactionDisplay = (props: ReactionDisplayProps) => {
           recipeList
         ) : (
           <Collapsible
-            title="Recipe"
+            title="Рецепты"
             open={dropdownState === DropdownState.DROPDOWN_OPEN}
           >
             {recipeList}
