@@ -33,7 +33,7 @@
 	if(cooldown < world.time - 60)
 		cooldown = world.time
 		flick(pulseicon, src)
-		radiation_pulse(get_turf(src), max_range = 2, threshold = RAD_EXTREME_INSULATION)
+		radiation_pulse(get_turf(src), max_range = 2, threshold = RAD_EXTREME_INSULATION, can_propogate = TRUE)
 
 /obj/item/nuke_core/suicide_act(mob/living/user)
 	user.visible_message(span_suicide("[capitalize(user.declent_ru(NOMINATIVE))] трёт [declent_ru(ACCUSATIVE)] об себя! Кажется, [user.ru_p_they()] пытается совершить самоубийство!"))
