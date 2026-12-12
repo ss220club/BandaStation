@@ -67,6 +67,8 @@
 	var/atom/movable/virtualspeaker/virt
 	/// The language this vocal transmission was sent in.
 	var/datum/language/language
+	// BANDASTATION ADDITION - The bus can rewrite frequency before the tap sees the signal.
+	var/source_frequency
 
 #define COMPRESSION_VOCAL_SIGNAL_MIN 35
 #define COMPRESSION_VOCAL_SIGNAL_MAX 65
@@ -82,6 +84,7 @@
 )
 	src.source = source
 	src.frequency = frequency
+	source_frequency = frequency // BANDASTATION ADDITION - Comms intercept
 	src.language = language
 	virt = speaker
 	var/datum/language/lang_instance = GLOB.language_datum_instances[language]
