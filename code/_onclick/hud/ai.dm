@@ -23,4 +23,10 @@
 	add_screen_object(/atom/movable/screen/ai/sensors, HUD_AI_SENSORS)
 	add_screen_object(/atom/movable/screen/ai/multicam, HUD_AI_MULTICAM)
 	add_screen_object(/atom/movable/screen/ai/add_multicam, HUD_AI_ADD_MULTICAM)
-	add_screen_object(/atom/movable/screen/ai/modpc, HUD_SILICON_TABLET)
+	// BANDASTATION ADD START - Перенос ИИ: КПК открывается из нейронной панели.
+	var/mob/living/silicon/ai/ai = mymob
+	if(!ai.decentralized)
+		add_screen_object(/atom/movable/screen/ai/modpc, HUD_SILICON_TABLET)
+	else
+		add_neural_status()
+	// BANDASTATION ADD END - Перенос ИИ
