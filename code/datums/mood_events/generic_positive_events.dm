@@ -75,12 +75,12 @@
 		description = "Ненавижу обнимашки. Я могу согреть себя самого."
 		return
 
-/datum/mood_event/tailpulled
+/datum/mood_event/conditional/tail_pulled/default // BANDASTATION EDIT - Keep the standard reaction as the default
 	description = "Кто решил дёрнуть меня за хвост?"
 	mood_change = -1 ///BANDASTATION EDIT. Original: mood_change = 1
 	timeout = 2 MINUTES
 
-/datum/mood_event/tailpulled/add_effects()
+/datum/mood_event/conditional/tail_pulled/default/add_effects() // BANDASTATION EDIT - Keep the standard personality modifiers
 	if(HAS_PERSONALITY(owner, /datum/personality/aloof) \
 		|| HAS_PERSONALITY(owner, /datum/personality/callous) \
 	)
