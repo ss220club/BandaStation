@@ -1,0 +1,4 @@
+author: "CallmeHouston"
+delete-after: True
+changes:
+  - rscadd: "Добавлен набор для строительства настраиваемого торгового автомата в BarDrobe и ChefDrobe."
