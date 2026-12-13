@@ -74,7 +74,7 @@ def build_report_model(files: list[FileDiffInput], commit_sha: str) -> CoverageR
                     type_name=span.type_name,
                     proc_name=span.proc_name,
                     is_new=is_proc_new(span, span_exec_lines, file_input.changed_lines),
-                    never_called=is_never_called(span_exec_lines, file_input.line_hits),
+                    never_called=span.start_line > 0 and is_never_called(span_exec_lines, file_input.line_hits),
                     covered=count_covered_lines(touched_lines, file_input.line_hits),
                     total=len(touched_lines),
                 )
