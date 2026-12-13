@@ -24,20 +24,20 @@
 		request_escort(user, requester)
 
 /// Confirming a stale dialog must never transmit or reserve another escort.
-/obj/item/srt_escort_remote/proc/request_escort(mob/living/carbon/human/caller, client/requester)
-	if(!can_request(caller, requester) || !find_arrival_turf(caller))
+/obj/item/srt_escort_remote/proc/request_escort(mob/living/carbon/human/officer, client/requester)
+	if(!can_request(officer, requester) || !find_arrival_turf(officer))
 		return FALSE
-	var/datum/job/donor/navy_junior_officer/officer_job = caller.mind.assigned_role
+	var/datum/job/donor/navy_junior_officer/officer_job = officer.mind.assigned_role
 	officer_job.srt_polling = TRUE
-	var/spoken = caller.say(SRT_ESCORT_REQUEST, message_mods = list(
+	var/spoken = officer.say(SRT_ESCORT_REQUEST, message_mods = list(
 		RADIO_EXTENSION = RADIO_CHANNEL_CENTCOM,
-		LITERAL_SPEECH_CHECK = CALLBACK(src, PROC_REF(can_transmit_request), caller, requester),
+		LITERAL_SPEECH_CHECK = CALLBACK(src, PROC_REF(can_transmit_request), officer, requester),
 	))
-	if(!spoken || !can_dispatch(caller, requester))
+	if(!spoken || !can_dispatch(officer, requester))
 		officer_job.srt_polling = FALSE
 		return FALSE
 
-	var/success = recruit_escort(caller, requester)
+	var/success = recruit_escort(officer, requester)
 	officer_job.srt_polling = FALSE
 	if(success)
 		officer_job.srt_dispatched = TRUE
@@ -48,55 +48,55 @@
 #undef SRT_ESCORT_REQUEST
 
 /// The remote must be in hand until the officer sends the request.
-/obj/item/srt_escort_remote/proc/can_request(mob/living/carbon/human/caller, client/requester)
-	if(!can_dispatch(caller, requester) || !caller.is_holding(src))
+/obj/item/srt_escort_remote/proc/can_request(mob/living/carbon/human/officer, client/requester)
+	if(!can_dispatch(officer, requester) || !officer.is_holding(src))
 		return FALSE
-	var/datum/job/donor/navy_junior_officer/officer_job = caller.mind.assigned_role
+	var/datum/job/donor/navy_junior_officer/officer_job = officer.mind.assigned_role
 	if(officer_job.srt_polling)
-		balloon_alert(caller, "запрос уже отправлен")
+		balloon_alert(officer, "запрос уже отправлен")
 		return FALSE
 	if(!COOLDOWN_FINISHED(officer_job, srt_retry))
-		to_chat(caller, span_warning("Повторить запрос можно через [DisplayTimeText(COOLDOWN_TIMELEFT(officer_job, srt_retry))]."))
+		to_chat(officer, span_warning("Повторить запрос можно через [DisplayTimeText(COOLDOWN_TIMELEFT(officer_job, srt_retry))]."))
 		return FALSE
 	return TRUE
 
 /// The speech filter may yield. Recheck the transmitter before the line can be spoken locally.
-/obj/item/srt_escort_remote/proc/can_transmit_request(mob/living/carbon/human/caller, client/requester)
-	if(!can_dispatch(caller, requester) || !caller.is_holding(src))
+/obj/item/srt_escort_remote/proc/can_transmit_request(mob/living/carbon/human/officer, client/requester)
+	if(!can_dispatch(officer, requester) || !officer.is_holding(src))
 		return FALSE
-	var/obj/item/radio/headset/headset = caller.get_headset_for_channel(RADIO_CHANNEL_CENTCOM)
+	var/obj/item/radio/headset/headset = officer.get_headset_for_channel(RADIO_CHANNEL_CENTCOM)
 	if(!headset || is_within_radio_jammer_range(headset, FREQ_CENTCOM))
-		to_chat(caller, span_warning("Не удалось связаться с ЦК. Проверьте гарнитуру, микрофон и канал ЦК."))
+		to_chat(officer, span_warning("Не удалось связаться с ЦК. Проверьте гарнитуру, микрофон и канал ЦК."))
 		return FALSE
-	if(HAS_TRAIT(caller, TRAIT_SIGN_LANG) && !HAS_TRAIT(caller, TRAIT_CAN_SIGN_ON_COMMS))
-		to_chat(caller, span_warning("Вы не можете передать запрос по рации на языке жестов."))
+	if(HAS_TRAIT(officer, TRAIT_SIGN_LANG) && !HAS_TRAIT(officer, TRAIT_CAN_SIGN_ON_COMMS))
+		to_chat(officer, span_warning("Вы не можете передать запрос по рации на языке жестов."))
 		return FALSE
 	return TRUE
 
 /// The officer may put the remote away once the request is on the air.
-/obj/item/srt_escort_remote/proc/can_dispatch(mob/living/carbon/human/caller, client/requester)
-	if(QDELETED(src) || QDELETED(caller) || !ishuman(caller) || !requester || GET_CLIENT(caller) != requester)
+/obj/item/srt_escort_remote/proc/can_dispatch(mob/living/carbon/human/officer, client/requester)
+	if(QDELETED(src) || QDELETED(officer) || !ishuman(officer) || !requester || GET_CLIENT(officer) != requester)
 		return FALSE
-	var/datum/job/donor/navy_junior_officer/officer_job = caller.mind?.assigned_role
-	if(!istype(officer_job) || caller.mind != officer_ref?.resolve())
-		balloon_alert(caller, "доступ запрещён")
+	var/datum/job/donor/navy_junior_officer/officer_job = officer.mind?.assigned_role
+	if(!istype(officer_job) || officer.mind != officer_ref?.resolve())
+		balloon_alert(officer, "доступ запрещён")
 		return FALSE
 	if(officer_job.srt_dispatched)
-		balloon_alert(caller, "охрана уже прибыла")
+		balloon_alert(officer, "охрана уже прибыла")
 		return FALSE
-	if(IS_UNCONSCIOUS_OR_CRIT(caller) || caller.incapacitated || !isopenturf(caller.loc))
+	if(IS_UNCONSCIOUS_OR_CRIT(officer) || officer.incapacitated || !isopenturf(officer.loc))
 		return FALSE
 	if(!SSticker.IsRoundInProgress() || !(GLOB.ghost_role_flags & GHOSTROLE_SPAWNER) || !(GLOB.ghost_role_flags & GHOSTROLE_STATION_SENTIENCE))
-		to_chat(caller, span_warning("Сейчас ЦК не принимает запросы на сопровождение."))
+		to_chat(officer, span_warning("Сейчас ЦК не принимает запросы на сопровождение."))
 		return FALSE
 	return TRUE
 
 /// Choose a clear, breathable tile beside the officer at the time of arrival.
-/obj/item/srt_escort_remote/proc/find_arrival_turf(mob/living/caller)
-	for(var/turf/tile as anything in get_adjacent_open_turfs(caller))
-		if(is_safe_turf(tile, extended_safety_checks = TRUE, no_teleport = TRUE) && caller.Adjacent(tile))
+/obj/item/srt_escort_remote/proc/find_arrival_turf(mob/living/officer)
+	for(var/turf/tile as anything in get_adjacent_open_turfs(officer))
+		if(is_safe_turf(tile, extended_safety_checks = TRUE, no_teleport = TRUE) && officer.Adjacent(tile))
 			return tile
-	to_chat(caller, span_warning("Рядом нет безопасного места для прибытия оперативника. Выйдите на свободный участок и повторите вызов."))
+	to_chat(officer, span_warning("Рядом нет безопасного места для прибытия оперативника. Выйдите на свободный участок и повторите вызов."))
 	return null
 
 /// Apply the live Blueshield requirements without reserving that job or requiring a donor tier.
@@ -111,48 +111,48 @@
 	return !QDELETED(ghost) && volunteer && ghost.client == volunteer && volunteer.mob == ghost
 
 /// Only eligible observers receive the poll. Recheck volunteers before committing the slot.
-/obj/item/srt_escort_remote/proc/recruit_escort(mob/living/carbon/human/caller, client/requester)
+/obj/item/srt_escort_remote/proc/recruit_escort(mob/living/carbon/human/officer, client/requester)
 	var/datum/job/blueshield/requirements = SSjob.get_job_type(/datum/job/blueshield)
 	if(!requirements)
-		to_chat(caller, span_warning("ЦК не может проверить допуск оперативников к службе."))
+		to_chat(officer, span_warning("ЦК не может проверить допуск оперативников к службе."))
 		return FALSE
 	var/list/candidates = list()
 	for(var/mob/dead/observer/ghost in GLOB.player_list)
 		if(can_volunteer(ghost, requirements))
 			candidates[ghost] = ghost.ckey
 	list_clear_nulls(candidates)
-	if(!can_dispatch(caller, requester))
+	if(!can_dispatch(officer, requester))
 		return FALSE
 
-	to_chat(caller, span_notice("ЦК получил ваш запрос на сопровождение. Идёт поиск оперативника СРТ."))
+	to_chat(officer, span_notice("ЦК получил ваш запрос на сопровождение. Идёт поиск оперативника СРТ."))
 	var/list/volunteers = SSpolling.poll_candidates(
 		group = candidates,
-		question = "Хотите стать оперативником СРТ и охранять младшего офицера ЦК [caller.real_name]? Вернуться в прежнее тело будет нельзя.",
+		question = "Хотите стать оперативником СРТ и охранять младшего офицера ЦК [officer.real_name]? Вернуться в прежнее тело будет нельзя.",
 		poll_time = 20 SECONDS,
 		alert_pic = /obj/item/card/id/advanced/nanotrasen_official,
-		jump_target = caller,
+		jump_target = officer,
 		role_name_text = /datum/job/srt_operative::title,
 	)
 	while(length(volunteers))
 		var/mob/dead/observer/chosen = pick_n_take(volunteers)
 		if(QDELETED(chosen) || chosen.ckey != candidates[chosen] || !can_volunteer(chosen, requirements))
 			continue
-		if(!can_dispatch(caller, requester))
+		if(!can_dispatch(officer, requester))
 			return FALSE
-		var/turf/destination = find_arrival_turf(caller)
+		var/turf/destination = find_arrival_turf(officer)
 		if(!destination)
 			return FALSE
 		var/obj/effect/mob_spawn/ghost_role/human/srt_escort/spawner = new(destination)
-		spawner.flavour_text = "Ваш подопечный — [caller.real_name], младший офицер ЦК. Сопровождайте офицера и обеспечьте его безопасность."
+		spawner.flavour_text = "Ваш подопечный — [officer.real_name], младший офицер ЦК. Сопровождайте офицера и обеспечьте его безопасность."
 		var/mob/living/carbon/human/escort = spawner.create_from_ghost(chosen, apply_prefs = FALSE)
 		if(!escort)
 			return FALSE
 		escort.job = /datum/job/srt_operative::title
-		escort.log_message("прибыл по запросу младшего офицера ЦК [key_name(caller)].", LOG_GAME)
-		to_chat(caller, span_notice("Вашу охрану принял оперативник СРТ [escort.real_name]."))
+		escort.log_message("прибыл по запросу младшего офицера ЦК [key_name(officer)].", LOG_GAME)
+		to_chat(officer, span_notice("Вашу охрану принял оперативник СРТ [escort.real_name]."))
 		return TRUE
-	if(can_dispatch(caller, requester))
-		to_chat(caller, span_warning("Свободных оперативников СРТ нет. Повторите вызов через минуту."))
+	if(can_dispatch(officer, requester))
+		to_chat(officer, span_warning("Свободных оперативников СРТ нет. Повторите вызов через минуту."))
 	return FALSE
 
 /// Only available through the officer's ghost poll.
