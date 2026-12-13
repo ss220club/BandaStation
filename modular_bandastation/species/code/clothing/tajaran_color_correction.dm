@@ -24,9 +24,12 @@
 	if (ishuman(source.loc))
 		on_dropped(source, source.loc)
 	var/obj/item/clothing/glasses/regular/glasses = locate() in source
-	var/turf/destination = get_turf(source)
-	if (glasses && destination)
-		glasses.forceMove(destination)
+	if (glasses)
+		var/turf/destination = get_turf(source)
+		if (destination)
+			glasses.forceMove(destination)
+		else if (QDELING(source))
+			qdel(glasses)
 	return ..()
 
 /datum/element/tajaran_eyewear/proc/on_equipped(obj/item/source, mob/living/carbon/human/wearer, slot)
