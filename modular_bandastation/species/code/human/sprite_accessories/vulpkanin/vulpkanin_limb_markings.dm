@@ -21,8 +21,8 @@
 	applies_to = list(
 		/obj/item/bodypart/arm/right,
 		/obj/item/bodypart/arm/left,
-		/obj/item/bodypart/leg/right/digitigrade,
-		/obj/item/bodypart/leg/left/digitigrade,
+		/obj/item/bodypart/leg/right/vulpkanin/digitigrade,
+		/obj/item/bodypart/leg/left/vulpkanin/digitigrade,
 	)
 
 /datum/bodypart_overlay/simple/body_marking/vulpkanin_limb/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner)
