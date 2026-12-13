@@ -144,11 +144,9 @@ export function NtosFinesPro() {
                 title="Новый штраф"
                 buttons={
                   <Button
+                    disabled={!!pendingSubmission}
                     icon="arrow-left"
-                    onClick={() => {
-                      setPendingSubmission(undefined);
-                      setRecordRef('');
-                    }}
+                    onClick={() => setRecordRef('')}
                   >
                     К списку экипажа
                   </Button>
@@ -198,12 +196,13 @@ export function NtosFinesPro() {
                   mt={1}
                   icon="print"
                   disabled={
-                    !selectedRecord ||
-                    !articleNumber ||
-                    !Number.isInteger(amount) ||
-                    amount < 1 ||
-                    amount > max_fine ||
-                    !paper_count
+                    !pendingSubmission &&
+                    (!selectedRecord ||
+                      !articleNumber ||
+                      !Number.isInteger(amount) ||
+                      amount < 1 ||
+                      amount > max_fine ||
+                      !paper_count)
                   }
                   confirmContent="Подтвердить штраф"
                   onClick={() => {

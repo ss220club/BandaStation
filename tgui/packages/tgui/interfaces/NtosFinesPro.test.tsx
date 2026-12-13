@@ -29,7 +29,13 @@ it('retries an unacknowledged fine with its original number and accepts its own 
     });
     fireEvent.click(screen.getByText('Выписать и напечатать'));
     fireEvent.click(screen.getByText('Подтвердить штраф'));
-    // A shell refusal leaves the program state untouched.
+    // Until the server replies, only the original fine can be retried.
+    store.set(gameDataAtom, { ...data, paper_count: 0 });
+    view.rerender(<NtosFinesPro />);
+    fireEvent.click(screen.getByText('К списку экипажа'));
+    expect(
+      screen.queryByPlaceholderText('Поиск по имени или должности'),
+    ).toBeNull();
     fireEvent.click(screen.getByText('Повторить отправку'));
     fireEvent.click(screen.getByText('Подтвердить штраф'));
     const requests = send.mock.calls.filter(

@@ -42,5 +42,8 @@
 	notice.fill(user, officer_id, recipient_name, article, details, amount, "[round_prefix]-[add_leading(notices_issued, 3, "0")]")
 	notice.update_appearance()
 	stored_paper--
-	user.put_in_hands(notice)
+	if(Adjacent(user) && !user.put_in_active_hand(notice))
+		for(var/hand_index in user.get_empty_held_indexes())
+			if(user.put_in_hand(notice, hand_index))
+				break
 	return TRUE

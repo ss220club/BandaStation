@@ -115,6 +115,26 @@
 		user.dropItemToGround(pda)
 		pda.remove_id()
 
+/datum/unit_test/fines_pro/delivery/Run()
+	open_pda()
+	var/turf/printer_turf = get_step(get_turf(user), EAST)
+	pda.forceMove(printer_turf)
+	var/obj/item/pen/first = EASY_ALLOCATE()
+	var/obj/item/pen/second = EASY_ALLOCATE()
+	TEST_ASSERT(user.put_in_active_hand(first) && user.put_in_inactive_hand(second), "Both hands must be occupied.")
+	pda.print_fine_notice(user, id, target.name, "101", "", 1)
+	TEST_ASSERT(locate(/obj/item/paper/fine_notice) in printer_turf, "When both hands are full, the notice must stay at the adjacent PDA.")
+
+	user.dropItemToGround(second)
+	pda.print_fine_notice(user, id, target.name, "101", "", 1)
+	TEST_ASSERT(istype(user.get_inactive_held_item(), /obj/item/paper/fine_notice), "An adjacent operator must receive the notice in their free hand.")
+
+	user.dropItemToGround(first)
+	var/turf/distant_turf = get_step(printer_turf, EAST)
+	pda.forceMove(distant_turf)
+	pda.print_fine_notice(user, id, target.name, "101", "", 1)
+	TEST_ASSERT(locate(/obj/item/paper/fine_notice) in distant_turf, "A distant operator's notice must stay at the PDA.")
+
 /datum/unit_test/fines_pro/receipts/Run()
 	var/list/request = open_pda()
 	var/mob/living/carbon/human/consistent/second_user = EASY_ALLOCATE()
