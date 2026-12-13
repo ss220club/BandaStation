@@ -89,14 +89,8 @@
 /datum/bodypart_overlay/mutant/vulpkanin_tail_markings/get_base_icon_state()
 	return (!isnull(tail_markings_key) ? "[tail_markings_key]_" : "") + (wagging ? "wagging_" : "") + sprite_datum.icon_state
 
-/datum/bodypart_overlay/mutant/vulpkanin_tail_markings/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner)
-	. = ..()
-	var/mob/living/carbon/human/human = bodypart_owner.owner
-	if(!istype(human))
-		return TRUE
-
-	if(human.wear_suit && (human.wear_suit?.flags_inv & HIDEJUMPSUIT))
-		return FALSE
+/datum/bodypart_overlay/mutant/vulpkanin_tail_markings/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
+	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDETAIL)
 
 /datum/bodypart_overlay/mutant/vulpkanin_tail_markings/override_color(rgb_value)
 	return tail_markings_color
