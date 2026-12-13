@@ -1,20 +1,24 @@
 /mob/living/basic/spider/giant/ambush
 	maxHealth = 150
 	health = 150
-	speed = 2.5
+	speed = 3
 	player_speed_modifier = -2.5
+	web_speed = 0.1
+
+	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web)
 
 /mob/living/basic/spider/giant/guard
 	maxHealth = 200
 	health = 200
-	speed = 2.5
-	player_speed_modifier = -2.2
+	speed = 3
+	player_speed_modifier = -2.7
 
 /mob/living/basic/spider/giant/hunter
 	maxHealth = 100
 	health = 100
-	speed = 3
-	player_speed_modifier = -3.2
+	poison_per_bite = 8
+	speed = 2
+	player_speed_modifier = -2.2
 
 /mob/living/basic/spider/giant/hunter/Initialize(mapload)
 	. = ..()
@@ -23,28 +27,30 @@
 /mob/living/basic/spider/giant/scout
 	maxHealth = 80
 	health = 80
-	speed = 2.5
-	player_speed_modifier = -2.8
+	speed = 2
+	player_speed_modifier = -2.4
 
 /mob/living/basic/spider/giant/nurse
-	maxHealth = 80
-	health = 80
-	speed = 2.5
-	player_speed_modifier = -2.3
+	maxHealth = 85
+	health = 85
+	speed = 3
+	player_speed_modifier = -2.9
 
 /mob/living/basic/spider/giant/tangle
 	maxHealth = 80
 	health = 80
+	melee_damage_lower = 5
+	melee_damage_upper = 8
 	web_speed = 0.10
 	speed = 3
-	player_speed_modifier = -2.7
+	player_speed_modifier = -2.9
 
 /mob/living/basic/spider/giant/tank
 	melee_damage_lower = 5
-	melee_damage_upper = 10
-	obj_damage = 20
+	melee_damage_upper = 8
+	obj_damage = 25
 	speed = 3
-	player_speed_modifier = -2.6
+	player_speed_modifier = -2.7
 
 /mob/living/basic/spider/giant/breacher
 	maxHealth = 150
@@ -52,20 +58,24 @@
 	melee_damage_lower = 20
 	melee_damage_upper = 20
 	speed = 3
-	player_speed_modifier = -2.5
-
-/mob/living/basic/spider/giant/tarantula
-	speed = 3
 	player_speed_modifier = -2.7
 
+/mob/living/basic/spider/giant/tarantula
+	speed = 4
+	player_speed_modifier = -2.5
+
+	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web)
+
 /mob/living/basic/spider/giant/viper
-	maxHealth = 80
-	health = 80
+	maxHealth = 70
+	health = 70
 	poison_per_bite = 15
 	speed = 2
-	player_speed_modifier = -2.1
+	player_speed_modifier = -2.8
 
 /mob/living/basic/spider/giant/midwife
-	speed = 2.5
-	player_speed_modifier = -2.2
+	maxHealth = 280
+	health = 280
+	speed = 3
+	player_speed_modifier = -2.9
 	web_speed = 0.10
