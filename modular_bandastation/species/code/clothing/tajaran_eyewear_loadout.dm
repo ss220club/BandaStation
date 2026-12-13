@@ -98,7 +98,8 @@
 		migrated ||= loadout.Copy()
 		migrated -= saved_path
 		if (!has_base_visor)
-			var/list/item_details = LAZYLISTDUPLICATE(loadout[saved_path]) || list()
+			var/list/saved_details = loadout[saved_path]
+			var/list/item_details = islist(saved_details) ? saved_details.Copy() : list()
 			item_details[INFO_RESKIN] = skin::preview_name
 			migrated[base_visor] = item_details
 			has_base_visor = TRUE

@@ -35,7 +35,7 @@
 	if (prescription_glasses)
 		balloon_alert(user, "очки уже вставлены!")
 		return ITEM_INTERACT_BLOCKING
-	if (!(TRAIT_NEARSIGHTED_CORRECTED in glasses.clothing_traits))
+	if (!LAZYFIND(glasses.clothing_traits, TRAIT_NEARSIGHTED_CORRECTED))
 		balloon_alert(user, "нужны исправные очки!")
 		return ITEM_INTERACT_BLOCKING
 	if (!user.transferItemToLoc(glasses, src))
@@ -44,7 +44,6 @@
 	fit_prescription_glasses(glasses)
 	balloon_alert(user, "очки вставлены")
 	return ITEM_INTERACT_SUCCESS
-
 
 /obj/item/clothing/glasses/tajaran/proc/fit_prescription_glasses(obj/item/clothing/glasses/regular/glasses)
 	prescription_glasses = glasses
