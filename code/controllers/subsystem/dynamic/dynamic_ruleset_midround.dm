@@ -579,7 +579,7 @@
 
 /datum/dynamic_ruleset/midround/from_ghosts/space_dragon/execute()
 	. = ..()
-	addtimer(CALLBACK(src, PROC_REF(announce_space_dragon)), rand(5, 10) SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(announce_space_dragon)), rand(120, 180) SECONDS)
 
 /datum/dynamic_ruleset/midround/from_ghosts/space_dragon/proc/announce_space_dragon()
 	priority_announce("Вблизи [station_name()] зафиксирован большой поток органической энергии, ожидайте дальнейших указаний.", "Неопознанная форма жизни")
