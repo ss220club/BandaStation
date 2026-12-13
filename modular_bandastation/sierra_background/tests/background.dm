@@ -173,7 +173,8 @@
 	var/list/high_priority = list("job" = captain.title, "level" = JP_HIGH)
 	TEST_ASSERT(jobs.set_job_preference(high_priority, player), "A 30-year-old character could not select captain.")
 	TEST_ASSERT(jobs.set_job_to_profile(list("job" = captain.title, "profile" = young_slot), player), "Could not assign the second profile.")
-	var/list/lock = jobs.get_age_restriction(captain)
+	var/list/menu = jobs.get_ui_data(player)
+	var/list/lock = menu["job_age_restrictions"][captain.title]
 	TEST_ASSERT_EQUAL(lock?["minimum"], 30, "The job menu did not lock captain for the 29-year-old profile.")
 	TEST_ASSERT(!jobs.set_job_preference(high_priority, player), "The server accepted a locked priority.")
 	TEST_ASSERT(jobs.set_job_preference(list("job" = captain.title, "level" = null), player), "The player could not clear an old priority.")
