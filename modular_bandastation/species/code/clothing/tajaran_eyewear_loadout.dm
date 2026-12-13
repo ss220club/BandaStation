@@ -109,10 +109,10 @@
 /datum/quirk/item_quirk/nearsighted/give_item_to_holder(obj/item/quirk_item, list/valid_slots, flavour_text, default_location = "у ваших ног", notify_player = FALSE)
 	var/mob/living/carbon/human/wearer = quirk_holder
 	var/obj/item/clothing/glasses/tajaran/eyewear = wearer.glasses
-	if (!istype(eyewear) || eyewear.prescription_glasses || !HAS_TRAIT_FROM(eyewear, TRAIT_ITEM_OBJECTIVE_BLOCKED, "Loadout"))
+	if (!istype(eyewear) || (locate(/obj/item/clothing/glasses/regular) in eyewear) || !HAS_TRAIT_FROM(eyewear, TRAIT_ITEM_OBJECTIVE_BLOCKED, "Loadout"))
 		return ..()
 	if (!ispath(quirk_item, /obj/item/clothing/glasses/regular) || !(LOCATION_EYES in valid_slots) || notify_player)
 		return ..()
 
-	var/obj/item/clothing/glasses/regular/glasses = new quirk_item(eyewear)
-	eyewear.fit_prescription_glasses(glasses)
+	var/obj/item/clothing/glasses/regular/glasses = new quirk_item(get_turf(wearer))
+	glasses.forceMove(eyewear)

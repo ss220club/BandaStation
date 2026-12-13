@@ -1,3 +1,50 @@
+/datum/element/tajaran_eyewear/proc/insert_glasses(obj/item/source, mob/living/user, obj/item/clothing/glasses/regular/glasses)
+	SIGNAL_HANDLER
+
+	if (!istype(glasses))
+		return NONE
+	if (locate(/obj/item/clothing/glasses/regular) in source)
+		source.balloon_alert(user, "очки уже вставлены!")
+		return ITEM_INTERACT_BLOCKING
+	if (!LAZYFIND(glasses.clothing_traits, TRAIT_NEARSIGHTED_CORRECTED))
+		source.balloon_alert(user, "нужны исправные очки!")
+		return ITEM_INTERACT_BLOCKING
+	if (!user.transferItemToLoc(glasses, source))
+		return ITEM_INTERACT_BLOCKING
+	source.balloon_alert(user, "очки вставлены")
+	return ITEM_INTERACT_SUCCESS
+
+/datum/element/tajaran_eyewear/proc/remove_glasses(obj/item/source, mob/user)
+	SIGNAL_HANDLER
+
+	var/obj/item/clothing/glasses/regular/glasses = locate() in source
+	if (!glasses || !user.can_perform_action(source, NEED_DEXTERITY | NEED_HANDS))
+		return NONE
+	user.put_in_hands(glasses)
+	return CLICK_ACTION_SUCCESS
+
+/datum/element/tajaran_eyewear/proc/examine_glasses(obj/item/source, mob/user, list/examine_list)
+	SIGNAL_HANDLER
+
+	if (locate(/obj/item/clothing/glasses/regular) in source)
+		examine_list += span_notice("Внутри установлены диоптрийные очки. [EXAMINE_HINT("Alt-Click")], чтобы вынуть их.")
+	else
+		examine_list += span_notice("Сюда можно вставить диоптрийные очки.")
+
+/datum/element/tajaran_eyewear/proc/on_inserted(obj/item/source, atom/movable/arrived)
+	SIGNAL_HANDLER
+
+	var/mob/living/carbon/human/wearer = source.loc
+	if (istype(arrived, /obj/item/clothing/glasses/regular) && istype(wearer) && wearer.glasses == source)
+		ADD_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED, REF(source))
+
+/datum/element/tajaran_eyewear/proc/on_removed(obj/item/source, atom/movable/gone)
+	SIGNAL_HANDLER
+
+	if (istype(gone, /obj/item/clothing/glasses/regular) && ishuman(source.loc))
+		var/mob/living/carbon/human/wearer = source.loc
+		REMOVE_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED, REF(source))
+
 /datum/greyscale_config/tajaran_veil
 	name = "Tajaran veil"
 	icon_file = 'modular_bandastation/species/icons/obj/tajaran_eyewear.dmi'
@@ -22,61 +69,10 @@
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 	flags_1 = IS_PLAYER_COLORABLE_1
-	var/obj/item/clothing/glasses/regular/prescription_glasses
 
 /obj/item/clothing/glasses/tajaran/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
-
-/obj/item/clothing/glasses/tajaran/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	if (!istype(tool, /obj/item/clothing/glasses/regular))
-		return ..()
-	var/obj/item/clothing/glasses/regular/glasses = tool
-	if (prescription_glasses)
-		balloon_alert(user, "очки уже вставлены!")
-		return ITEM_INTERACT_BLOCKING
-	if (!LAZYFIND(glasses.clothing_traits, TRAIT_NEARSIGHTED_CORRECTED))
-		balloon_alert(user, "нужны исправные очки!")
-		return ITEM_INTERACT_BLOCKING
-	if (!user.transferItemToLoc(glasses, src))
-		return ITEM_INTERACT_BLOCKING
-
-	fit_prescription_glasses(glasses)
-	balloon_alert(user, "очки вставлены")
-	return ITEM_INTERACT_SUCCESS
-
-/obj/item/clothing/glasses/tajaran/proc/fit_prescription_glasses(obj/item/clothing/glasses/regular/glasses)
-	prescription_glasses = glasses
-	attach_clothing_traits(TRAIT_NEARSIGHTED_CORRECTED)
-
-/obj/item/clothing/glasses/tajaran/click_alt(mob/user)
-	. = ..()
-	if (!prescription_glasses || !user.can_perform_action(src, NEED_DEXTERITY | NEED_HANDS))
-		return
-	user.put_in_hands(prescription_glasses)
-	return CLICK_ACTION_SUCCESS
-
-/obj/item/clothing/glasses/tajaran/examine(mob/user)
-	. = ..()
-	if (prescription_glasses)
-		. += span_notice("Внутри установлены диоптрийные очки. [EXAMINE_HINT("Alt-Click")], чтобы вынуть их.")
-	else
-		. += span_notice("Сюда можно вставить диоптрийные очки.")
-
-/obj/item/clothing/glasses/tajaran/Exited(atom/movable/gone, direction)
-	. = ..()
-	if (gone == prescription_glasses)
-		prescription_glasses = null
-		detach_clothing_traits(TRAIT_NEARSIGHTED_CORRECTED)
-
-/obj/item/clothing/glasses/tajaran/Destroy()
-	if (prescription_glasses)
-		var/turf/destination = get_turf(src)
-		if (destination)
-			prescription_glasses.forceMove(destination)
-		else
-			QDEL_NULL(prescription_glasses)
-	return ..()
+	AddElement(/datum/element/tajaran_eyewear)
 
 /obj/item/clothing/glasses/tajaran/veil
 	name = "Tajaran veil"
@@ -126,7 +122,7 @@
 
 /obj/item/clothing/glasses/hud/health/tajaran_veil/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 
 /obj/item/clothing/glasses/hud/health/tajaran_visor
 	name = "Tajaran medical visor"
@@ -142,7 +138,7 @@
 
 /obj/item/clothing/glasses/hud/health/tajaran_visor/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 	AddElement(/datum/element/tajaran_visor_shape)
 
 /obj/item/clothing/glasses/hud/security/tajaran_veil
@@ -159,7 +155,7 @@
 
 /obj/item/clothing/glasses/hud/security/tajaran_veil/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 
 /obj/item/clothing/glasses/hud/security/tajaran_visor
 	name = "Tajaran security visor"
@@ -175,7 +171,7 @@
 
 /obj/item/clothing/glasses/hud/security/tajaran_visor/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 	AddElement(/datum/element/tajaran_visor_shape)
 
 /obj/item/clothing/glasses/science/tajaran_veil
@@ -192,7 +188,7 @@
 
 /obj/item/clothing/glasses/science/tajaran_veil/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 
 /obj/item/clothing/glasses/science/tajaran_visor
 	name = "Tajaran science visor"
@@ -208,7 +204,7 @@
 
 /obj/item/clothing/glasses/science/tajaran_visor/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 	AddElement(/datum/element/tajaran_visor_shape)
 
 /obj/item/clothing/glasses/meson/tajaran_veil
@@ -226,7 +222,7 @@
 
 /obj/item/clothing/glasses/meson/tajaran_veil/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 
 /obj/item/clothing/glasses/meson/tajaran_visor
 	name = "Tajaran engineering visor"
@@ -243,7 +239,7 @@
 
 /obj/item/clothing/glasses/meson/tajaran_visor/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 	AddElement(/datum/element/tajaran_visor_shape)
 
 /obj/item/clothing/glasses/material/tajaran_visor
@@ -260,7 +256,7 @@
 
 /obj/item/clothing/glasses/material/tajaran_visor/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 	AddElement(/datum/element/tajaran_visor_shape)
 
 /obj/item/clothing/glasses/hud/diagnostic/tajaran_visor
@@ -278,5 +274,5 @@
 
 /obj/item/clothing/glasses/hud/diagnostic/tajaran_visor/Initialize(mapload)
 	. = ..()
-	AddElement(/datum/element/tajaran_color_correction)
+	AddElement(/datum/element/tajaran_eyewear)
 	AddElement(/datum/element/tajaran_visor_shape)
