@@ -12,12 +12,14 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { TelecommsBlacklistScreen } from './TelecommsBlacklist';
 
 enum Screen {
   Main,
   MessageLogs,
   RequestLogs,
   Hacked,
+  TelecommsBlacklist,
 }
 
 type Data = {
@@ -324,6 +326,15 @@ const MainScreenNotAuth = (props: AuthScreenProps) => {
               </Table.Cell>
               <Table.Cell>Connects to the server</Table.Cell>
             </Table.Row>
+            <Table.Row>
+              <Table.Cell>
+                <Button
+                  content={'Чёрный список'}
+                  onClick={() => act('view_telecomms_blacklist')}
+                />
+              </Table.Cell>
+              <Table.Cell>Управляйте чёрным списком связи станции</Table.Cell>
+            </Table.Row>
           </Table>
         </Section>
       </Stack.Item>
@@ -383,6 +394,9 @@ export const MessageMonitor = (props) => {
                 {(screen === Screen.Main && <MainScreen />) ||
                   (screen === Screen.MessageLogs && <MessageLogsScreen />) ||
                   (screen === Screen.RequestLogs && <RequestLogsScreen />) ||
+                  (screen === Screen.TelecommsBlacklist && (
+                    <TelecommsBlacklistScreen />
+                  )) ||
                   (screen === Screen.Hacked && <HackedScreen />)}
               </Stack.Item>
               <Stack.Item>
