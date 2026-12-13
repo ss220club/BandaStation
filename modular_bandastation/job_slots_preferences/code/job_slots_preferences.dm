@@ -14,6 +14,8 @@
 /datum/job_character_selection
 	var/slot
 	var/randomized = FALSE
+	/// Only unconditional age randomization can be relied on before antagonist selection.
+	var/randomized_age = FALSE
 	var/age
 	var/species
 	var/error
@@ -39,6 +41,8 @@
 		return selection
 	if(selection.slot == default_slot)
 		selection.age = read_preference(/datum/preference/numeric/age)
+		if(!job.is_character_age_allowed(selection.age) && read_preference(/datum/preference/choiced/random_body) == RANDOM_ENABLED)
+			selection.randomized_age = should_randomize(GLOB.preference_entries[/datum/preference/numeric/age])
 		selection.species = read_preference(/datum/preference/choiced/species)
 		return selection
 
@@ -49,6 +53,10 @@
 	var/datum/preference/age_preference = GLOB.preference_entries[/datum/preference/numeric/age]
 	var/datum/preference/species_preference = GLOB.preference_entries[/datum/preference/choiced/species]
 	selection.age = age_preference.read(profile, src)
+	if(!job.is_character_age_allowed(selection.age))
+		var/datum/preference/random_body = GLOB.preference_entries[/datum/preference/choiced/random_body]
+		var/list/random_fields = SANITIZE_LIST(profile["randomise"])
+		selection.randomized_age = random_body.read(profile, src) == RANDOM_ENABLED && random_fields[age_preference.savefile_key] == RANDOM_ENABLED
 	selection.species = species_preference.read(profile, src) || /datum/species/human
 	if(!can_select_character_species(selection.species))
 		selection.species = /datum/species/human
@@ -59,7 +67,7 @@
 		return JOB_UNAVAILABLE_PROFILE
 	if(randomized)
 		return JOB_AVAILABLE
-	if(isnum(job.required_character_age) && (!isnum(age) || age < job.required_character_age))
+	if(!randomized_age && !job.is_character_age_allowed(age))
 		return JOB_UNAVAILABLE_AGE
 	if(!job.is_character_species_allowed(species))
 		return JOB_UNAVAILABLE_SPECIES

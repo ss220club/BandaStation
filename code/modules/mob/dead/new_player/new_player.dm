@@ -115,7 +115,8 @@
 	qdel(src)
 	return TRUE
 
-/proc/get_job_unavailable_error_message(retval, jobtitle)
+/// Explain a refused job, including the age of the effective profile when known.
+/proc/get_job_unavailable_error_message(retval, jobtitle, character_age)
 	switch(retval)
 		if(JOB_AVAILABLE)
 			return "[job_title_ru(jobtitle)] доступна для выбора."
@@ -132,7 +133,12 @@
 		if(JOB_UNAVAILABLE_ANTAG_INCOMPAT)
 			return "[job_title_ru(jobtitle)] несовместим с некоторыми выбранными вами ролями антагонистов."
 		if(JOB_UNAVAILABLE_AGE)
-			return "Ваш персонаж недостаточно стар для игры за [job_title_ru(jobtitle)]."
+			var/datum/job/job = SSjob.get_job(jobtitle)
+			var/minimum_age = job.get_required_character_age()
+			var/reason = "Минимальный возраст для должности «[job_title_ru(jobtitle)]» — [minimum_age] [declension_ru(minimum_age, "год", "года", "лет")]."
+			if(isnum(character_age))
+				reason += " Вашему персонажу [character_age] [declension_ru(character_age, "год", "года", "лет")]."
+			return reason
 		if(JOB_UNAVAILABLE_DONATOR)
 			var/datum/job/job = SSjob.get_job(jobtitle)
 			return "Для выбора профессии [job_title_ru(jobtitle)] нужен уровень доната [job.required_donator_level]."
@@ -411,7 +417,7 @@
 	var/invalid_body = QDELETED(spawning_mob)
 	if(!QDELETED(spawning_mob) && ishuman(spawning_mob))
 		var/mob/living/carbon/human/body = spawning_mob
-		invalid_body = (isnum(job.required_character_age) && body.age < job.required_character_age) || !job.is_character_species_allowed(body.dna?.species?.type)
+		invalid_body = !job.is_character_age_allowed(body.age) || !job.is_character_species_allowed(body.dna?.species?.type)
 	if(!invalid_body && request_mind?.late_joiner && istype(job, /datum/job/away_mission))
 		var/datum/job/away_mission/away_job = job
 		var/datum/roundstart_away_mission/mission = away_job.get_away_mission()

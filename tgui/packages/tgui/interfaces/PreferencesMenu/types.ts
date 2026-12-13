@@ -192,6 +192,7 @@ export type PreferencesMenuData = {
 
   job_bans?: string[];
   locked_donor_jobs?: Record<string, number>;
+  job_age_restrictions?: Record<string, { minimum: number; reason: string }>;
   donor_job_titles?: Record<string, string>;
   alt_job_titles: Record<string, string>;
   job_days_left?: Record<string, number>;

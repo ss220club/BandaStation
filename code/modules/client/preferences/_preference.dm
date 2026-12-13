@@ -167,8 +167,8 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	return create_default_value()
 
 /// Produce a random value for the purposes of character randomization.
-/// Will just create a default value by default.
-/datum/preference/proc/create_random_value(datum/preferences/preferences)
+/// The optional spawn job lets preferences respect its restrictions during generation.
+/datum/preference/proc/create_random_value(datum/preferences/preferences, datum/job/spawn_job)
 	return create_informed_default_value(preferences)
 
 /// Returns whether or not a preference can be randomized.
