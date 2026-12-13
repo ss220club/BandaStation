@@ -37,7 +37,7 @@
 	faction = list(FACTION_WILD_WEST)
 
 /obj/structure/wish_granter
-	name = "Исполнитель желаний"
+	name = "wish granter"
 	desc = "Вы уже не уверены в этом..."
 	icon = 'modular_bandastation/objects/icons/obj/structures/wish_granter.dmi'
 	icon_state = "wish_granter"
@@ -58,11 +58,11 @@
 /obj/structure/wish_granter/examine(mob/user)
 	. = ..()
 	if(IS_CULTIST(user))
-		. += span_cult("Ваше культистское чутьё подсказывает вам, что [name] искушает вас, дабы завладеть вашей душой.")
+		. += span_cult("Ваше культистское чутьё подсказывает вам, что [declent_ru(NOMINATIVE)] искушает вас, дабы завладеть вашей душой.")
 	if(!charges)
-		. += span_notice("[name] не подаёт никаких признаков активности.")
+		. += span_notice("[capitalize(declent_ru(NOMINATIVE))] не подаёт никаких признаков активности.")
 	else
-		. += span_notice("[name] излучает манящий кроваво-красный свет.")
+		. += span_notice("[capitalize(declent_ru(NOMINATIVE))] излучает манящий кроваво-красный свет.")
 
 /obj/structure/wish_granter/update_icon_state()
 	. = ..()
@@ -79,28 +79,26 @@
 	if(.)
 		return
 	if(!charges)
-		to_chat(user, span_notice("[name] никак не реагирует."))
+		to_chat(user, span_notice("[capitalize(declent_ru(NOMINATIVE))] никак не реагирует."))
 		return
 	if(!ishuman(user))
-		to_chat(user, span_warning("Вы чувствуете темное движение внутри [name], которого опасаются ваши инстинкты."))
+		to_chat(user, span_warning("Вы чувствуете темное движение внутри [declent_ru(GENITIVE)], которого опасаются ваши инстинкты."))
 		return
 	if(user.is_antag())
 		to_chat(user, span_notice("Что-то инстинктивно заставляет вас отстраниться."))
 		return
 	if(!insisting)
-		to_chat(user, span_cult("Ваше первое прикосновение заставляет [name] зашевелиться, прислушиваясь к вам. Вы действительно уверены, что хотите это сделать?"))
+		to_chat(user, span_cult("Ваше первое прикосновение заставляет [declent_ru(ACCUSATIVE)] зашевелиться, прислушиваясь к вам. Вы действительно уверены, что хотите это сделать?"))
 		insisting = TRUE
 		update_icon(UPDATE_ICON_STATE)
 		return
 
 	var/wish = tgui_input_list(user, "Вы хотите...", "Желание", list("Силу", "Богатство", "Бессмертие", "Покой"))
-	if(QDELETED(src) || QDELETED(user))
+	if(QDELETED(src))
 		return
-	if(isnull(wish))
+	if(QDELETED(user) || isnull(wish) || !charges || !ishuman(user) || !Adjacent(user) || user.incapacitated || user.is_antag())
 		insisting = FALSE
 		update_icon(UPDATE_ICON_STATE)
-		return
-	if(!charges || !ishuman(user) || !Adjacent(user) || user.incapacitated || user.is_antag())
 		return
 	grant_wish(user, wish)
 
@@ -139,14 +137,14 @@
 		to_chat(user, span_warning("Ваша плоть темнеет!"))
 		to_chat(user, span_warning("Ваше тело бурно реагирует на свет, однако естественным образом исцеляется в темноте..."))
 		output.Add(span_userdanger("Ваше желание исполнено, но какой ценой...?"))
-		output.Add(span_danger("[name] наказывает вас за ваш эгоизм, забирая душу и деформируя тело, чтобы оно соответствовало тьме в вашем сердце."))
+		output.Add(span_danger("[capitalize(declent_ru(NOMINATIVE))] наказывает вас за ваш эгоизм, забирая душу и деформируя тело, чтобы оно соответствовало тьме в вашем сердце."))
 		output.Add(span_revenbignotice("Вы теперь <b>Тень</b>, раса живущих во тьме гуманоидов."))
 		output.Add(span_revenboldnotice("Помимо ваших новых качеств, вы психически не изменились и сохраняете свою прежнюю личность."))
 		user.set_species(/datum/species/shadow)
 		user.regenerate_icons()
 	else
 		output.Add(span_boldnotice("Вы чувствуете, как избежали горькой судьбы..."))
-		output.Add(span_notice("Каким бы инопланетным разумом ни обладал [name], он удовлетворяет ваше желание.\nНаступает тишина..."))
+		output.Add(span_notice("Каким бы инопланетным разумом ни обладал [declent_ru(NOMINATIVE)], он удовлетворяет ваше желание.\nНаступает тишина..."))
 
 	to_chat(user, custom_boxed_message("red_box", output.Join("<br>")))
 	return TRUE
