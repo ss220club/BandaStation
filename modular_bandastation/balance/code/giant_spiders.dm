@@ -5,6 +5,8 @@
 	player_speed_modifier = -2.5
 	web_speed = 0.1
 
+/mob/living/basic/spider/giant/ambush/Initialize(mapload)
+	. = ..()
 	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web)
 
 /mob/living/basic/spider/giant/guard
@@ -64,6 +66,8 @@
 	speed = 4
 	player_speed_modifier = -2.5
 
+/mob/living/basic/spider/giant/tarantula/Initialize(mapload)
+	. = ..()
 	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web)
 
 /mob/living/basic/spider/giant/viper
