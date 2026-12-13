@@ -11,6 +11,7 @@ import { JobsPage, PremiumJobsPage } from './JobsPage';
 const jobs: ServerData['jobs'] = {
   departments: { Service: { color: '#86a928' } },
   jobs: {
+    Captain: { description: 'Lead the station', department: 'Service' },
     Bartender: { description: 'Serve drinks', department: 'Service' },
     Barber: { description: 'Cut hair', department: 'Service', donor_tier: 1 },
     'Bridge Assistant': {
@@ -20,7 +21,7 @@ const jobs: ServerData['jobs'] = {
     },
     Banker: { description: 'Run a bank', department: 'Service', donor_tier: 5 },
   },
-  jobs_sorted: ['Bartender', 'Barber', 'Bridge Assistant', 'Banker'],
+  jobs_sorted: ['Captain', 'Bartender', 'Barber', 'Bridge Assistant', 'Banker'],
 };
 
 function JobCatalog(props: { children: ReactNode }) {
@@ -44,6 +45,43 @@ function jobRow(title: string) {
 }
 
 afterEach(resetStore);
+
+it('blocks priorities for a young profile and lets the player clear an old choice', () => {
+  const data = {
+    active_slot: 1,
+    character_profiles: ['Первый', 'Второй'],
+    character_preferences: { misc: { joblessrole: JoblessRole.ReturnToLobby } },
+    job_preferences: [
+      { job: 'Captain', priority: JobPriority.High, assigned_profile_slot: 2 },
+    ],
+    overflow_role: 'Assistant',
+  };
+  store.set(gameDataAtom, {
+    ...data,
+    job_age_restrictions: {
+      Captain: { minimum: 30, reason: 'Минимальный возраст — 30 лет.' },
+    },
+  });
+  const view = render(<JobsPage />, { wrapper: JobCatalog });
+  const captain = jobRow('Капитан');
+  expect(captain.getByText('30+')).toBeTruthy();
+  expect(captain.queryByText('Выс.')).toBeNull();
+  expect(jobRow('Бармен').getByText('Выс.')).toBeTruthy();
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    fireEvent.click(captain.getByText('Откл.'));
+    expect(sendAct).toHaveBeenLastCalledWith('set_job_preference', {
+      job: 'Captain',
+      level: null,
+    });
+  } finally {
+    sendAct.mockRestore();
+  }
+
+  store.set(gameDataAtom, { ...data, job_age_restrictions: {} });
+  view.rerender(<JobsPage />);
+  expect(jobRow('Капитан').getByText('Выс.')).toBeTruthy();
+});
 
 it('shows all premium roles only on their own page and honors server locks', () => {
   store.set(gameDataAtom, {

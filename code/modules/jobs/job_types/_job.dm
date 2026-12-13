@@ -135,7 +135,7 @@
 	/// custom ringtone for this job
 	var/job_tone
 
-	/// Minimal character age for this job
+	/// Configured age requirement. Use get_required_character_age() for admission.
 	var/required_character_age
 
 	/// If set, look for a policy with this instead of the job title
@@ -146,6 +146,17 @@
 
 	///If set, adds this as the job icon map (from fontawesome5)
 	var/tgui_icon
+
+/// A server can set a higher minimum, but cannot waive the age floor for heads.
+/datum/job/proc/get_required_character_age()
+	if(job_flags & JOB_HEAD_OF_STAFF)
+		return max(HEAD_OF_STAFF_MIN_AGE, required_character_age || 0)
+	return required_character_age
+
+/// Check both the selected profile and the final character against the same age limit.
+/datum/job/proc/is_character_age_allowed(character_age)
+	var/minimum_age = get_required_character_age()
+	return !isnum(minimum_age) || (isnum(character_age) && character_age >= minimum_age)
 
 /// Whether the player meets the job's donation or station trait requirement.
 /datum/job/proc/can_access_donor_job(client/player_client)
@@ -612,10 +623,7 @@
 	if(fully_randomize || randomise_job_slot)  // BANDASTATION EDIT - Pref Job Slots - OLD: if(fully_randomize)
 		player_client.prefs.apply_prefs_to(src)
 
-		if(require_human)
-			randomize_human_appearance(~RANDOMIZE_SPECIES)
-		else
-			randomize_human_appearance()
+		randomize_human_appearance(require_human ? ~RANDOMIZE_SPECIES : ALL, job)
 
 		if (require_human)
 			set_species(/datum/species/human)
@@ -627,7 +635,7 @@
 		var/is_antag = (player_client.mob.mind in GLOB.pre_setup_antags)
 		if(require_human)
 			player_client.prefs.randomise["species"] = FALSE
-		player_client.prefs.safe_transfer_prefs_to(src, TRUE, is_antag)
+		player_client.prefs.safe_transfer_prefs_to(src, TRUE, is_antag, spawn_job = job)
 		if(require_human && !ishumanbasic(src))
 			set_species(/datum/species/human)
 			dna.species.roundstart_changed = TRUE

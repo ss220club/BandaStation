@@ -10,4 +10,9 @@
 	target.age = value
 
 /datum/preference/numeric/age/create_informed_default_value(datum/preferences/preferences)
-	return rand(max(minimum, 21), min(maximum, 50))
+	return create_random_value(preferences)
+
+/// Keep the usual random age range unless the job requires an older character.
+/datum/preference/numeric/age/create_random_value(datum/preferences/preferences, datum/job/spawn_job)
+	var/lower_bound = max(minimum, 21, spawn_job?.get_required_character_age() || 0)
+	return rand(lower_bound, max(lower_bound, min(maximum, 50)))

@@ -23,6 +23,20 @@
 		return FALSE
 	return TRUE
 
+/// Resolve the roundstart profile again whenever its age or slot might have changed.
+/datum/preference_middleware/jobs/proc/get_age_restriction(datum/job/job)
+	var/minimum_age = job.get_required_character_age()
+	if(!isnum(minimum_age))
+		return null
+	var/datum/job_character_selection/selection = preferences.select_job_character(job)
+	if(selection.get_eligibility(job) == JOB_UNAVAILABLE_AGE)
+		. = list(
+			"minimum" = minimum_age,
+			"reason" = get_job_unavailable_error_message(JOB_UNAVAILABLE_AGE, job.title, selection.age),
+		)
+	qdel(selection)
+
+/// Always allow clearing a preference after a profile change makes it unavailable.
 /datum/preference_middleware/jobs/proc/set_job_preference(list/params, mob/user)
 	var/job_title = params["job"]
 	var/level = params["level"]
@@ -37,7 +51,7 @@
 
 	if (job.faction != FACTION_STATION)
 		return FALSE
-	if (!isnull(level) && !job.can_access_donor_job(user.client))
+	if (!isnull(level) && (!job.can_access_donor_job(user.client) || get_age_restriction(job)))
 		return FALSE
 
 	if (!preferences.set_job_preference_level(job, level))
@@ -147,8 +161,12 @@
 /datum/preference_middleware/jobs/get_ui_data(mob/user)
 	var/list/data = list()
 	var/list/locked_donor_jobs = list()
+	var/list/job_age_restrictions = list()
 	var/list/donor_job_titles = list()
 	for(var/datum/job/job as anything in SSjob.joinable_occupations)
+		var/list/age_restriction = get_age_restriction(job)
+		if(age_restriction)
+			job_age_restrictions[job.title] = age_restriction
 		if(!job.can_access_donor_job(user.client))
 			locked_donor_jobs[job.title] = job.required_donator_level
 		if(istype(job, /datum/job/donor))
@@ -157,6 +175,7 @@
 				donor_job_titles[job.title] = preferences.get_donor_job_title(job, selection.slot)
 			qdel(selection)
 	data["locked_donor_jobs"] = locked_donor_jobs
+	data["job_age_restrictions"] = job_age_restrictions
 	data["donor_job_titles"] = donor_job_titles
 	data["alt_job_titles"] = preferences.alt_job_titles
 

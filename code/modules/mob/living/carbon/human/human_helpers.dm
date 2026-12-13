@@ -251,7 +251,7 @@
 
 
 /// Fully randomizes everything according to the given flags.
-/mob/living/carbon/human/proc/randomize_human_appearance(randomize_flags = ALL)
+/mob/living/carbon/human/proc/randomize_human_appearance(randomize_flags = ALL, datum/job/spawn_job)
 	var/datum/preferences/preferences = new(new /datum/client_interface)
 
 	for (var/datum/preference/preference as anything in get_preferences_in_priority_order())
@@ -259,7 +259,7 @@
 			continue
 
 		if (preference.is_randomizable())
-			preference.apply_to_human(src, preference.create_random_value(preferences), preferences)
+			preference.apply_to_human(src, preference.create_random_value(preferences, spawn_job), preferences)
 
 	fully_replace_character_name(real_name, generate_random_mob_name())
 

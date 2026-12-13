@@ -126,7 +126,7 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 		"jobIcon" = job.tgui_icon,
 		"character_profile" = character_profile,
 		"public_title" = selection.error ? null : requester.prefs.get_donor_job_title(job, selection.slot),
-		"unavailable_reason" = availability == JOB_AVAILABLE ? null : get_job_unavailable_error_message(availability, job.title),
+		"unavailable_reason" = availability == JOB_AVAILABLE ? null : get_job_unavailable_error_message(availability, job.title, selection.age),
 	)
 	qdel(selection)
 	return job_data

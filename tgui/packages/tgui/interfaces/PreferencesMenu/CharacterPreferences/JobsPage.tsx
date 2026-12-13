@@ -195,6 +195,7 @@ function JobRow(props: JobRowProps) {
 
   let rightSide: ReactNode;
   const donorTier = data.locked_donor_jobs?.[name];
+  const ageRestriction = data.job_age_restrictions?.[name];
   const experienceNeeded = data.job_required_experience?.[name];
   const daysLeft = data.job_days_left ? data.job_days_left[name] : 0;
 
@@ -225,6 +226,18 @@ function JobRow(props: JobRowProps) {
     );
   } else if (data.job_bans && data.job_bans.indexOf(name) !== -1) {
     rightSide = <Stack.Item className="restricted ban">Забанен</Stack.Item>;
+  } else if (ageRestriction) {
+    rightSide = (
+      <>
+        <JobSlotDropdown name={name} />
+        <Tooltip content={ageRestriction.reason}>
+          <Stack.Item className="restricted">
+            <b>{ageRestriction.minimum}+</b>
+          </Stack.Item>
+        </Tooltip>
+        {priority && <Button onClick={createSetPriority(null)}>Откл.</Button>}
+      </>
+    );
   } else {
     rightSide = (
       <>
@@ -280,7 +293,14 @@ function JobRow(props: JobRowProps) {
   return (
     <Stack.Item className={className}>
       <Stack fill align="center">
-        <Tooltip content={job.description} position="bottom-start">
+        <Tooltip
+          content={
+            ageRestriction
+              ? `${ageRestriction.reason} ${job.description}`
+              : job.description
+          }
+          position="bottom-start"
+        >
           <Stack.Item grow className="job-name">
             {!!job.job_icon && (
               <img
