@@ -44,7 +44,11 @@
 
 /datum/crafting_recipe/tajaran_eyewear/mat_visor
 	result = /obj/item/clothing/glasses/material/tajaran_visor
-	reqs = list(/obj/item/clothing/glasses/tajaran/visor = 1, /obj/item/clothing/glasses/material = 1)
+	reqs = list(/obj/item/clothing/glasses/tajaran/visor = 1, /obj/item/clothing/glasses/material/mining = 1)
+
+/datum/crafting_recipe/tajaran_eyewear/diag_veil
+	result = /obj/item/clothing/glasses/hud/diagnostic/tajaran_veil
+	reqs = list(/obj/item/clothing/glasses/tajaran/veil = 1, /obj/item/clothing/glasses/hud/diagnostic = 1)
 
 /datum/crafting_recipe/tajaran_eyewear/diag_visor
 	result = /obj/item/clothing/glasses/hud/diagnostic/tajaran_visor

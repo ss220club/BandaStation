@@ -101,7 +101,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_veil/worn
 	icon_state = "/obj/item/clothing/glasses/hud/health/tajaran_veil"
 	post_init_icon_state = "tajblind"
-	greyscale_colors = "#71CDB5"
+	greyscale_colors = "#24A5DE"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -113,7 +113,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_visor/worn
 	icon_state = "/obj/item/clothing/glasses/hud/health/tajaran_visor"
 	post_init_icon_state = "tajvisor_a"
-	greyscale_colors = "#71CDB5"
+	greyscale_colors = "#24A5DE"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -129,7 +129,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_veil/worn
 	icon_state = "/obj/item/clothing/glasses/hud/security/tajaran_veil"
 	post_init_icon_state = "tajblind"
-	greyscale_colors = "#ED816C"
+	greyscale_colors = "#DB380C"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -141,7 +141,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_visor/worn
 	icon_state = "/obj/item/clothing/glasses/hud/security/tajaran_visor"
 	post_init_icon_state = "tajvisor_a"
-	greyscale_colors = "#ED816C"
+	greyscale_colors = "#DB380C"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -157,7 +157,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_veil/worn
 	icon_state = "/obj/item/clothing/glasses/science/tajaran_veil"
 	post_init_icon_state = "tajblind"
-	greyscale_colors = "#CA94DF"
+	greyscale_colors = "#AB4BE5"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -169,7 +169,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_visor/worn
 	icon_state = "/obj/item/clothing/glasses/science/tajaran_visor"
 	post_init_icon_state = "tajvisor_a"
-	greyscale_colors = "#CA94DF"
+	greyscale_colors = "#AB4BE5"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -185,7 +185,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_veil/worn
 	icon_state = "/obj/item/clothing/glasses/meson/tajaran_veil"
 	post_init_icon_state = "tajblind"
-	greyscale_colors = "#A8CC76"
+	greyscale_colors = "#59C135"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -197,7 +197,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_visor/worn
 	icon_state = "/obj/item/clothing/glasses/meson/tajaran_visor"
 	post_init_icon_state = "tajvisor_a"
-	greyscale_colors = "#A8CC76"
+	greyscale_colors = "#59C135"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
@@ -213,13 +213,25 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_visor/worn
 	icon_state = "/obj/item/clothing/glasses/material/tajaran_visor"
 	post_init_icon_state = "tajvisor_a"
-	greyscale_colors = "#9BC3ED"
+	greyscale_colors = "#5DEEE5"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
 /obj/item/clothing/glasses/material/tajaran_visor/Initialize(mapload)
 	. = ..()
 	AddElement(/datum/element/tajaran_visor_shape)
+
+/obj/item/clothing/glasses/hud/diagnostic/tajaran_veil
+	name = "Tajaran diagnostic veil"
+	desc = "Показывает состояние ИИ, киборгов и другой техники."
+	icon = 'icons/map_icons/clothing/_clothing.dmi'
+	greyscale_config = /datum/greyscale_config/tajaran_veil
+	greyscale_config_worn = /datum/greyscale_config/tajaran_veil/worn
+	icon_state = "/obj/item/clothing/glasses/hud/diagnostic/tajaran_veil"
+	post_init_icon_state = "tajblind"
+	greyscale_colors = "#DE8328"
+	inhand_icon_state = "glasses"
+	gender = NEUTER
 
 /obj/item/clothing/glasses/hud/diagnostic/tajaran_visor
 	name = "Tajaran diagnostic visor"
@@ -229,7 +241,7 @@
 	greyscale_config_worn = /datum/greyscale_config/tajaran_visor/worn
 	icon_state = "/obj/item/clothing/glasses/hud/diagnostic/tajaran_visor"
 	post_init_icon_state = "tajvisor_a"
-	greyscale_colors = "#FFAD65"
+	greyscale_colors = "#DE8328"
 	inhand_icon_state = "glasses"
 	gender = NEUTER
 
