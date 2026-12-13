@@ -20,11 +20,11 @@
 	else
 		to_chat(user, span_notice("Вы произносите про себя: «[verse]»"))
 
-#define SISTER_DOME_DAMAGE_PER_100_STAMINA 550
+#define SISTER_DOME_DAMAGE_PER_100_STAMINA 1200
 
 /datum/action/cooldown/legendary_sword/sister_dome
 	name = "Световой купол"
-	desc = "Пустите свет по лезвию, чтобы укрыть всех в радиусе двух клеток. Те, кто был внутри, могут выйти и вернуться. 100 единиц выносливости хватает на 550 единиц поглощённого урона. Когда выносливость иссякнет, купол лопнет. Нажмите ещё раз, чтобы рассеять купол."
+	desc = "Пустите свет по лезвию, чтобы укрыть всех в радиусе двух клеток. Те, кто был внутри, могут выйти и вернуться. За 100 единиц выносливости купол поглощает 1200 урона. Когда выносливость иссякнет, купол лопнет. Нажмите ещё раз, чтобы рассеять купол."
 	button_icon = 'modular_bandastation/weapon/icons/melee/sister_dome_action.dmi'
 	button_icon_state = "sister_dome"
 	check_flags = AB_CHECK_CONSCIOUS | AB_CHECK_INCAPACITATED | AB_CHECK_HANDS_BLOCKED | AB_CHECK_LYING | AB_CHECK_OPEN_TURF
@@ -235,6 +235,15 @@
 	user.visible_message(span_notice("От клинка по рукам [user.declent_ru(GENITIVE)] разливается белый свет и окутывает всю фигуру."), span_notice("Свет Сестры окутывает вас. Клинок в ваших руках становится легче."))
 	StartCooldown()
 	return TRUE
+
+/// Only substitute the lit blade's impact while this particular sword sustains Dawn.
+/obj/item/dualsaber/legendary_saber/sister/play_melee_impact_sound(atom/origin, impact_sound, volume)
+	if(impact_sound == hit_wield && isliving(loc))
+		var/mob/living/wielder = loc
+		var/datum/status_effect/sister_dawn/dawn = wielder.has_status_effect(/datum/status_effect/sister_dawn)
+		if(dawn?.saber == src)
+			return ..(origin, 'modular_bandastation/weapon/sound/melee/sister_dawn_hit.ogg', volume)
+	return ..()
 
 /// The extra force and shorter swing delay belong to the wielded blade for the life of its aura.
 /datum/status_effect/sister_dawn

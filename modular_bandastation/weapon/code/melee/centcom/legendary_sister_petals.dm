@@ -2,12 +2,10 @@
 #define SISTER_PETAL_RISE_TIME (0.8 SECONDS)
 #define SISTER_PETAL_FLIGHT_TIME (0.4 SECONDS)
 #define SISTER_PETAL_WAVE_INTERVAL (0.4 SECONDS)
-#define SISTER_PETAL_DAMAGE 18
-#define SISTER_PETAL_ICON 'modular_bandastation/weapon/icons/melee/sister_petals.dmi'
 
 /datum/action/cooldown/legendary_sword/sister_petals
 	name = "Серебряная метель"
-	desc = "Выберите место в пределах семи клеток. Вокруг вас поднимутся клинки и рассыплются на серебряные лепестки. Через 1,2 секунды три волны пройдут по отмеченной области 3×3. Каждая наносит 18 урона всем, кроме вас. Из метели можно выйти, от неё защищают броня и укрытия. Если погасить или выпустить меч, метель прервётся."
+	desc = "Выберите место в пределах семи клеток. Из земли по обе стороны от вас поднимутся призрачные копии Светлой Сестры. Два ряда мечей рассыплются на белые лепестки. Через 1,2 секунды по области 3×3 пройдут три волны. Они наносят 20, 30 и 40 урона всем, кроме вас. Из метели можно выйти, от неё защищают броня и укрытия. Если погасить или выпустить меч, метель прервётся."
 	button_icon = 'modular_bandastation/weapon/icons/melee/sister_petals_action.dmi'
 	button_icon_state = "sister_petals"
 	required_bond = 100
@@ -45,7 +43,13 @@
 	var/turf/center
 	var/list/markers = list()
 	var/list/blades = list()
-	var/waves_left = 3
+	var/static/list/wave_damage = list(20, 30, 40)
+	var/static/list/wave_sounds = list(
+		'modular_bandastation/weapon/sound/melee/sister_petals_wave.ogg',
+		'modular_bandastation/weapon/sound/melee/sister_petals_wave2.ogg',
+		'modular_bandastation/weapon/sound/melee/sister_petals_finale.ogg',
+	)
+	var/current_wave = 0
 	var/phase_timer
 
 /datum/status_effect/sister_petals/on_apply(obj/item/dualsaber/legendary_saber/saber, required_bond, turf/center)
@@ -57,16 +61,26 @@
 
 	for(var/turf/tile as anything in RANGE_TURFS(1, center))
 		if(sister_petals_clear_path(owner.loc, tile) && sister_petals_clear_path(center, tile))
-			markers += new /obj/effect/temp_visual/sister_petals/mark(tile)
-	var/facing = get_dir(owner, center) || owner.dir
+			var/direction = get_dir(center, tile)
+			markers += new /obj/effect/temp_visual/sister_petals/mark(tile, direction ? "mark_edge" : "mark", direction)
+	var/facing = owner.loc == center ? owner.dir : angle2dir(delta_to_angle(center.x - owner.x, center.y - owner.y))
+	var/list/stride = dir2offset(facing)
 	for(var/side in list(turn(facing, 90), turn(facing, -90)))
 		var/turf/flank = get_step(owner, side)
 		if(!flank)
 			continue
-		for(var/turf/tile in list(flank, get_step(flank, facing), get_step(flank, turn(facing, 180))))
-			if(sister_petals_clear_path(owner.loc, tile) && sister_petals_clear_path(tile, center))
-				blades += new /obj/effect/temp_visual/sister_petals/rise(tile)
-	owner.visible_message(span_warning("По обе стороны от [owner.declent_ru(GENITIVE)] поднимаются серебряные клинки!"), span_notice("Светлая Сестра отзывается звоном. Вокруг вас поднимаются клинки."))
+		for(var/offset in -2 to 2)
+			var/turf/tile = locate(flank.x + offset * stride[1], flank.y + offset * stride[2], flank.z)
+			if(!sister_petals_clear_path(owner.loc, tile) || !sister_petals_clear_path(tile, center))
+				continue
+			var/obj/effect/temp_visual/sister_petals/rise/blade = new(tile, "rise[abs(offset)]")
+			// Keep the tall blades clear of each other and the wielder.
+			if(!stride[1])
+				blade.pixel_x += (tile.y - flank.y) * 5
+			else if(!stride[2])
+				blade.pixel_y += (flank.y - owner.y) * 12
+			blades += blade
+	owner.visible_message(span_warning("По обе стороны от [owner.declent_ru(GENITIVE)] из земли поднимаются призрачные копии Светлой Сестры!"), span_notice("Светлая Сестра отзывается звоном. Из земли по обе стороны от вас поднимаются её копии."))
 	playsound(owner, 'modular_bandastation/weapon/sound/melee/sister_petals_rise.ogg', 45, FALSE)
 	phase_timer = addtimer(CALLBACK(src, PROC_REF(release_petals)), SISTER_PETAL_RISE_TIME, TIMER_STOPPABLE)
 	return TRUE
@@ -87,7 +101,7 @@
 	if(!can_continue())
 		qdel(src)
 
-/// Animate the six streams from their real starting tiles to the locked target.
+/// The blades burst into petals, arc upwards and converge on the original target.
 /datum/status_effect/sister_petals/proc/release_petals()
 	phase_timer = null
 	if(!can_continue())
@@ -97,9 +111,14 @@
 	for(var/obj/effect/temp_visual/sister_petals/blade as anything in blades)
 		if(QDELETED(blade))
 			continue
-		blade.icon_state = "swarm"
-		blade.transform = matrix().Turn(dir2angle(get_dir(blade, center)) - 90)
-		animate(blade, pixel_x = (center.x - blade.x) * ICON_SIZE_X, pixel_y = (center.y - blade.y) * ICON_SIZE_Y, time = SISTER_PETAL_FLIGHT_TIME, easing = QUAD_EASING | EASE_IN)
+		var/dx = (center.x - blade.x) * ICON_SIZE_X
+		var/dy = (center.y - blade.y) * ICON_SIZE_Y
+		blade.icon_state = pick("flight", "flight_wide", "flight_spiral")
+		blade.layer = ABOVE_MOB_LAYER
+		blade.transform = matrix().Turn(delta_to_angle(dx, dy) - 90)
+		flick(blade.icon_state, blade)
+		animate(blade, pixel_x = blade.base_pixel_x + round(dx * 0.35), pixel_y = blade.base_pixel_y + round(dy * 0.35) + 12, time = SISTER_PETAL_FLIGHT_TIME / 2, easing = SINE_EASING | EASE_IN)
+		animate(pixel_x = blade.base_pixel_x + dx, pixel_y = blade.base_pixel_y + dy, time = SISTER_PETAL_FLIGHT_TIME / 2)
 	phase_timer = addtimer(CALLBACK(src, PROC_REF(strike_wave)), SISTER_PETAL_FLIGHT_TIME, TIMER_STOPPABLE)
 
 /datum/status_effect/sister_petals/proc/strike_wave()
@@ -108,40 +127,57 @@
 		qdel(src)
 		return
 	QDEL_LIST(blades)
-	playsound(center, 'modular_bandastation/weapon/sound/melee/sister_petals_wave.ogg', 40, TRUE)
+	current_wave++
+	var/damage = wave_damage[current_wave]
+	playsound(center, wave_sounds[current_wave], 40, FALSE)
 	var/list/struck = list()
 	for(var/obj/effect/temp_visual/sister_petals/mark/marker as anything in markers)
 		var/turf/tile = get_turf(marker)
 		if(!sister_petals_clear_path(owner.loc, tile) || !sister_petals_clear_path(center, tile))
 			continue
-		var/obj/effect/temp_visual/sister_petals/swarm/petals = new(tile)
-		var/angle = tile == center ? (3 - waves_left) * 45 : dir2angle(get_dir(tile, center)) - 90
-		petals.transform = matrix().Turn(angle)
+		// Each direction holds one tile of the same vortex. Cover cuts out that tile.
+		var/direction = get_dir(center, tile)
+		new /obj/effect/temp_visual/sister_petals/swarm(tile, direction ? "edge[current_wave]" : "core[current_wave]", direction)
 		for(var/mob/living/victim in tile)
 			if(victim == owner || victim.stat == DEAD || (victim in struck))
 				continue
 			struck += victim
-			if(!victim.check_block(saber, SISTER_PETAL_DAMAGE, "рой серебряных лепестков", MELEE_ATTACK))
+			if(!victim.check_block(saber, damage, "рой белых лепестков", MELEE_ATTACK))
 				var/armor = victim.run_armor_check(BODY_ZONE_CHEST, MELEE, silent = TRUE)
-				if(victim.apply_damage(SISTER_PETAL_DAMAGE, BRUTE, BODY_ZONE_CHEST, armor, wound_bonus = CANT_WOUND, sharpness = SHARP_EDGED, attacking_item = saber))
+				if(victim.apply_damage(damage, BRUTE, BODY_ZONE_CHEST, armor, wound_bonus = CANT_WOUND, sharpness = SHARP_EDGED, attacking_item = saber))
 					log_combat(owner, victim, "struck with Silver Blizzard using", saber)
 			if(QDELETED(src))
 				return
-	if(--waves_left == 0)
+	if(current_wave == length(wave_damage))
 		qdel(src)
 		return
 	phase_timer = addtimer(CALLBACK(src, PROC_REF(strike_wave)), SISTER_PETAL_WAVE_INTERVAL, TIMER_STOPPABLE)
 
 /obj/effect/temp_visual/sister_petals
-	name = "серебряные лепестки"
-	icon = SISTER_PETAL_ICON
-	icon_state = "swarm"
+	name = "белые лепестки"
+	icon = 'modular_bandastation/weapon/icons/melee/sister_petals.dmi'
+	icon_state = "core1"
 	randomdir = FALSE
 	duration = 3 SECONDS
+	blocks_emissive = EMISSIVE_BLOCK_NONE
+
+/obj/effect/temp_visual/sister_petals/Initialize(mapload, sprite, direction)
+	. = ..()
+	if(direction)
+		setDir(direction)
+	if(sprite)
+		icon_state = sprite
+	flick(icon_state, src)
 
 /obj/effect/temp_visual/sister_petals/rise
-	name = "призрачный клинок"
-	icon_state = "rise"
+	name = "призрачная копия Светлой Сестры"
+	icon = 'modular_bandastation/weapon/icons/melee/sister_petals_blades.dmi'
+	icon_state = "rise0"
+	pixel_x = -16
+	pixel_y = -16
+	base_pixel_x = -16
+	base_pixel_y = -16
+	layer = BELOW_MOB_LAYER
 
 /obj/effect/temp_visual/sister_petals/mark
 	name = "отблески Серебряной метели"
@@ -155,5 +191,3 @@
 #undef SISTER_PETAL_RISE_TIME
 #undef SISTER_PETAL_FLIGHT_TIME
 #undef SISTER_PETAL_WAVE_INTERVAL
-#undef SISTER_PETAL_DAMAGE
-#undef SISTER_PETAL_ICON
