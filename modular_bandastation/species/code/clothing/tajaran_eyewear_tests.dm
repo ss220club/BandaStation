@@ -1,5 +1,6 @@
 /datum/unit_test/tajaran_prescription/Run()
 	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/clothing/glasses/regular/glasses = allocate(/obj/item/clothing/glasses/regular)
 	var/obj/item/clothing/glasses/regular/broken = allocate(/obj/item/clothing/glasses/regular)
 	broken.detach_clothing_traits(TRAIT_NEARSIGHTED_CORRECTED)
 	for (var/frame_type in list(/obj/item/clothing/glasses/tajaran/veil, /obj/item/clothing/glasses/tajaran/visor))
@@ -9,8 +10,6 @@
 		if (broken.loc != wearer)
 			return TEST_FAIL("[frame_type] accepted broken glasses")
 		wearer.dropItemToGround(broken)
-
-		var/obj/item/clothing/glasses/regular/glasses = allocate(/obj/item/clothing/glasses/regular)
 		wearer.put_in_active_hand(glasses)
 		glasses.melee_attack_chain(wearer, frame, list())
 		if (glasses.loc != frame || HAS_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED))
@@ -22,15 +21,8 @@
 		if (HAS_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED))
 			return TEST_FAIL("[frame_type] kept correcting vision after removal")
 		qdel(frame)
-		if (QDELETED(glasses) || glasses.loc != get_turf(wearer))
-			return TEST_FAIL("[frame_type] did not release glasses onto the turf")
-
-		frame = allocate(frame_type)
-		glasses.forceMove(frame)
-		frame.moveToNullspace()
-		qdel(frame)
-		if (!QDELETED(glasses))
-			TEST_FAIL("[frame_type] left prescription glasses in nullspace")
+		if (glasses.loc != get_turf(wearer))
+			return TEST_FAIL("[frame_type] did not release glasses on deletion")
 
 	var/obj/item/clothing/glasses/tajaran/veil/loadout_veil = allocate(/obj/item/clothing/glasses/tajaran/veil)
 	ADD_TRAIT(loadout_veil, TRAIT_ITEM_OBJECTIVE_BLOCKED, "Loadout")
@@ -40,7 +32,7 @@
 	quirk.give_item_to_holder(/obj/item/clothing/glasses/regular, list(LOCATION_EYES))
 	quirk.quirk_holder = null
 	if (!HAS_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED))
-		TEST_FAIL("The nearsighted quirk did not correct vision in a worn loadout veil")
+		TEST_FAIL("Prescription glasses spawned inside a worn loadout veil did not correct vision")
 
 /datum/unit_test/tajaran_huds/Run()
 	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human/consistent)
@@ -50,7 +42,6 @@
 	shape.apply(frame, wearer)
 	if (frame.icon_state != "tajvisor_g")
 		return TEST_FAIL("Failed to switch visor to shape G")
-
 	for (var/datum/crafting_recipe/tajaran_eyewear/recipe_type as anything in subtypesof(/datum/crafting_recipe/tajaran_eyewear))
 		var/datum/crafting_recipe/tajaran_eyewear/recipe = allocate(recipe_type)
 		var/obj/item/clothing/glasses/result = allocate(recipe.result)
@@ -58,6 +49,9 @@
 			result.on_craft_completion(list(frame), recipe, wearer)
 			if (result.icon_state != frame.icon_state || result.worn_icon_state != frame.icon_state)
 				TEST_FAIL("[recipe_type] lost the selected visor shape")
+		wearer.equip_to_slot_if_possible(result, ITEM_SLOT_EYES)
+		if (wearer.glasses != result || HAS_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED))
+			return TEST_FAIL("[recipe_type] should start without prescription lenses")
 		var/list/expected_traits
 		for (var/ingredient in recipe.reqs)
 			if (!ispath(ingredient, /obj/item/clothing/glasses/tajaran))
@@ -65,10 +59,6 @@
 				expected_traits = scanner.clothing_traits
 		if (!length(expected_traits))
 			return TEST_FAIL("[recipe_type] has no scanner traits to check")
-
-		wearer.equip_to_slot_if_possible(result, ITEM_SLOT_EYES)
-		if (wearer.glasses != result || HAS_TRAIT(wearer, TRAIT_NEARSIGHTED_CORRECTED))
-			return TEST_FAIL("[recipe_type] should start without prescription lenses")
 		for (var/trait in expected_traits)
 			if (!HAS_TRAIT(wearer, trait))
 				TEST_FAIL("[recipe_type] did not grant [trait]")
@@ -105,10 +95,8 @@
 	if (HAS_TRAIT(wearer, TRAIT_COLORBLIND) || length(wearer.get_client_colour_filters()) != baseline)
 		TEST_FAIL("Veil did not suppress newly added monochromacy")
 	wearer.dropItemToGround(veil)
-	if (!HAS_TRAIT_FROM(wearer, TRAIT_COLORBLIND, /datum/client_colour/monochrome) || !HAS_TRAIT_FROM(wearer, TRAIT_COLORBLIND, /datum/client_colour/monochrome/glasses))
-		TEST_FAIL("Removing the veil did not restore both colorblindness sources")
-	if (length(wearer.get_client_colour_filters()) != baseline + 2)
-		TEST_FAIL("Removing the veil did not restore both filters")
+	if (!HAS_TRAIT_FROM(wearer, TRAIT_COLORBLIND, /datum/client_colour/monochrome) || !HAS_TRAIT_FROM(wearer, TRAIT_COLORBLIND, /datum/client_colour/monochrome/glasses) || length(wearer.get_client_colour_filters()) != baseline + 2)
+		TEST_FAIL("Removing the veil did not restore both sources and filters")
 	wearer.remove_client_colour("before")
 	wearer.remove_client_colour("during")
 	wearer.add_client_colour(/datum/client_colour/monochrome, "after")

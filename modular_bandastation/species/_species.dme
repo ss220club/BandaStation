@@ -6,8 +6,7 @@
 #include "code/clothing/tajaran_eyewear.dm"
 #include "code/clothing/tajaran_eyewear_crafting.dm"
 #include "code/clothing/tajaran_eyewear_loadout.dm"
-#include "code/clothing/tajaran_color_correction.dm"
-//Test file
+
 #if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)
 #include "code/clothing/tajaran_eyewear_tests.dm"
 #endif

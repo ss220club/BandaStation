@@ -4,18 +4,11 @@
 	time = 2 SECONDS
 	tool_behaviors = list(TOOL_SCREWDRIVER, TOOL_WIRECUTTER)
 	crafting_flags = CRAFT_SKIP_MATERIALS_PARITY
-	blacklist = list(
-		/obj/item/clothing/glasses/hud/health/tajaran_veil,
-		/obj/item/clothing/glasses/hud/health/tajaran_visor,
-		/obj/item/clothing/glasses/hud/security/tajaran_veil,
-		/obj/item/clothing/glasses/hud/security/tajaran_visor,
-		/obj/item/clothing/glasses/science/tajaran_veil,
-		/obj/item/clothing/glasses/science/tajaran_visor,
-		/obj/item/clothing/glasses/meson/tajaran_veil,
-		/obj/item/clothing/glasses/meson/tajaran_visor,
-		/obj/item/clothing/glasses/material/tajaran_visor,
-		/obj/item/clothing/glasses/hud/diagnostic/tajaran_visor,
-	)
+
+/datum/crafting_recipe/tajaran_eyewear/New()
+	. = ..()
+	for (var/ingredient in reqs)
+		LAZYADD(blacklist, subtypesof(ingredient))
 
 /datum/crafting_recipe/tajaran_eyewear/med_veil
 	result = /obj/item/clothing/glasses/hud/health/tajaran_veil
