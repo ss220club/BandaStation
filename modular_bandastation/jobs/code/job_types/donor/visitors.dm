@@ -317,7 +317,7 @@
 	head = /obj/item/clothing/head/hats/intern
 	ear_right = /obj/item/radio/headset/headset_cent
 	shoes = /obj/item/clothing/shoes/laceup
-	back = /obj/item/mod/control/pre_equipped/magnate/junior_officer
+	back = /obj/item/mod/control/pre_equipped/responsory/commander/junior_officer
 	belt = /obj/item/modular_computer/pda/heads/centcom
 	l_hand = /obj/item/storage/briefcase
 	box = /obj/item/storage/box/survival/centcom

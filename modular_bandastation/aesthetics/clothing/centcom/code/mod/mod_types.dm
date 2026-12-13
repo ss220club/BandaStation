@@ -17,10 +17,7 @@
 		/obj/item/mod/module/jump_jet,
 	)
 
-/// A captain-grade MODsuit configured for Central Command junior officers.
-/obj/item/mod/control/pre_equipped/magnate/junior_officer
-	theme = /datum/mod_theme/magnate/junior_officer
-	starting_frequency = MODLINK_FREQ_CENTCOM
-	req_access = list(ACCESS_CENT_GENERAL)
+/// Keep the officer's dress uniform on at spawn while using the ERT commander's full kit.
+/obj/item/mod/control/pre_equipped/responsory/commander/junior_officer
 	activate_on_outfit_equip = FALSE
 

@@ -59,14 +59,3 @@
 			),
 		),
 	)
-
-/// Magnate protection and performance in a Responsory shell for junior officers.
-/datum/mod_theme/magnate/junior_officer
-	name = "junior officer responsory"
-	desc = "A Responsory-pattern MODsuit issued to Nanotrasen's junior officers."
-	extended_desc = "This Central Command suit uses Magnate armor and systems under a Responsory exterior."
-	default_skin = "responsory"
-
-/datum/mod_theme/magnate/junior_officer/New()
-	variants = list("responsory" = variants["magnate"])
-	return ..()
