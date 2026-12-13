@@ -4,10 +4,17 @@
 	/// Requests received by a second CentCom headset.
 	var/list/received = list()
 
+/datum/unit_test/srt_escort_request/Destroy()
+	// The temporary job can reach the garbage collector before the minds that reference it.
+	for(var/datum/mind/officer_mind in allocated)
+		officer_mind.set_assigned_role(SSjob.get_job_type(/datum/job/unassigned))
+	return ..()
+
 /datum/unit_test/srt_escort_request/Run()
 	var/datum/job/donor/navy_junior_officer/job = allocate(__IMPLIED_TYPE__)
 	var/mob/living/carbon/human/officer = allocate(/mob/living/carbon/human/consistent)
 	officer.mind_initialize()
+	allocated += officer.mind
 	officer.mind.set_assigned_role(job)
 	officer.equipOutfit(job.outfit)
 	job.after_spawn(officer)
@@ -22,6 +29,7 @@
 
 	var/mob/living/carbon/human/replacement = allocate(/mob/living/carbon/human/consistent)
 	replacement.mind_initialize()
+	allocated += replacement.mind
 	replacement.mind.set_assigned_role(job)
 	var/datum/client_interface/other_client = allocate(__IMPLIED_TYPE__)
 	replacement.mock_client = other_client
