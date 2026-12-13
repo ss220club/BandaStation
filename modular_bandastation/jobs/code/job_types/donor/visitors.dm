@@ -277,7 +277,7 @@
 /datum/job/donor/navy_junior_officer
 	title = "Nanotrasen Navy Junior Officer"
 	alternate_titles = list("Младший офицер Центрального командования", "Младший офицер флота Нанотрейзен")
-	description = "Собирайте сведения для Центрального командования, ведите переписку и согласовывайте поручения с представителем Нанотрейзен и капитаном."
+	description = "Собирайте сведения для Центрального командования, ведите переписку и согласовывайте поручения с представителем Нанотрейзен и капитаном. Чтобы вызвать оперативника СРТ для личной охраны, воспользуйтесь пультом из портфеля."
 	required_donator_level = DONATOR_TIER_5
 	config_tag = "NAVY_JUNIOR_OFFICER"
 	display_order = JOB_DISPLAY_ORDER_DONOR_NAVY_JUNIOR_OFFICER
@@ -291,11 +291,21 @@
 	paycheck_department = ACCOUNT_CIV
 	job_flags = parent_type::job_flags | JOB_ANTAG_PROTECTED
 	donor_spawn_landmark = JOB_ASSISTANT
+	/// The escort slot is shared by all holders of this post during the shift.
+	var/srt_dispatched = FALSE
+	/// Prevent overlapping radio requests and ghost polls.
+	var/srt_polling = FALSE
+	/// An unanswered call can be repeated after one minute.
+	COOLDOWN_DECLARE(srt_retry)
 
 /datum/job/donor/navy_junior_officer/after_spawn(mob/living/spawned, client/player_client)
 	. = ..()
 	var/datum/component/cyberpsychosis/cyberpsychosis = spawned.GetComponent(/datum/component/cyberpsychosis)
 	cyberpsychosis?.grant_elite_tolerance()
+	var/obj/item/storage/briefcase/briefcase = spawned.is_holding_item_of_type(/obj/item/storage/briefcase)
+	if(!srt_dispatched && spawned.mind && briefcase && !(locate(/obj/item/srt_escort_remote) in briefcase))
+		var/obj/item/srt_escort_remote/remote = new(briefcase)
+		remote.officer_ref = WEAKREF(spawned.mind)
 
 /datum/outfit/job/donor/navy_junior_officer
 	name = "Nanotrasen Navy Junior Officer"

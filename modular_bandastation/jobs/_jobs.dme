@@ -19,6 +19,7 @@
 #include "code/job_types/blueshield/landmarks.dm"
 #include "code/job_types/blueshield/pda.dm"
 #include "code/job_types/blueshield/trim.dm"
+#include "code/job_types/srt_escort.dm"
 
 // Detective job
 #include "code/job_types/detective/detective.dm"
