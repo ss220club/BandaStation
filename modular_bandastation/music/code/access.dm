@@ -1,10 +1,7 @@
 /// Check the active profession rather than an item, displayed title, or ID card.
 /proc/is_music_artist(atom/user)
 	var/mob/living/player = user
-	if(!istype(player))
-		return FALSE
-	var/datum/job/role = player.mind?.assigned_role
-	return istype(role, /datum/job/donor/musician) || istype(role, /datum/job/away_mission/diner/musician)
+	return istype(player) && istype(player.mind?.assigned_role, /datum/job/donor/musician)
 
 /// Instrument extensions and disk recording use the same profession boundary.
 /datum/song/proc/can_use_advanced_music(atom/user)

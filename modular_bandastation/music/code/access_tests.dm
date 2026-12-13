@@ -29,10 +29,6 @@
 	player_client.donator_level = DONATOR_TIER_5
 	if(!musician.can_access_donor_job(player_client))
 		Fail("T5 did not unlock Musician.", __FILE__, __LINE__)
-	var/datum/job/diner_musician = allocate(/datum/job/away_mission/diner/musician)
-	player_client.donator_level = 0
-	if(!diner_musician.can_access_donor_job(player_client))
-		Fail("A player without a subscription could not join as the diner musician.", __FILE__, __LINE__)
 	var/obj/item/instrument/guitar/instrument = allocate(/obj/item/instrument/guitar, run_loc_floor_bottom_left)
 	var/datum/song/song = instrument.song
 	var/mob/living/carbon/human/consistent/player = allocate_player()
@@ -69,12 +65,11 @@
 	if(!song.playing)
 		Fail("Notes stopped after a role change despite being public.", __FILE__, __LINE__)
 	song.stop_playing()
-	for(var/datum/job/performer as anything in list(musician, diner_musician))
-		player.mind.assigned_role = performer
-		var/list/musician_ui = song.ui_data(player)
-		var/list/metadata = song.ui_static_data(player)
-		if(!musician_ui["advanced_music_access"] || !islist(metadata["possible_instruments"]) || !islist(metadata["sequence_document"]))
-			Fail("[performer.type] could not access the advanced editor and its MIDI document.", __FILE__, __LINE__)
+	player.mind.assigned_role = musician
+	var/list/musician_ui = song.ui_data(player)
+	var/list/metadata = song.ui_static_data(player)
+	if(!musician_ui["advanced_music_access"] || !islist(metadata["possible_instruments"]) || !islist(metadata["sequence_document"]))
+		Fail("The modular UI lost base instrument metadata or the MIDI document.", __FILE__, __LINE__)
 	var/raw = json_encode(list("version" = 1, "title" = "Forbidden upload", "notes" = list(), "tempos" = list(list("time" = 0, "bpm" = 120)), "tracks" = list()))
 	var/split = round(length(raw) / 2)
 	song.receive_music_document(list("id" = "role-change", "kind" = "sequence", "index" = 0, "count" = 2, "part" = copytext(raw, 1, split)), player)

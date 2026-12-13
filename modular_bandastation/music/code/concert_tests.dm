@@ -62,7 +62,7 @@
 
 /datum/unit_test/concert_disk_custody/Run()
 	var/mob/living/carbon/human/consistent/artist = allocate_player()
-	artist.mind.assigned_role = allocate(/datum/job/away_mission/diner/musician)
+	artist.mind.assigned_role = allocate(/datum/job/donor/musician)
 	var/obj/machinery/concert_player/first = allocate(/obj/machinery/concert_player, run_loc_floor_bottom_left)
 	var/obj/machinery/concert_player/second = allocate(/obj/machinery/concert_player, run_loc_floor_bottom_left)
 	first.set_is_operational(TRUE)

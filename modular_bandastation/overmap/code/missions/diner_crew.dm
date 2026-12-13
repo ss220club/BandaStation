@@ -20,6 +20,21 @@
 	outfit = /datum/outfit/job/diner/manager
 	plasmaman_outfit = /datum/outfit/plasmaman/diner/manager
 
+/datum/job/away_mission/diner/manager/get_spawn_message_information()
+	. = ..()
+	var/area/diner = GLOB.areas_by_type[/datum/roundstart_away_mission/diner::fixed_site_area]
+	var/obj/structure/safe/safe = locate() in diner
+	if(safe)
+		. += "Сейф с деньгами закусочной стоит слева от копира. Поверните диск влево до <b>[safe.tumblers[1]]</b>, затем вправо до <b>[safe.tumblers[2]]</b>. Если нужное число уже выставлено, сделайте полный оборот."
+
+/// The diner's double-barrel starts with the same rubber rounds as the spare box.
+/obj/item/gun/ballistic/shotgun/doublebarrel/diner
+	accepted_magazine_type = /obj/item/ammo_box/magazine/internal/shot/dual/rubbershot
+
+/// Rubber load for the diner's starting equipment.
+/obj/item/ammo_box/magazine/internal/shot/dual/rubbershot
+	ammo_type = /obj/item/ammo_casing/shotgun/rubbershot
+
 /// Cooks meals and keeps the diner stocked.
 /datum/job/away_mission/diner/chef
 	title = "Шеф-повар закусочной"
@@ -36,13 +51,13 @@
 	outfit = /datum/outfit/job/diner/waiter
 	plasmaman_outfit = /datum/outfit/plasmaman/diner/waiter
 
-/// Plays live music for the diner's guests.
-/datum/job/away_mission/diner/musician
-	title = "Музыкант закусочной"
-	description = "Выступайте в закусочной «Хряк Форсаж» с гитарой и синтезатором. Готовьте аранжировки в секвенсоре и записывайте музыку на диски для концертного проигрывателя."
-	tgui_icon = FA_ICON_MUSIC
-	outfit = /datum/outfit/job/diner/musician
-	plasmaman_outfit = /datum/outfit/plasmaman/diner/musician
+/// Watches the entrance and keeps order in the dining room.
+/datum/job/away_mission/diner/guard
+	title = "Охранник закусочной"
+	description = "Следите за порядком у входа и в зале «Хряка Форсаж». Улаживайте споры, провожайте дебоширов к выходу и оказывайте первую помощь пострадавшим."
+	tgui_icon = FA_ICON_SHIELD_ALT
+	outfit = /datum/outfit/job/diner/guard
+	plasmaman_outfit = /datum/outfit/plasmaman/diner/guard
 
 /// Keeps the dining room and staff areas clean.
 /datum/job/away_mission/diner/janitor
@@ -64,9 +79,9 @@
 /obj/effect/landmark/away_mission/diner/waiter
 	job_type = /datum/job/away_mission/diner/waiter
 
-/// Musician's starting position in the dining room.
-/obj/effect/landmark/away_mission/diner/musician
-	job_type = /datum/job/away_mission/diner/musician
+/// Guard's starting position at the entrance to the dining room.
+/obj/effect/landmark/away_mission/diner/guard
+	job_type = /datum/job/away_mission/diner/guard
 
 /// Janitor's starting position near cleaning supplies.
 /obj/effect/landmark/away_mission/diner/janitor
@@ -115,9 +130,10 @@
 	assignment = /datum/job/away_mission/diner/waiter::title
 	trim_state = "trim_waiter"
 
-/datum/id_trim/diner/musician
-	assignment = /datum/job/away_mission/diner/musician::title
-	trim_state = "trim_musician"
+/datum/id_trim/diner/guard
+	assignment = /datum/job/away_mission/diner/guard::title
+	trim_icon = /datum/id_trim/job/donor/guard::trim_icon
+	trim_state = /datum/id_trim/job/donor/guard::trim_state
 
 /datum/id_trim/diner/janitor
 	assignment = /datum/job/away_mission/diner/janitor::title
@@ -154,16 +170,22 @@
 	uniform = /obj/item/clothing/under/misc/assistantformal/diner
 	belt = /obj/item/storage/bag/tray
 
-/datum/outfit/job/diner/musician
-	name = /datum/job/away_mission/diner/musician::title
-	jobtype = /datum/job/away_mission/diner/musician
-	id_trim = /datum/id_trim/diner/musician
-	uniform = /obj/item/clothing/under/suit/tuxedo/diner
-	shoes = /obj/item/clothing/shoes/laceup
-	l_hand = /obj/item/instrument/guitar
+/datum/outfit/job/diner/guard
+	name = /datum/job/away_mission/diner/guard::title
+	jobtype = /datum/job/away_mission/diner/guard
+	id_trim = /datum/id_trim/diner/guard
+	uniform = /obj/item/clothing/under/misc/bouncer/diner
+	suit = /obj/item/clothing/suit/jacket/leather/armored
+	gloves = /obj/item/clothing/gloves/color/black
+	shoes = /obj/item/clothing/shoes/jackboots
+	glasses = /obj/item/clothing/glasses/sunglasses
+	belt = /obj/item/radio
+	suit_store = /obj/item/gun/ballistic/shotgun/lethal
+	l_pocket = /obj/item/restraints/handcuffs
 	backpack_contents = list(
-		/obj/item/instrument/piano_synth = 1,
-		/obj/item/concert_disk = 1,
+		/obj/item/storage/box/lethalshot = 1,
+		/obj/item/flashlight = 1,
+		/obj/item/storage/medkit/emergency = 1,
 	)
 
 /datum/outfit/job/diner/janitor
