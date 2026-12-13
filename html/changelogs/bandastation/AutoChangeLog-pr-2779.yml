@@ -1,0 +1,4 @@
+author: "Drsmail"
+delete-after: True
+changes:
+  - bugfix: "устранено дублирование перевода в названии пожарной сигнализации"
