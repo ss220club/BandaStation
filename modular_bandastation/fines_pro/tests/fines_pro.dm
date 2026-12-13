@@ -29,6 +29,11 @@
 	var/obj/machinery/ntnet_relay/relay = EASY_ALLOCATE()
 	relay.set_is_operational(TRUE)
 
+/datum/unit_test/fines_pro/Destroy()
+	// Issued citations retain their authors and aren't allocated by the test harness.
+	QDEL_LIST(target.citations)
+	return ..()
+
 /datum/unit_test/fines_pro/proc/open_pda()
 	pda = EASY_ALLOCATE()
 	pda.long_ranged = TRUE
