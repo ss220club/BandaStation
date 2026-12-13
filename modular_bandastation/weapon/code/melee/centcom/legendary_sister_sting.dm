@@ -88,6 +88,9 @@
 		victim.stop_pulling()
 		if(!next || !victim.Move(next, direction, DELAY_TO_GLIDE_SIZE(SISTER_STING_PULL_STEP_TIME)) || victim.loc != next)
 			break
+		if(step_number == 1)
+			playsound(current, 'modular_bandastation/weapon/sound/melee/sister_sting_pull.ogg', 40, FALSE)
+		new /obj/effect/temp_visual/dir_setting/sister_sting_recall(current, direction)
 		current = next
 		sleep(SISTER_STING_PULL_STEP_TIME)
 	if(QDELETED(src))
@@ -95,9 +98,12 @@
 	if(can_recall(user) && victim.loc == current && user.Adjacent(victim))
 		var/datum/embedding/sister_sting/sting = target
 		var/obj/item/sword = sting.parent
+		if(current != user.loc)
+			new /obj/effect/temp_visual/dir_setting/sister_sting_recall(current, get_dir(victim, user))
 		victim.visible_message(span_notice("Клинок Светлой Сестры выскальзывает из раны и возвращается к [user.declent_ru(DATIVE)]."), span_notice("Светлая Сестра выскальзывает из вашей раны."))
 		sting.remove_embedding() // Also removes this temporary action.
-		user.put_in_hands(sword)
+		if(user.put_in_hands(sword))
+			playsound(user, 'modular_bandastation/weapon/sound/melee/sister_sting_recall.ogg', 45, FALSE)
 		return
 	returning = FALSE
 	build_all_button_icons(UPDATE_BUTTON_STATUS)
@@ -221,6 +227,7 @@
 	blade_visual = new(victim)
 	blade_visual.setDir(flight_dir)
 	victim.vis_contents += blade_visual
+	flick("impact", blade_visual)
 	playsound(victim, 'modular_bandastation/weapon/sound/melee/sister_sting_hit.ogg', 55, FALSE)
 
 /datum/embedding/sister_sting/process_effect(seconds_per_tick)
@@ -278,6 +285,17 @@
 	vis_flags = VIS_INHERIT_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	blocks_emissive = EMISSIVE_BLOCK_NONE
+
+/// Each ribbon traces a completed step of the pull, including the final return to the wielder.
+/obj/effect/temp_visual/dir_setting/sister_sting_recall
+	icon = SISTER_STING_ICON
+	icon_state = "recall"
+	pixel_x = -16
+	base_pixel_x = -16
+	pixel_y = -16
+	base_pixel_y = -16
+	blocks_emissive = EMISSIVE_BLOCK_NONE
+	duration = 0.4 SECONDS
 
 #undef SISTER_STING_ICON
 #undef SISTER_STING_PULL_STEP_TIME

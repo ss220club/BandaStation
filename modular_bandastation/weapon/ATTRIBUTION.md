@@ -36,13 +36,13 @@ The supplied recordings listed below are by **konu_shi**. Permission to use thes
 
 ## Light Sister
 
-The Dome, Silver Sting and Dawn action icons and effects in `icons/melee/` adapt Light Sister's Normandy blade (`norm_dualsabernormandy1`) and its in-hand sprites. The gauntlet grip, blade glint, dome, embedded blade and Dawn aura were drawn for these abilities. The artwork follows the repository's CC BY-SA 3.0 asset license.
+The Dome, Silver Sting and Dawn action icons and effects in `icons/melee/` adapt Light Sister's Normandy blade (`norm_dualsabernormandy1`) and its in-hand sprites. The gauntlet grip, blade glint and embedded blade were drawn for these abilities. The new shell and shatter animation in `sister_dome.dmi`, flight, impact and recall effects in `sister_sting.dmi`, and sunburst and blade highlights in `sister_dawn.dmi` and `sister_dawn_blade.dmi` build on these sprites and Silver Blizzard's white petals. The artwork follows the repository's CC BY-SA 3.0 asset license.
 
-`icons/melee/sister_petals_action.dmi` contains the original Silver Blizzard action icon. The rising swords, target markers and swirling petals are in `icons/melee/sister_petals.dmi`. Both files use the same CC BY-SA 3.0 asset license.
+`icons/melee/sister_petals_action.dmi` contains the original Silver Blizzard action icon. The rising swords in `icons/melee/sister_petals_blades.dmi` use the north-facing `flight` sprite from `icons/melee/sister_sting.dmi` and dissolve into white petals. The target marker and three waves of the vortex are in `icons/melee/sister_petals.dmi`. All three files use the same CC BY-SA 3.0 asset license.
 
-Silver Blizzard uses edits of Light Sister's existing recordings. In `sound/melee/`, `sister_petals_rise.ogg` layers the ignition from `norm_saberon.ogg`, `sister_petals_flight.ogg` combines the Silver Sting throw with `norm_saberoff.ogg`, and `sister_petals_wave.ogg` is a short cut of the ordinary `norm_saberhit.ogg` impact.
+The five Silver Blizzard cues in `sound/melee/` use Light Sister's ignition, power-down, impact and the original Silver Sting throw (`norm_saberon.ogg`, `norm_saberoff.ogg`, `norm_saberhit.ogg` and the version of `sister_sting_throw.ogg` in commit `8bb348d8da5`). The rise and flight lead into three separate cuts (`sister_petals_wave.ogg`, `sister_petals_wave2.ogg` and `sister_petals_finale.ogg`). The steel accents, air movement and petal rustle are layered edits of the repository's `sound/items/unsheath.ogg`, `sound/items/weapons/parry.ogg`, `sound/items/weapons/thudswoosh.ogg` and `sound/effects/rustle/rustle3.ogg`.
 
-The dome and Silver Sting sound effects use the original Normandy ignition, power-down and impact recordings (`norm_saberon.ogg`, `norm_saberoff.ogg` and `norm_saberhit.ogg`). **mnvrse** is the author of the additional recording mixed into `sister_dome_open.ogg` and the three recordings used for `sister_dawn.ogg` (`saberon_savage.mp3`, `saberoff_savage.mp3` and `saberbodyhit3.mp3`).
+The Dome (`sister_dome_open.ogg`, `sister_dome_break.ogg`), Silver Sting (`sister_sting_throw.ogg`, `sister_sting_hit.ogg`, `sister_sting_pull.ogg`, `sister_sting_recall.ogg`) and Dawn (`sister_dawn.ogg`, `sister_dawn_hit.ogg`) use new mixes of the same three Normandy blade recordings and the steel, movement and rustle samples above. Silver Sting's impact and catch also use the repository's `sound/items/sheath.ogg`. The shield resonance and Dawn's ringing harmonics are filtered delays of the blade samples.
 
 ## Dark Star
 

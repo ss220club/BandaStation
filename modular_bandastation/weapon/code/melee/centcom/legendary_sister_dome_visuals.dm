@@ -45,7 +45,7 @@
 	saber = null
 	return ..()
 
-/// The opening wave settles into the sustained shell after four frames.
+/// The opening wave settles into the sustained shell as the blade glint fades.
 /obj/effect/sister_dome_visual/proc/finish_forming()
 	icon_state = "dome"
 	if(!QDELETED(caster) && saber?.loc == caster)
