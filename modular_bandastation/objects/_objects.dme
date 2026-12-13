@@ -97,6 +97,7 @@
 #include "code/items/implants/cyberimp_eye.dm"
 #include "code/items/storage/backpack.dm"
 #include "code/items/storage/belt.dm"
+#include "code/items/storage/custom_vendor_box.dm"
 #include "code/items/storage/death_implant_box.dm"
 #include "code/items/storage/duffelbag.dm"
 #include "code/items/storage/garment.dm"

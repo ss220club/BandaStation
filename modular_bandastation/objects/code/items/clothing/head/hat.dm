@@ -287,3 +287,12 @@
 	icon_state = "ussp_hat_komandir"
 	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/head/hats.dmi'
 
+// MARK: Port Prime
+/obj/item/clothing/head/hats/black_cap
+	name = "black cap"
+	desc = "Низкая чёрная кепка с коротким козырьком."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/head/hats.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/head/hats.dmi'
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+	icon_state = "black_cap"

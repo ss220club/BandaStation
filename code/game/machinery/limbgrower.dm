@@ -32,8 +32,8 @@
 		SPECIES_PLASMAMAN,
 		SPECIES_ETHEREAL,
 		SPECIES_CERULEAN,
+		SPECIES_TAJARAN, // BANDASTATION EDIT - Digitigrade Tajaran limb designs
 		RND_CATEGORY_LIMBS_OTHER,
-		RND_CATEGORY_LIMBS_DIGITIGRADE,
 	)
 
 /obj/machinery/limbgrower/Initialize(mapload)
@@ -265,7 +265,9 @@
 
 	var/built_typepath = being_built.build_path
 	if(ispath(built_typepath, /obj/item/bodypart))
-		build_limb(create_buildpath())
+		if(astype(being_built, /datum/design/bodypart)?.build_limb_from_cat)
+			built_typepath = create_buildpath()
+		build_limb(built_typepath)
 	else
 		//Just build whatever it is
 		new built_typepath(loc)
@@ -286,9 +288,15 @@
 	/// The limb we're making with our buildpath, so we can edit it.
 	//i need to create a body part manually using a set icon (otherwise it doesn't appear)
 	var/obj/item/bodypart/limb = new buildpath(loc)
-	limb.name = "\improper synthetic [selected_category] [limb.ru_plaintext_zone[PREPOSITIONAL]]"
-	limb.limb_id = selected_category
 	limb.species_color = "#62A262"
+	// BANDASTATION EDIT START - Localized limb names and digitigrade sprites
+	if(limb.bodytype & BODYTYPE_DIGITIGRADE)
+		limb.name = "\improper синтетическая дигитиградная [limb.ru_plaintext_zone[NOMINATIVE] || limb.plaintext_zone] ([selected_category])"
+		limb.update_limb(dropping_limb = TRUE)
+	else
+		limb.name = "\improper synthetic [selected_category] [limb.ru_plaintext_zone[PREPOSITIONAL] || limb.plaintext_zone]"
+		limb.limb_id = selected_category
+	// BANDASTATION EDIT END - Localized limb names and digitigrade sprites
 	limb.update_icon_dropped()
 
 ///Returns a valid limb typepath based on the selected option
