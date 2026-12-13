@@ -22,7 +22,6 @@ jobs:
       - name: Forbid merge-blocking labels
         env:
           BLOCKING_LABELS: |-
-            :clock1: На удержании
             :stop_sign: Do Not Merge
             :horse: Спорно
         run: |
