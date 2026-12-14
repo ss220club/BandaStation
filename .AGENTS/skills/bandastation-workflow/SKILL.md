@@ -1,20 +1,16 @@
 ---
 name: bandastation-workflow
-description: Work on BandaStation DM, tgui, maps and ports with task state and the build pipeline.
+description: Выбор проектных инструкций BandaStation для изменений, портирования, проверок и ревью.
 ---
 
 # Работа с BandaStation
 
-Начни с [AGENTS.md](../../../AGENTS.md), [контекста](../../PROJECT_CONTEXT.md) и [правил работы](../../WORKFLOW_RULES.md). Для нескольких этапов выбери явный TaskId по [TASK_STATE](../../TASK_STATE.md).
+Начни с [корневых правил](../../../AGENTS.md). Выбери относящийся к задаче раздел.
 
-Меняй только запрошенное поведение и необходимые для него места. Попутные рефакторы, переименования, форматирование и исправления соседних проблем не входят в задачу; рефактор допустим по прямому запросу либо при конкретной необходимости для её решения. Выбирай минимально достаточные проверки. Не добавляй и не расширяй тесты, если существующих проверок или точного ручного сценария достаточно; обязательные проверки проекта сохраняются.
-
-Проследи entrypoint → include → вызовы → состояние → потребитель. Выбирай место правки по текущей реализации и задаче; сохраняй контракты вызовов, результата и побочных эффектов. Legacy-комментарии `SS220 EDIT` / `BANDASTATION EDIT` в новых правках не добавляй. Не добавляй комментарии об авторстве ИИ и границах агентских правок; используй Git diff.
-
-Код-стайл: [STYLE](../../../.github/guides/STYLE.md), [STANDARDS](../../../.github/guides/STANDARDS.md), [AUTODOC](../../../.github/guides/AUTODOC.md). Проверяй реальные includes и потребителя, а не только наличие файла.
-
-Сборка идёт через `tools/build/build.bat`. Для переводов редактируй TOML fragments, не generated `ru_names.toml`. Различай compile, targeted tests, DM runtime и веб-кадр. Весь diff к базе проверяй по контракту задачи.
-
-Для TGUI-интерфейсов соблюдай единый чеклист: `tgui-core` компоненты + `em`/`rem` и CSS-токены темы вместо `px` и raw-цветов; `ui_interact` + защита `UI_CLOSE` + `ui_static_data`/`useMemo`; визуальная проверка в `tgui-preview`; затем `tgui tgui-lint tgui-test`, `dreamchecker`, правила `tools/ci/check_grep.sh` и `dm-test` (удаляя временный `TEST_FOCUS` до коммита).
-
-Общие инструкции и утилиты версионируются; task state и машинный MCP config локальны. Установка и реальные MCP-проверки — [TOOLS](../../TOOLS.md). Перед коммитом: `tools/agents/repo/local-only.ps1 -Action check`, выбранные пути и `git diff --check`.
+- [DM](../bandastation-dm/SKILL.md) — жизненный цикл, сигналы, тесты.
+- [TGUI](../bandastation-tgui/SKILL.md) — контракт DM и проверка окна.
+- [Имена предметов](../../PROJECT_CONTEXT.md#имена-предметов) — ключи переводов и падежи.
+- [Карты](../bandastation-maps/SKILL.md) — чтение, сравнение и применение изменений.
+- [Ревью](../../CODE_REVIEW.md) — проверка diff и уровень доказательств.
+- [Проверки](../../VERIFICATION.md) — выбор проверок и подготовка PR.
+- [Инструменты](../../TOOLS.md) — диагностика и установка.

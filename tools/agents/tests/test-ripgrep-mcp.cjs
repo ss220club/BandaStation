@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { randomUUID } = require('node:crypto');
-const installed = path.join(process.env.LOCALAPPDATA, 'BandaStation/agent-tools/ripgrep/node_modules/@modelcontextprotocol/sdk/dist/cjs');
+const installed = path.join(require('../mcp/runtime.cjs').runtimePath('ripgrep'), 'node_modules/@modelcontextprotocol/sdk/dist/cjs');
 const { Client } = require(path.join(installed, 'client/index.js'));
 const { StdioClientTransport } = require(path.join(installed, 'client/stdio.js'));
 async function main() {
@@ -24,10 +24,7 @@ async function main() {
   try {
     await client.connect(transport);
     const { tools } = await client.listTools();
-    const config = fs.readFileSync(path.join(root, '.codex/config.toml'), 'utf8');
-    const section = config.split('[mcp_servers.bandastation-ripgrep]')[1].split('[mcp_servers.')[0];
-    const allowed = section.match(/enabled_tools\s*=\s*\[([\s\S]*?)\]/);
-    for (const [, name] of allowed[1].matchAll(/"([^"]+)"/g)) assert.ok(tools.some(tool => tool.name === name), name);
+    require('./mcp-config.cjs').checkConfiguredTools(root, 'ripgrep', tools);
     assert.ok(tools.every(tool => tool.annotations.readOnlyHint && !tool.annotations.destructiveHint));
     const relative = path.relative(root, childDir);
     const literal = await call('search', { path: relative, pattern: 'Найти: literal[1] $()' });
@@ -36,9 +33,13 @@ async function main() {
     assert.equal((await call('search', { path: relative, pattern: '--pre=never-run' })).matches.length, 1);
     assert.equal((await call('search', { path: relative, pattern: '^/datum/', regex: true })).matches.length, 1);
     assert.equal((await call('search', { path: relative, pattern: 'absent-token' })).matches.length, 0);
-    assert.equal((await call('search', { path: relative, pattern: 'needle', maxResults: 1 })).matches.length, 1);
+    const limited = await call('search', { path: relative, pattern: 'needle', maxResults: 1 });
+    assert.equal(limited.matches.length, 1);
+    assert.equal(limited.truncated, true);
     assert.equal((await call('list-files', { path: relative, filePattern: '*.dm' })).matches.length, 1);
-    assert.ok((await call('count-matches', { path: relative, pattern: 'needle' })).matches[0].endsWith(':3'));
+    const counted = await call('count-matches', { path: relative, pattern: 'needle', maxResults: 1 });
+    assert.ok(counted.matches[0].endsWith(':3'));
+    assert.equal(counted.truncated, false);
     assert.ok((await call('list-file-types', {})).matches.length);
     for (const args of [{ path: '..', pattern: 'anything' }, { path: '.git/config', pattern: 'anything' }, { path: relative, pattern: 'anything', maxResults: 999 }, { path: relative, pattern: 'anything', command: 'unsafe' }]) {
       assert.ok((await client.callTool({ name: 'search', arguments: args })).isError, 'Invalid search was accepted');

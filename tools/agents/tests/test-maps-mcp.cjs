@@ -5,14 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 assert.ok(fs.existsSync(path.join(__dirname, '../mcp/maps-mcp.cjs')), 'Maps MCP launcher is not implemented');
-const cache = path.join(process.env.LOCALAPPDATA, 'BandaStation/agent-tools');
-const sdk = ['maps', 'ripgrep'].map(name => path.join(cache, name, 'node_modules/@modelcontextprotocol/sdk/dist/cjs')).find(name => fs.existsSync(name));
-assert.ok(sdk, 'Install tools/agents/setup-maps.ps1 before the SDK smoke');
+const cache = require('../mcp/runtime.cjs').runtimePath('maps');
+const sdk = path.join(cache, 'node_modules/@modelcontextprotocol/sdk/dist/cjs');
+assert.ok(fs.existsSync(sdk), 'Install tools/agents/setup-maps.ps1 before the SDK smoke');
 const { Client } = require(path.join(sdk, 'client/index.js'));
 const { StdioClientTransport } = require(path.join(sdk, 'client/stdio.js'));
 
 async function lifecycle(earlyExit = false) {
-  const { spawnSync } = require('node:child_process');
   const root = path.resolve(__dirname, '../../..');
   const fixture = path.join(root, 'task_state', 'maps-mcp-lifecycle-'+randomUUID());
   const worker = path.join(fixture, 'tools/agents/maps/worker.py');
@@ -22,7 +21,7 @@ async function lifecycle(earlyExit = false) {
   const version = fs.readFileSync(path.join(root, 'dependencies.sh'), 'utf8').match(/^export PYTHON_VERSION=([^\r\n]+)/m)[1];
   const python = path.resolve(process.env.TG_BOOTSTRAP_CACHE || path.join(root, 'tools/bootstrap/.cache'), 'python-'+version, 'python.exe');
   const client = new Client({ name: 'maps-owned-process-lifecycle', version: '1.0.0' });
-  const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(cache, 'maps/index.mjs')], cwd: root, env: { ...process.env, BANDASTATION_WORKSPACE: fixture, BANDASTATION_MAPS_PYTHON: python }, stderr: 'pipe' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(cache, 'index.mjs')], cwd: root, env: { ...process.env, BANDASTATION_WORKSPACE: fixture, BANDASTATION_MAPS_PYTHON: python }, stderr: 'pipe' });
   let pids;
   try {
     await client.connect(transport);
@@ -47,7 +46,6 @@ async function lifecycle(earlyExit = false) {
     console.log(earlyExit ? 'PASS: real SDK cleanup after early worker exit with inherited descendant pipes' : 'PASS: real SDK shutdown terminates only its owned Python worker process tree');
   } finally {
     await client.close();
-    if (pids) for (const pid of [pids.parent, pids.descendant]) spawnSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { shell: false, windowsHide: true, stdio: 'ignore', timeout: 5000 });
     if (path.dirname(fixture) !== path.join(root, 'task_state') || !path.basename(fixture).startsWith('maps-mcp-lifecycle-') || fs.lstatSync(fixture).isSymbolicLink()) throw new Error('Unexpected lifecycle cleanup path');
     fs.rmSync(fixture, { recursive: true, force: true });
   }
@@ -61,8 +59,14 @@ async function main() {
   const original = '//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE\n"a" = (\n/turf/open/space,\n/area/space)\n\n(1,1,1) = {"\na\na\n"}\n(2,1,1) = {"\na\na\n"}\n';
   fs.writeFileSync(filename, original);
   const source = { path: path.relative(root, filename) };
+  const artifacts = path.join(root, 'task_state', 'map-tools');
+  const generated = new Set();
   const client = new Client({ name: 'bandastation-maps-smoke', version: '1.0.0' });
-  const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(__dirname, '../mcp/maps-mcp.cjs')], cwd: root, stderr: 'pipe' });
+  const transport = new StdioClientTransport({
+    command: process.execPath, args: [path.join(__dirname, '../mcp/maps-mcp.cjs')], cwd: root, stderr: 'pipe',
+    // The SDK forwards only a small default environment to the launcher.
+    env: process.env.TG_BOOTSTRAP_CACHE ? { TG_BOOTSTRAP_CACHE: process.env.TG_BOOTSTRAP_CACHE } : {},
+  });
   let diagnostics = '';
   transport.stderr?.on('data', data => { diagnostics = (diagnostics+data).slice(-8000); });
   async function call(name, args) {
@@ -75,6 +79,7 @@ async function main() {
   try {
     await client.connect(transport);
     const { tools } = await client.listTools();
+    require('./mcp-config.cjs').checkConfiguredTools(root, 'maps', tools);
     const expected = ['dmm_capabilities', 'dmm_info', 'dmm_read', 'dmm_find', 'dmm_render', 'dmm_prepare_patch', 'dmm_apply_patch', 'dmm_diff', 'dmm_validate'];
     assert.deepEqual(tools.map(tool => tool.name).sort(), expected.sort());
     for (const tool of tools) {
@@ -103,14 +108,21 @@ async function main() {
     const { data: found } = await call('dmm_find', { source, typepath: '/turf/open/space', limit: 1 });
     assert.equal(found.items.length, 1);
     const { data: plan } = await call('dmm_prepare_patch', { path: source.path, expected_sha256: info.sha256, operations: [{ op: 'add_atom', at: [1,1,1], atom: '/obj/item/wrench' }] });
-    assert.ok(plan.plan_id);
+    assert.match(plan.plan_id, /^[0-9a-f]{32}$/);
+    generated.add(path.join(artifacts, plan.plan_id));
     assert.equal(fs.readFileSync(filename, 'utf8'), original, 'Prepare changed the source');
     const before = { plan_id: plan.plan_id, side: 'before' };
     const after = { plan_id: plan.plan_id, side: 'after' };
     await call('dmm_diff', { left: before, right: after, limit: 10 });
     const { data: candidate } = await call('dmm_read', { source: after, coordinates: [[1,1,1]] });
     assert.ok(candidate.items[0].atoms.some(atom => atom.raw === '/obj/item/wrench'));
-    const { content } = await call('dmm_render', { requests: [source, after].map(source => ({ source, region: { min: [1,1,1], max: [2,2,1] }, scale: 1 })) });
+    const { content, data: rendered } = await call('dmm_render', { requests: [source, after].map(source => ({ source, region: { min: [1,1,1], max: [2,2,1] }, scale: 1 })) });
+    for (const image of rendered.images) {
+      const directory = path.dirname(image.path);
+      assert.match(path.basename(directory), /^render-[0-9a-f]{32}$/);
+      assert.equal(path.dirname(directory), artifacts);
+      generated.add(directory);
+    }
     const images = content.filter(item => item.type === 'image');
     assert.equal(images.length, 2, 'Both current-source and staged-plan renders must reach MCP image content');
     for (const image of images) {
@@ -136,6 +148,11 @@ async function main() {
     await client.close();
     if (path.dirname(fixture) !== path.join(root, '_maps') || !path.basename(fixture).startsWith('.maps-mcp-smoke-') || fs.lstatSync(fixture).isSymbolicLink()) throw new Error('Unexpected fixture cleanup path');
     fs.rmSync(fixture, { recursive: true, force: true });
+    for (const directory of generated) {
+      assert.equal(path.dirname(fs.realpathSync(directory)), artifacts);
+      assert.ok(!fs.lstatSync(directory).isSymbolicLink());
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   }
   assert.ok(!fs.existsSync(fixture));
   console.log('PASS: maps MCP shutdown and fixture cleanup');

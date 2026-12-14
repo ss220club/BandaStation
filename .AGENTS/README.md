@@ -1,17 +1,11 @@
 # Агентский набор BandaStation
 
-Вход — [AGENTS.md](../AGENTS.md). Общие исходники набора хранятся в Git; машинная конфигурация и текущие задачи — локально.
+[Корневые инструкции](../AGENTS.md) задают общий порядок работы. [Проектный навык](skills/bandastation-workflow/SKILL.md) ведёт к руководствам по DM, TGUI, картам, проверкам и ревью.
 
-| Документ | Назначение |
-| --- | --- |
-| [PROJECT_CONTEXT](PROJECT_CONTEXT.md) | Карта исходников, include graph и сборка |
-| [WORKFLOW_RULES](WORKFLOW_RULES.md) | Изменения, код-стайл и приёмка |
-| [TASK_STATE](TASK_STATE.md) | Продолжение задач и работа нескольких исполнителей |
-| [TOOLS](TOOLS.md) | Установка, использование и проверка двух MCP |
-| [PORTING](PORTING.md) | Git-защита и перенос общих исходников |
-| [KNOWN_ISSUES](KNOWN_ISSUES.md) | Границы инструментов |
-| [bandastation-workflow](skills/bandastation-workflow/SKILL.md) | Краткий проектный skill |
+- [Контекст](PROJECT_CONTEXT.md) и [принятие решений](WORKFLOW_RULES.md)
+- [Ведение задач](TASK_STATE.md)
+- [Инструменты, диагностика и MCP](TOOLS.md)
+- [Git-защита и перенос](PORTING.md)
+- [Известные ограничения](KNOWN_ISSUES.md)
 
-Начало: `tools/agents/setup-tools.ps1`, затем `tools/agents/check.ps1`. Предпосылки и реальные MCP smoke-команды перечислены в TOOLS.
-
-На Windows `.AGENTS` и `.agents` обозначают один каталог. Рабочие записи задач находятся отдельно в `task_state/`; в переносимый набор они не входят.
+Сначала выполни `tools/agents/doctor.ps1` в обычном пользовательском окружении. Для проверки исходников набора используй `tools/agents/check.ps1`. На Windows каталоги `.AGENTS` и `.agents` совпадают. Записи задач и настройки машины хранятся отдельно.

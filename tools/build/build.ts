@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Build script for /tg/station 13 codebase.
@@ -7,9 +7,10 @@
  * https://github.com/stylemistake/juke-build
  */
 
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import Bun from 'bun';
-import Juke from './juke/index.js';
+import Juke, { type ExecutionContext } from './juke/index.js';
 import { bun } from './lib/bun';
 import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
 import { downloadFile } from './lib/download';
@@ -119,6 +120,7 @@ export const CutterTarget = new Juke.Target({
 // BANDASTATION EDIT START: merge split ru_names.toml fragments before compiling DM
 export const RuNamesMergeTarget = new Juke.Target({
   inputs: [
+    'tools/translations/merge_ru_names.py',
     'tools/translations/ru_names_header.toml',
     'modular_bandastation/translations/public/ru_names',
     'modular_bandastation/translations/public/ru_names/**/*.toml',
@@ -226,9 +228,10 @@ export const DmTarget = new Juke.Target({
     !get(SkipIconCutter) && IconCutterTarget,
     BehaviorTreeCompilerTarget,
   ],
-  inputs: [
+  inputs: ({ get }) => [
     '_maps/map_files/generic/**',
-    'maps/**/*.dm',
+    '_maps/**/*.dm',
+    get(DefineParameter).includes('ALL_MAPS') && '_maps/map_files/**/*.dmm',
     'code/**',
     'html/**',
     'icons/**',
@@ -256,6 +259,51 @@ export const DmTarget = new Juke.Target({
   },
 });
 
+async function runTemporaryWorld(
+  { get }: ExecutionContext,
+  mode: 'CIBUILDING' | 'AUTOWIKI',
+) {
+  // Keep relative includes working without sharing files with other test runners.
+  const base = `${DME_NAME}-${randomUUID()}.test`;
+  fs.copyFileSync(`${DME_NAME}.dme`, `${base}.dme`, fs.constants.COPYFILE_EXCL);
+  try {
+    await DreamMaker(`${base}.dme`, {
+      defines: ['CBT', mode, ...get(DefineParameter)],
+      warningsAsErrors: get(WarningParameter).includes('error'),
+      ignoreWarningCodes: get(NoWarningParameter),
+      namedDmVersion: get(DmVersionParameter),
+    });
+    if (mode === 'AUTOWIKI') {
+      Juke.rm('data/autowiki_edits.txt');
+      Juke.rm('data/autowiki_files', { recursive: true });
+    }
+    Juke.rm('data/logs/ci', { recursive: true });
+    const options = {
+      dmbFile: `${base}.dmb`,
+      console: true,
+      namedDmVersion: get(DmVersionParameter),
+    };
+    await DreamDaemon(
+      options,
+      '-close',
+      '-invisible',
+      '-trusted',
+      '-verbose',
+      '-params',
+      'log-directory=ci',
+    );
+  } finally {
+    for (const extension of ['dme', 'dmb', 'rsc']) {
+      const file = `${base}.${extension}`;
+      try {
+        fs.rmSync(file, { force: true });
+      } catch (error) {
+        Juke.logger.warn(`Could not remove temporary file '${file}':`, error);
+      }
+    }
+  }
+}
+
 export const DmTestTarget = new Juke.Target({
   parameters: [
     DefineParameter,
@@ -264,32 +312,12 @@ export const DmTestTarget = new Juke.Target({
     NoWarningParameter,
   ],
   dependsOn: ({ get }) => [
-    RuNamesMergeTarget, // BANDASTATION EDIT: Merge ru_names
-    get(DefineParameter).includes('ALL_MAPS') && DmMapsIncludeTarget,
+    RuNamesMergeTarget,
+    get(DefineParameter).includes('ALL_TEMPLATES') && DmMapsIncludeTarget,
     IconCutterTarget,
   ],
-  executes: async ({ get }) => {
-    fs.copyFileSync(`${DME_NAME}.dme`, `${DME_NAME}.test.dme`);
-    await DreamMaker(`${DME_NAME}.test.dme`, {
-      defines: ['CBT', 'CIBUILDING', ...get(DefineParameter)],
-      warningsAsErrors: get(WarningParameter).includes('error'),
-      ignoreWarningCodes: get(NoWarningParameter),
-      namedDmVersion: get(DmVersionParameter),
-    });
-    Juke.rm('data/logs/ci', { recursive: true });
-    const options = {
-      dmbFile: `${DME_NAME}.test.dmb`,
-      namedDmVersion: get(DmVersionParameter),
-    };
-    await DreamDaemon(
-      options,
-      '-close',
-      '-trusted',
-      '-verbose',
-      '-params',
-      'log-directory=ci',
-    );
-    Juke.rm('*.test.*');
+  executes: async (context) => {
+    await runTemporaryWorld(context, 'CIBUILDING');
     try {
       const cleanRun = fs.readFileSync('data/logs/ci/clean_run.lk', 'utf-8');
       console.log(cleanRun);
@@ -313,31 +341,8 @@ export const AutowikiTarget = new Juke.Target({
     IconCutterTarget,
   ],
   outputs: ['data/autowiki_edits.txt'],
-  executes: async ({ get }) => {
-    fs.copyFileSync(`${DME_NAME}.dme`, `${DME_NAME}.test.dme`);
-    await DreamMaker(`${DME_NAME}.test.dme`, {
-      defines: ['CBT', 'AUTOWIKI', ...get(DefineParameter)],
-      warningsAsErrors: get(WarningParameter).includes('error'),
-      ignoreWarningCodes: get(NoWarningParameter),
-      namedDmVersion: get(DmVersionParameter),
-    });
-    Juke.rm('data/autowiki_edits.txt');
-    Juke.rm('data/autowiki_files', { recursive: true });
-    Juke.rm('data/logs/ci', { recursive: true });
-
-    const options = {
-      dmbFile: `${DME_NAME}.test.dmb`,
-      namedDmVersion: get(DmVersionParameter),
-    };
-    await DreamDaemon(
-      options,
-      '-close',
-      '-trusted',
-      '-verbose',
-      '-params',
-      'log-directory=ci',
-    );
-    Juke.rm('*.test.*');
+  executes: async (context) => {
+    await runTemporaryWorld(context, 'AUTOWIKI');
     if (!fs.existsSync('data/autowiki_edits.txt')) {
       Juke.logger.error('Autowiki did not generate an output, exiting');
       throw new Juke.ExitCode(1);
@@ -378,8 +383,10 @@ export const TguiTarget = new Juke.Target({
   dependsOn: [BunTarget, BiomeInstallTarget],
   inputs: [
     'tgui/rspack.config.ts',
-    'tgui/**/package.json',
-    'tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss)',
+    'tgui/tsconfig.json',
+    'tgui/package.json',
+    'tgui/bun.lock',
+    'tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss|css|svg|png|jpg|json)',
   ],
   outputs: [
     'tgui/public/tgui.bundle.css',
@@ -388,6 +395,10 @@ export const TguiTarget = new Juke.Target({
     'tgui/public/tgui-panel.bundle.js',
     'tgui/public/tgui-say.bundle.css',
     'tgui/public/tgui-say.bundle.js',
+    'tgui/public/tgui-chat-dark.bundle.css',
+    'tgui/public/tgui-chat-dark.bundle.js',
+    'tgui/public/tgui-escape-menu.bundle.css',
+    'tgui/public/tgui-escape-menu.bundle.js',
   ],
   executes: () => bun('./tgui', 'tgui:build'),
 });

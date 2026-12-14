@@ -33,7 +33,7 @@ class MapRenderingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve(strict=True)
         self.source = self.root / 'snapshot.dmm'
         self.out = self.root / 'out'
         self.renderer = importlib.import_module('tools.agents.maps.renderer')
@@ -93,7 +93,8 @@ class MapRenderingTests(unittest.TestCase):
         self.assertEqual(len(added), 1)
 
     def test_capabilities_refuse_wrong_digest_and_missing_smoothing_pass(self):
-        executable = self.root / 'BandaStation/agent-tools/maps/dmm-tools.exe'
+        base = self.root / 'BandaStation/agent-tools/v2/renderer'
+        executable = base / self.renderer.RENDERER_SHA256 / 'dmm-tools.exe'
         executable.parent.mkdir(parents=True)
         executable.write_bytes(b'test renderer executable')
         with patch.dict('os.environ', {'LOCALAPPDATA': str(self.root)}):
@@ -107,6 +108,8 @@ class MapRenderingTests(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, response, '')
 
             digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+            (base / digest).mkdir()
+            executable.rename(base / digest / executable.name)
             with patch.object(self.renderer, 'RENDERER_SHA256', digest), patch.object(self.renderer.subprocess, 'run', side_effect=native):
                 rejected = self.renderer.renderer_capabilities(self.root)
             self.assertFalse(rejected['available'])
@@ -202,6 +205,8 @@ class MapRenderingTests(unittest.TestCase):
             self.assertEqual(environment.parent, self.root)
             self.assertIn('#define CBT', environment.read_text())
             payload = json.loads(kwargs['input'])
+            self.assertEqual(len(payload['files']), 1)
+            self.assertEqual(Path(payload['files'][0]['path']).read_bytes(), self.source.read_bytes())
             self.assertEqual(payload['disable'], ['all'])
             self.assertIn('only-powernet', payload['enable'])
             self.assertNotIn('random', payload['enable'])
@@ -230,6 +235,7 @@ class MapRenderingTests(unittest.TestCase):
 
         with patch.object(self.renderer, 'renderer_capabilities', return_value=capabilities), patch.object(self.renderer.subprocess, 'run', side_effect=bad_native), self.assertRaises(ValueError):
             self.renderer.render_requests(self.root, [{'path': str(self.source)}], self.root / 'bad-out')
+        self.assertEqual(list(self.root.rglob('*.dmm')), [self.source])
 
 
 if __name__ == '__main__':

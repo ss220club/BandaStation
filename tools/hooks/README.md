@@ -16,6 +16,15 @@ or other script you can run instead - see the links below for details.
 - **DMI merger**: Attempts to [fix icon conflicts] when performing a Git merge.
 - **DMM merger**: Attempts to [fix map conflicts] when performing a Git merge.
 
+The installer preserves custom hooks, `core.hooksPath` and existing custom merge
+drivers. If you also use the [agent runtime guard](../../.AGENTS/PORTING.md),
+either installer can run first. The guard checks the index before mapmerge can
+rewrite a staged map. Uninstalling the map hooks keeps that guard in place.
+
+For a custom pre-commit hook, integrate both commands manually if needed.
+Run `sh .AGENTS/templates/pre-commit || exit $?` before
+`tools/hooks/pre-commit.hook` and propagate failures.
+
 ## Adding New Hooks
 
 New Git [hooks] may be added by creating a file named `<hook-name>.hook` in

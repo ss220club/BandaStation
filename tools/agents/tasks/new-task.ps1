@@ -5,13 +5,18 @@ param(
 
     [Parameter(Mandatory = $true)]
     [ValidateNotNullOrEmpty()]
-    [string]$Title
+    [string]$Title,
+
+    [switch]$Plan,
+    [switch]$Decisions,
+    [switch]$Evidence
 )
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Title) -or $Title -match '[\r\n]') {
     throw 'Title must be non-empty and contain one line.'
 }
+if ($TaskId -eq 'map-tools') { throw 'map-tools is reserved for map artifacts.' }
 
 . (Join-Path $PSScriptRoot 'task-paths.ps1')
 $taskTarget = Join-Path $taskRoot $TaskId
@@ -33,7 +38,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
         $taskCommit = 'unavailable'
     }
 }
-$taskUpdatedAt = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromHours(10)).ToString('o')
+$taskUpdatedAt = [DateTimeOffset]::Now.ToString('o')
 $taskDocuments = [ordered]@{}
 $taskValues = @{
     '{{TASK_ID}}' = $TaskId
@@ -44,7 +49,11 @@ $taskValues = @{
 
 # Validate and render all templates before creating anything. A single replace
 # keeps token-like text in a user title literal instead of expanding it again.
-foreach ($taskName in @('PLAN.md', 'TODO.md', 'DECISIONS.md', 'EVIDENCE.md')) {
+$documents = @('TODO.md')
+if ($Plan) { $documents += 'PLAN.md' }
+if ($Decisions) { $documents += 'DECISIONS.md' }
+if ($Evidence) { $documents += 'EVIDENCE.md' }
+foreach ($taskName in $documents) {
     $taskText = [IO.File]::ReadAllText((Join-Path $taskTemplates $taskName), $taskUtf8)
     foreach ($taskToken in [regex]::Matches($taskText, '\{\{[^{}]+\}\}')) {
         if (-not $taskValues.ContainsKey($taskToken.Value)) {
@@ -65,4 +74,4 @@ foreach ($taskName in $taskDocuments.Keys) {
     [IO.File]::WriteAllText((Join-Path $taskTarget $taskName), $taskDocuments[$taskName], $taskUtf8)
 }
 Write-Output ('Created task state: ' + $taskTarget)
-Write-Output 'Fill PLAN and TODO before continuing; templates are not a completed plan.'
+Write-Output 'Record the next step in TODO.md.'

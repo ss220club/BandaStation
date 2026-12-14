@@ -100,7 +100,7 @@ jobs:
         if: ${{ !cancelled() }}
         background: true
         shell: bash
-        run: ~/dreamchecker 2>&1 | bash tools/ci/annotate_dm.sh
+        run: ~/dreamchecker -e tgstation.dme 2>&1 | bash tools/ci/annotate_dm.sh
 
       - name: Run OpenDream
         if: ${{ !cancelled() }}
@@ -133,8 +133,8 @@ jobs:
         background: true
         run: tools/build/build.sh --ci lint tgui-test
 
-      - name: Check for map and/or maplint file edits
-        id: map-filter
+      - name: Check for map, maplint and translation edits
+        id: path-filter
         if: ${{ !cancelled() }}
         background: true
         uses: dorny/paths-filter@v4
@@ -146,17 +146,24 @@ jobs:
               - 'tools/mapmerge2/**'
             map_edits:
               - '**.dmm'
+            run_ru_names:
+              - 'modular_bandastation/translations/public/ru_names/**'
+              - 'tools/translations/**'
 
-      - name: Wait for map screener
-        wait: map-filter
+      - name: Wait for changed paths
+        wait: path-filter
+
+      - name: Validate translations
+        if: ${{ !cancelled() && steps.path-filter.outputs.run_ru_names == 'true' }}
+        run: bash tools/translations/validate_ru_names.sh
 
       - name: Run map checks
-        if: ${{ !cancelled() && (steps.map-filter.outputs.tool_edits == 'true' || steps.map-filter.outputs.map_edits == 'true') }}
+        if: ${{ !cancelled() && (steps.path-filter.outputs.tool_edits == 'true' || steps.path-filter.outputs.map_edits == 'true') }}
         run: |
-          if [ "${{ steps.map-filter.outputs.tool_edits }}" = "true" ]; then
+          if [ "${{ steps.path-filter.outputs.tool_edits }}" = "true" ]; then
             MAPS=$(find . -type f -name "*.dmm")
           else
-            MAPS="${{ steps.map-filter.outputs.map_edits_files }}"
+            MAPS="${{ steps.path-filter.outputs.map_edits_files }}"
           fi
 
           tools/bootstrap/python -m mapmerge2.dmm_test $MAPS
@@ -169,17 +176,3 @@ jobs:
       - name: Run DMI tests
         if: ${{ !cancelled() }}
         run: tools/bootstrap/python -m dmi.test
-      - name: Check For Translation Edits
-        id: ru-names-filter
-        uses: dorny/paths-filter@v4
-        with:
-          filters: |
-            run_ru_names:
-              - 'modular_bandastation/translations/public/ru_names/**'
-              - 'tools/translations/**'
-      - name: Validate Translations
-        if: steps.linter-setup.conclusion == 'success' && !cancelled() && steps.ru-names-filter.outputs.run_ru_names == 'true'
-        run: bash tools/translations/validate_ru_names.sh
-      - name: Run TGUI Checks
-        if: steps.linter-setup.conclusion == 'success' && !cancelled()
-        run: tools/build/build.sh --ci lint tgui-test

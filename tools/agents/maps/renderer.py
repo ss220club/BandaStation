@@ -30,7 +30,7 @@ def _limits():
 
 def renderer_capabilities(root: Path) -> dict:
     base = os.environ.get('LOCALAPPDATA')
-    path = Path(base) / 'BandaStation/agent-tools/maps/dmm-tools.exe' if base else None
+    path = Path(base) / 'BandaStation/agent-tools/v2/renderer' / RENDERER_SHA256 / 'dmm-tools.exe' if base else None
     result = {'available': False, 'path': str(path) if path else None, 'release': 'suite-1.12',
               'expected_sha256': RENDERER_SHA256, 'passes': [], 'diagnostics': [], 'limits': _limits()}
     if path is None or not path.is_file():
@@ -130,7 +130,7 @@ def _preview(native, target, job):
     return list(size)
 
 
-def render_requests(root: Path, requests: list[dict], output_dir: Path) -> dict:
+def render_requests(root: Path, requests: list[dict], output_dir: Path, *, load_document=None) -> dict:
     """Validate the whole batch before output; use one render-many per sprite preset."""
     root = Path(root).resolve()
     output_dir = _inside(root, output_dir)
@@ -147,7 +147,7 @@ def render_requests(root: Path, requests: list[dict], output_dir: Path) -> dict:
         if path.suffix.lower() != '.dmm':
             raise ValueError('Renderer input must be a DMM snapshot.')
         if path not in documents:
-            documents[path] = MapDocument.from_bytes(path.read_bytes())
+            documents[path] = load_document(path) if load_document else MapDocument.from_bytes(path.read_bytes())
         document = documents[path]
         lo, hi = normalize_region(request.get('region'), document.size)
         context = _integer(request.get('context', 1), 'context', 0, 8)
@@ -178,17 +178,23 @@ def render_requests(root: Path, requests: list[dict], output_dir: Path) -> dict:
         raise ValueError('Sprite renderer lacks required icon-smoothing-2025 pass.')
     directory = output_dir / ('render-' + uuid.uuid4().hex)
     directory.mkdir(parents=True)
-    # Copy exact snapshot bytes to unique stems: RenderMany names output by input stem.
-    snapshots = {}
-    for index, (path, document) in enumerate(documents.items()):
-        target = directory / f'source-{index}.dmm'
-        target.write_bytes(document.raw)
-        snapshots[path] = target
-
     diagnostics = []
     if sprite_jobs:
-        with render_environment(root, directory) as (environment, compatibility):
-            _render_native(root, jobs, capabilities, directory, snapshots, diagnostics, environment)
+        # RenderMany names output by input stem. Freeze each native source once
+        # for all regions and presets, even if an editor changes the map mid-run.
+        snapshots = {}
+        try:
+            for job in sprite_jobs:
+                path = job['source']
+                if path not in snapshots:
+                    target = directory / f'source-{len(snapshots)}.dmm'
+                    snapshots[path] = target
+                    target.write_bytes(documents[path].raw)
+            with render_environment(root, directory) as (environment, compatibility):
+                _render_native(root, jobs, capabilities, directory, snapshots, diagnostics, environment)
+        finally:
+            for target in snapshots.values():
+                target.unlink(missing_ok=True)
         capabilities = {**capabilities, 'compatibility': compatibility}
 
     images = []

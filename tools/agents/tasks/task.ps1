@@ -1,6 +1,7 @@
 param(
     [ValidateSet('list','resume','migrate')][string]$Action = 'list',
-    [ValidatePattern('^[a-z0-9][a-z0-9-]{2,79}$')][string]$TaskId
+    [ValidatePattern('^[a-z0-9][a-z0-9-]{2,79}$')][string]$TaskId,
+    [ValidateSet('active','blocked','done','superseded','unknown')][string]$Status
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'task-paths.ps1')
@@ -13,28 +14,51 @@ function Read-TaskTodo([string]$Directory) {
     }
     return [IO.File]::ReadAllText($file, $taskUtf8)
 }
+function Get-TaskStatus([string]$Todo) {
+    # Match the metadata field first. Older TODOs start with a status heading
+    # or sentence. Never treat a completed checklist item as the task status.
+    $header = (($Todo -split '\r?\n', 17) | Select-Object -First 16) -join "`n"
+    $value = '(active|blocked|done|superseded|completed)\b'
+    $label = '(?:status|\u0441\u0442\u0430\u0442\u0443\u0441)'
+    $header = $header -replace '[*`]', ''
+    if ($header -match ('(?m)^[ \t#-]*'+$label+'\b[ \t:=\u2013\u2014-]*\s*'+$value) -or
+        $header -match ('^\s*(?:#+[ \t]+[^\n]+\n\s*)?#{0,6}[ \t]*'+$value+'(?=[ \t]*(?:[.,:!\u2013\u2014-]|\n|$))')) {
+        if ($Matches[1] -eq 'completed') { return 'done' }
+        return $Matches[1].ToLowerInvariant()
+    }
+    return 'unknown'
+}
+if ($Action -ne 'list' -and $Status) { throw 'Use -Status only with -Action list.' }
 if ($Action -eq 'list') {
     if ($TaskId) { throw 'Use -TaskId only with -Action resume or migrate.' }
     $byId = @{}
     # Current state wins after migration; never show two versions of one task.
     foreach ($root in @($taskLegacyRoot, $taskRoot)) {
         if (Test-Path -LiteralPath $root) {
-            foreach ($entry in Get-ChildItem -LiteralPath $root -Directory) { $byId[$entry.Name] = $entry }
+            foreach ($entry in Get-ChildItem -LiteralPath $root -Directory) {
+                if ($entry.Name -ne 'map-tools' -and -not ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    $byId[$entry.Name] = $entry
+                }
+            }
         }
     }
     $directories = @($byId.Values | Sort-Object Name)
-    if (-not $directories.Count) { Write-Output 'No local tasks. Use tools/agents/tasks/new-task.ps1.' }
+    $listed = 0
     foreach ($directory in $directories) {
         $todo = Read-TaskTodo $directory.FullName
-        # Status values are stable across the original and compact TODO templates.
-        $status = if ($todo -match '(?m)^- [^:\r\n]+: (active|blocked|done|superseded)\s*$') { $Matches[1] } else { 'unknown' }
-        $title = if ($todo -match '(?m)^# ([^\r\n]+)') { $Matches[1] } else { 'TODO missing' }
+        if ($null -eq $todo) { continue }
+        $taskStatus = Get-TaskStatus $todo
+        if ($Status -and $Status -ne $taskStatus) { continue }
+        $title = if ($todo -match '(?m)^# ([^\r\n]+)') { $Matches[1] } else { $directory.Name }
         $source = if ($directory.Parent.FullName -eq $taskRoot) { 'task_state' } else { 'legacy; migrate before editing' }
-        Write-Output ($directory.Name+' | '+$status+' | '+$title+' | '+$source)
+        Write-Output ($directory.Name+' | '+$taskStatus+' | '+$title+' | '+$source)
+        $listed++
     }
+    if (-not $listed -and -not $Status) { Write-Output 'No local tasks. Use tools/agents/tasks/new-task.ps1.' }
     return
 }
 if (-not $TaskId) { throw ('-Action '+$Action+' requires an explicit -TaskId.') }
+if ($TaskId -eq 'map-tools') { throw 'map-tools is reserved for map artifacts.' }
 $directory = Join-Path $taskRoot $TaskId
 if ($Action -eq 'migrate') {
     if (Test-Path -LiteralPath $directory) { throw ('Task state already exists; migration never overwrites: '+$directory) }
@@ -48,9 +72,7 @@ if ($Action -eq 'migrate') {
         }
     }
     $files = @(Get-TaskSourceFiles $source)
-    foreach ($name in @('PLAN.md','TODO.md','DECISIONS.md','EVIDENCE.md')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf)) { throw ('Missing legacy task document: '+$name) }
-    }
+    if (-not (Test-Path -LiteralPath (Join-Path $source 'TODO.md') -PathType Leaf)) { throw 'Missing legacy task document: TODO.md' }
     [IO.Directory]::CreateDirectory($taskRoot) | Out-Null
     Assert-TaskDirectory $taskRoot
     New-Item -ItemType Directory -Path $directory | Out-Null

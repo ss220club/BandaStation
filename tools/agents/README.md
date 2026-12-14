@@ -4,8 +4,9 @@
 
 | Путь | Назначение |
 | --- | --- |
-| [setup-tools.ps1](setup-tools.ps1) | Установка MCP и генерация локального конфига; `-ConfigOnly` без установки зависимостей |
-| [check.ps1](check.ps1) | Общая offline-проверка инструментария |
+| [doctor.ps1](doctor.ps1) | Диагностика локальных инструментов. `-Smoke` вызывает MCP, `-RunDreamChecker` проверяет основной DME |
+| [setup-tools.ps1](setup-tools.ps1) | Поиск и браузер, `-WithMaps` добавляет карты, `-ConfigOnly` пропускает зависимости |
+| [check.ps1](check.ps1) | Офлайн-тесты набора, `-Maps` включает тесты карт |
 | [export-toolkit.ps1](export-toolkit.ps1) | Экспорт общего набора вне checkout |
 | [setup/](setup/) | Реализация установщика |
 | [tasks/](tasks/) | Создание, чтение и миграция локальных задач |

@@ -1,0 +1,2 @@
+# The map merger runs this extensionless shell script under Git for Windows.
+python text eol=lf

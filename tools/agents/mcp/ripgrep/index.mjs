@@ -88,7 +88,10 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
         command.push(name === 'count-matches' ? '--count' : '--line-number');
         if (!args.regex) command.push('--fixed-strings');
         if (args.caseSensitive === false) command.push('--ignore-case');
-        command.push('--max-count', String(limit), '--', args.pattern, target);
+        // --max-count is per file and would silently cap the counts themselves.
+        // One extra hit lets a single-file search report truncation too.
+        if (name === 'search') command.push('--max-count', String(limit + 1));
+        command.push('--', args.pattern, target);
       }
     }
     const result = await execute(command);

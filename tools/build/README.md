@@ -1,30 +1,25 @@
-# /tg/station build script
+# BandaStation build script
 
-This build script is the recommended way to compile the game, including not only the DM code but also the JavaScript and any other dependencies.
+Run the entry point from the repository root. The default `build` target compiles DM, TGUI and tgfont. See [build.ts](build.ts) for the dependencies of each target and the [verification guide](../../.AGENTS/VERIFICATION.md) for agent checks.
 
-- VSCode:
-  a) Press `Ctrl+Shift+B` to build.
-  b) Press `F5` to build and run with debugger attached.
-- Windows:
-  a) Double-click `BUILD.bat` in the repository root to build (will wait for a key press before it closes).
-  b) Double-click `tools/build/build.bat` to build (will exit as soon as it finishes building).
-- Linux:
-  a) Run `tools/build/build.sh` from the repository root.
+| Task | Windows | Linux |
+| --- | --- | --- |
+| Build the game | `tools/build/build.bat build` | `tools/build/build.sh build` |
+| List targets | `tools/build/build.bat --help` | `tools/build/build.sh --help` |
+| Build and check TGUI | `tools/build/build.bat tgui tgui-lint tgui-test` | `tools/build/build.sh tgui tgui-lint tgui-test` |
+| Run DM tests | `tools/build/build.bat dm-test` | `tools/build/build.sh dm-test` |
 
-The script will skip build steps whose inputs have not changed since the last run.
+In VS Code, use `Ctrl+Shift+B` to build or `F5` to launch a debug configuration. On Windows, double-clicking [BUILD.cmd](../../BUILD.cmd) keeps the window open on errors. For automation, use the commands in the table so the process returns its exit code without waiting for a user. This version of Juke exits with code 1 after listing targets with `--help`.
 
-## Getting list of available targets
+## Incremental builds and tests
 
-You can get a list of all targets that you can build by running the following command:
+Juke compares timestamps for the inputs and outputs declared by each target. `Skipping ... (up to date)` means it reused the previous output. Check the log when verifying a new input or a removed file. Use `-DALL_MAPS` to include station maps and `-DALL_TEMPLATES` to generate and include `_maps/templates.dm` via [_basemap.dm](../../_maps/_basemap.dm).
 
-```
-tools/build/build.sh --help
-```
+`dm-test` and `autowiki` compile a unique `*.test.dme` next to `tgstation.dme` and clean up their own DME, DMB and RSC on success or failure. On Windows they use the console daemon `dd.exe` next to `dm.exe` to capture logs and exit status. They share `data/logs/ci`, which is cleared before running DreamDaemon. Run them sequentially in a checkout. For static analysis, select the main environment explicitly with `dreamchecker -e tgstation.dme` even if an interrupted run left another DME on disk.
 
 ## Dependencies
 
-- On Windows, `build.bat` will automatically install a private (vendored) copy of Node.
-- On Linux, install Node using your package manager or from <https://nodejs.org/en/download/>.
+- Use the Bun version from [dependencies.sh](../../dependencies.sh). The [Windows bootstrap](../bootstrap/javascript.bat) sets up a private copy. The [Linux bootstrap](../bootstrap/javascript.sh) uses Bun on the path or installs it if missing.
 - On Linux, unless using tgs4 or later you will need to compile rust-g on the server and obtain a .so file, for instructions see https://github.com/tgstation/rust-g
 
 ## Why?

@@ -9,7 +9,7 @@ import sys
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'lib'))
-from toolkit import ROOT, SOURCE_PATHS, files
+from toolkit import ROOT, SOURCE_PATHS, check_required_tools, files
 
 
 def inspect(*arguments: str, reject: bool = False) -> str:
@@ -22,11 +22,12 @@ def inspect(*arguments: str, reject: bool = False) -> str:
 
 def main() -> None:
     links = 0
-    for name in ('setup-tools.ps1', 'setup/setup-tools.py', 'repo/local-only.ps1', 'tasks/task.ps1', 'lib/toolkit.py',
-                 'mcp/playwright-mcp.cjs', 'mcp/ripgrep-mcp.cjs'):
-        if not (ROOT/'tools/agents'/name).is_file():
-            raise ValueError('Missing required agent tool: '+name)
+    check_required_tools()
     paths = [p for base in SOURCE_PATHS for p in files(ROOT/base)]
+    for guide in ('.gemini/styleguide.md', 'tools/build/README.md', 'tools/hooks/README.md',
+                  'tgui/README.md', 'tgui/docs/preview.md', 'tgui/docs/writing-tests.md'):
+        if (ROOT/guide).is_file():
+            paths.append(ROOT/guide)
     for path in paths:
         content = path.read_text(encoding='utf-8-sig', errors='strict')
         if '\ufffd' in content or '\x00' in content:
@@ -49,19 +50,33 @@ def main() -> None:
             if not target.is_relative_to(ROOT) or not target.exists():
                 raise ValueError(f'Broken instruction link: {path.relative_to(ROOT)} -> {url}')
             links += 1
-    for directory in (ROOT/'tools/agents/mcp', ROOT/'tools/agents/mcp/ripgrep'):
+    for directory in (ROOT/'tools/agents/mcp', ROOT/'tools/agents/mcp/ripgrep', ROOT/'tools/agents/mcp/maps'):
         package = json.loads((directory/'package.json').read_text())
         lock = json.loads((directory/'package-lock.json').read_text())
         if package['name'] != lock['name'] or package['dependencies'] != lock['packages']['']['dependencies']:
             raise ValueError('Package/lock root mismatch: '+str(directory))
+    if (ROOT/'tgui/package.json').is_file():
+        pins = (ROOT/'dependencies.sh').read_text(encoding='utf-8')
+        version = re.search(r'^export BUN_VERSION=(\S+)', pins, re.M)
+        tgui = json.loads((ROOT/'tgui/package.json').read_text(encoding='utf-8'))
+        if not version or tgui.get('packageManager') != 'bun@'+version[1]:
+            raise ValueError('Bun version mismatch between tgui/package.json and dependencies.sh')
     print(f'PASS: {len(paths)} UTF-8 files; {links} local instruction links; Python/JSON/TOML syntax; package locks')
 
     status = json.loads(inspect('status', '--limit', '3'))
-    if Path(status['root']) != ROOT or len(status['sample']) > 3:
+    if Path(status['root']) != ROOT or len(status['sample']) > 3 or 'rebase' not in status:
         raise ValueError('Inspector status root/bounds')
     includes = json.loads(inspect('includes', '--path', 'modular_bandastation/modular_bandastation.dme', '--limit', '3'))
-    if not includes['entries'] or len(includes['entries']) > 3:
+    if len(includes['entries']) != 3 or includes['nextOffset'] != 3:
         raise ValueError('Inspector include bounds')
+    second = json.loads(inspect('includes', '--path', 'modular_bandastation/modular_bandastation.dme',
+                                '--offset', '2', '--limit', '1'))
+    if second['entries'] != includes['entries'][2:]:
+        raise ValueError('Inspector include pagination')
+    module = json.loads(inspect('includes', '--match', 'modular_bandastation/modular_bandastation.dme', '--limit', '1'))
+    if not module['entries'] or not module['entries'][0]['exists'] or module['limitReached']:
+        raise ValueError('Inspector could not find the fork include in tgstation.dme')
+    inspect('includes', '--offset', '-1', reject=True)
     sample = inspect('read', '--path', 'AGENTS.md', '--start', '1', '--count', '3')
     if len(sample.splitlines()) != 3 or not sample.startswith('1: '):
         raise ValueError('Inspector UTF-8/line bounds')

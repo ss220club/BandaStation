@@ -42,69 +42,48 @@ translate concepts between old and new tgui, read this
 
 ## Pre-requisites
 
-If you are using the tooling provided in this repo, everything is included! Feel
-free to skip this step.
-
-However, if you want finer control over the installation or build process, you
-will need these:
-
-- [Bun v1.2.16+](https://bun.com/docs/installation)
+The [build scripts](../tools/build/README.md) set up Bun and install dependencies.
+For direct commands, use the Bun version from [dependencies.sh](../dependencies.sh).
 
 ## Usage
 
-**Via provided cmd scripts (Windows)**:
+From the repository root, pass the target to `tools/build/build.bat` on Windows
+or `tools/build/build.sh` on Linux. For interactive Windows sessions, the
+`bin/tgui-build.cmd`, `bin/tgui-preview.cmd` and `bin/tgui-dev.cmd` shortcuts
+keep the window open on errors.
 
-- `bin/tgui-build` - Build tgui in production mode and run a full suite of code
-  checks.
-- `bin/tgui-dev` - Launch a development server.
-  - `bin/tgui-dev --reload` - Reload byond cache once.
-  - `bin/tgui-dev --debug` - Run server with debug logging enabled.
+| Target | What it does |
+| --- | --- |
+| `tgui` | Build production bundles with Rspack. |
+| `tgui-lint` | Run Biome lint and the TypeScript compiler without applying fixes. |
+| `tgui-tsc` | Run TypeScript checks alone. |
+| `tgui-test` | Run the [Bun tests](docs/writing-tests.md). |
+| `tgui-preview` | Build tgfont and serve [browser previews](docs/preview.md) with fixture data. |
+| `tgui-dev` | Watch for changes and update the BYOND cache. Use `--reload` for one refresh or `--debug` for logging. |
+| `tgui-analyze` | Run the bundle analyzer. |
+| `tgui-clean` | Remove bundles, temporary files, generated fonts and installed dependencies in both workspaces. |
 
-> To open a CMD or PowerShell window in any open folder, right click **while
-> holding Shift** on any free space in the folder, then click on either
-> `Open command window here` or `Open PowerShell window here`.
-
-**Via Juke Build (cross-platform(No))**:
-
-- `tools/build/build.sh tgui` - Build tgui in production mode.
-- `tools/build/build.sh tgui-dev` - Build tgui in production mode.
-  - `tools/build/build.sh tgui-dev --reload` - Reload byond cache once.
-  - `tools/build/build.sh tgui-dev --debug` - Run server with debug logging
-    enabled.
-- `tools/build/build.sh tgui-lint` - Show (and auto-fix) problems with the code.
-- `tools/build/build.sh tgui-test` - Run unit and integration tests.
-- `tools/build/build.sh tgui-analyze` - Run a bundle analyzer.
-- `tools/build/build.sh tgui-clean` - Clean up tgui folder.
-
-> With Juke Build, you can run multiple targets together, e.g.:
->
-> ```
-> tools/build/build.sh tgui tgui-lint tgui-tsc tgui-test
-> ```
-
-**Via Bun (cross-platform)**:
-
-Run `bun install` once to install tgui dependencies.
-
-- `bun tgui:build` - Build tgui in production mode.
-  - `bun tgui:build [options]` - Build tgui with custom webpack options.
-- `bun tgui:dev` - Launch a development server.
-  - `bun tgui:dev --reload` - Reload byond cache once.
-  - `bun tgui:dev --debug` - Run server with debug logging enabled.
-- `bun tgui:lint` - Show (and auto-fix) problems with the code.
-- `bun tgui:tsc` - Check code with TypeScript compiler.
-- `bun tgui:test` - Run unit and integration tests.
-- `bun tgui:analyze` - Run a bundle analyzer.
-- `bun tgfont:build` - Build icon fonts.
+With dependencies installed, run `bun tgui:build`, `bun tgui:tsc`, `bun tgui:test`,
+`bun tgui:preview`, `bun tgui:dev` and `bun tgui:analyze` from [tgui/](package.json).
+Direct preview requires a built tgfont. Run `bun tgfont:build` from
+[tgui/packages/tgfont/](packages/tgfont/package.json) and `bun tgui:lint` from
+the [repository root](../package.json). The latter runs only Biome.
 
 ## Important Memo
 
-Remember to always run a full build of tgui before submitting a PR, because it
-comes with the full suite of CI checks, and runs much faster on your computer
-than on GitHub servers. It will save you some time and possibly a few broken
-commits! Address the issues that are reported by the tooling as much as
-possible, because maintainers will beat you with a ruler and force you to
-address them anyway (unless it's a false positive or something unfixable).
+Before submitting a TGUI PR, run the production build, lint, type checks and tests
+from the repository root. Choose the command for your platform.
+
+```powershell
+tools/build/build.bat tgui tgui-lint tgui-test
+```
+
+```sh
+tools/build/build.sh tgui tgui-lint tgui-test
+```
+
+See the [agent verification guide](../.AGENTS/VERIFICATION.md) for additional
+checks by change type.
 
 ## Troubleshooting
 
@@ -131,22 +110,12 @@ with a full path to BYOND cache.
 BYOND_CACHE="E:/Libraries/Documents/BYOND/cache"
 ```
 
-**Webpack errors out with some cryptic messages!**
-
-> Example: `No template for dependency: PureExpressionDependency`
-
-Webpack stores its cache on disk since tgui 4.3, and it is very sensitive to
-build configuration. So if you update webpack, or share the same cache directory
-between development and production build, it will start hallucinating.
-
-To fix this kind of problem, run `bin/tgui --clean` and try again.
-
 ## Dev Server Tools
 
 When developing with `tgui-dev-server`, you will have access to certain
 development only features.
 
-**Debug Logs.** When running server via `bin/tgui --dev --debug`, server will
+**Debug Logs.** When running the server via `bin/tgui-dev.cmd --debug`, it will
 print debug logs and time spent on rendering. Use this information to optimize
 your code, and try to keep re-renders below 16ms.
 
@@ -168,24 +137,22 @@ Inspection". You can then f12 to open the standard chrome dev tools.
 
 - `/packages` - Each folder here represents a self-contained Bun module.
 - `/packages/common` - Helper functions that are used throughout all packages.
-- `/packages/tgui/index.ts` - Application entry point.
+- `/packages/tgui/index.tsx` - Application entry point.
 - `/packages/tgui/interfaces` - Actual in-game interfaces.
 - `/packages/tgui/layouts` - Root level UI components, that affect the final
   look and feel of the browser window. These hold various window elements, like
   the titlebar and resize handlers, and control the UI theme.
-- `/packages/tgui/routes.ts` - This is where tgui decides which interface to
+- `/packages/tgui/routes.tsx` - This is where tgui decides which interface to
   pull and render.
 - `/packages/tgui/styles/main.scss` - CSS entry point.
-- `/packages/tgui/styles/functions.scss` - Useful SASS functions. Stuff like
-  `lighten`, `darken`, `luminance` are defined here.
-- `/packages/tgui/styles/atomic` - Atomic CSS classes. These are very simple,
-  tiny, reusable CSS classes which you can use and combine to change appearance
-  of your elements. Keep them small.
+- `/packages/tgui/styles/base.scss` - Sass helpers for `em()` and `rem()`.
+- `/packages/tgui/styles/functions.scss` - Viewport scaling via `vp()`.
+- `tgui-core/styles/all-atomic.scss` - Reusable CSS classes imported by `main.scss`.
 - `/packages/tgui/styles/interfaces` - Custom stylesheets for your interfaces.
   Add stylesheets here if you really need a fine control over your UI styles.
 - `/packages/tgui/styles/layouts` - Layout-related styles.
 - `/packages/tgui/styles/themes` - Contains themes that you can use in tgui.
-  Each theme must be registered in `/packages/tgui/index.ts` file.
+  Import the theme directly or via a shared stylesheet in `/packages/tgui/index.tsx`.
 
 ## License
 

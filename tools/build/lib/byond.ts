@@ -224,6 +224,7 @@ export async function DreamMaker(
 type DDOptions = {
   dmbFile: string;
   namedDmVersion?: string | null;
+  console?: boolean;
 };
 
 export async function DreamDaemon(
@@ -232,8 +233,9 @@ export async function DreamDaemon(
 ): Promise<Juke.ExecReturn> {
   const dmPath = await getDmPath(options.namedDmVersion);
   const baseDir = path.dirname(dmPath);
-  const ddExeName =
-    process.platform === 'win32' ? 'dreamdaemon.exe' : 'DreamDaemon';
+  // The Windows GUI launcher may return a nonzero status even on clean shutdown.
+  const windowsExe = options.console ? 'dd.exe' : 'dreamdaemon.exe';
+  const ddExeName = process.platform === 'win32' ? windowsExe : 'DreamDaemon';
   const ddExePath = baseDir === '.' ? ddExeName : path.join(baseDir, ddExeName);
 
   return Juke.exec(ddExePath, [options.dmbFile, ...args]);

@@ -6,9 +6,8 @@ const { spawnSync } = require('node:child_process');
 
 async function main() {
   if (Number(process.versions.node.split('.')[0]) < 20) throw new Error('Maps MCP requires Node.js >=20.');
-  if (!process.env.LOCALAPPDATA) throw new Error('LOCALAPPDATA is required.');
   const root = fs.realpathSync(path.resolve(__dirname, '../../..'));
-  const installed = path.join(process.env.LOCALAPPDATA, 'BandaStation/agent-tools/maps');
+  const installed = require('./runtime.cjs').runtimePath('maps');
   for (const file of ['package-lock.json', 'index.mjs', 'worker-runner.py']) {
     if (!fs.existsSync(path.join(installed, file)) || !fs.readFileSync(path.join(installed, file)).equals(fs.readFileSync(path.join(__dirname, 'maps', file)))) {
       throw new Error('Maps MCP runtime/source changed; run tools/agents/setup-maps.ps1.');
@@ -23,9 +22,16 @@ async function main() {
   process.env.BANDASTATION_WORKSPACE = root;
   process.env.BANDASTATION_MAPS_PYTHON = python;
   if (process.argv.includes('--check')) {
-    const checked = spawnSync(python, ['-B', '-X', 'utf8', '-c', 'import bidict, PIL, yaml; print("Python dependencies available")'], { encoding: 'utf8', cwd: root, windowsHide: true, shell: false, timeout: 20000 });
-    if (checked.error || checked.status !== 0) throw new Error('Project Python dependencies unavailable; run tools/bootstrap/python.bat once.');
-    console.log(`PASS: maps MCP pinned source; SDK ${sdk.version}; cached Python ${version}; ${checked.stdout.trim()}; checkout ${root}`);
+    const checked = spawnSync(python, ['-B', '-X', 'utf8', 'tools/agents/maps/worker.py'], {
+      input: JSON.stringify({ tool: 'dmm_capabilities', arguments: {} }),
+      encoding: 'utf8', cwd: root, windowsHide: true, shell: false, timeout: 30000
+    });
+    if (checked.error || checked.status !== 0) throw new Error('Map worker unavailable; check the project Python dependencies.');
+    const { ok, result, error } = JSON.parse(checked.stdout);
+    if (!ok) throw new Error(error.message);
+    for (const component of [result.maplint, result.renderer])
+      if (!component.available) throw new Error(component.diagnostics.join('; '));
+    console.log(`PASS: maps MCP pinned source; SDK ${sdk.version}; Python ${version}; ${result.maplint.rule_count} maplint rules; ${result.renderer.release}`);
     return;
   }
   await import(pathToFileURL(path.join(installed, 'index.mjs')).href);

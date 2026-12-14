@@ -5,9 +5,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 async function main() {
-  if (!process.env.LOCALAPPDATA) throw new Error('LOCALAPPDATA is required.');
   const root = path.resolve(__dirname, '../../..');
-  const installed = path.join(process.env.LOCALAPPDATA, 'BandaStation/agent-tools/ripgrep');
+  const installed = require('./runtime.cjs').runtimePath('ripgrep');
   const sourceLock = fs.readFileSync(path.join(__dirname, 'ripgrep/package-lock.json'));
   if (!fs.existsSync(path.join(installed, 'package-lock.json')) || !fs.readFileSync(path.join(installed, 'package-lock.json')).equals(sourceLock))
     throw new Error('Run tools/agents/setup-tools.ps1 before connecting ripgrep MCP.');

@@ -83,16 +83,20 @@ class MapService:
             raise ValueError('Invalid or incomplete map plan: ' + str(error)) from error
         return metadata, directory
 
-    def source(self, source: dict) -> tuple[MapDocument, str]:
+    def source_path(self, source: dict) -> tuple[Path, str]:
         if isinstance(source, dict) and 'path' in source:
             fields(source, ('path',), ('path',))
             path = self.paths.map(source['path'])
-            return self.document(path), self.paths.relative(path)
+            return path, self.paths.relative(path)
         fields(source, ('plan_id', 'side'), ('plan_id', 'side'))
         if source['side'] not in ('before', 'after'):
             raise ValueError('Plan side must be before or after')
         metadata, directory = self.plan(source['plan_id'])
-        return self.document(directory / (source['side'] + '.dmm')), metadata['path']
+        return directory / (source['side'] + '.dmm'), metadata['path']
+
+    def source(self, source: dict) -> tuple[MapDocument, str]:
+        path, logical = self.source_path(source)
+        return self.document(path), logical
 
     def capabilities(self, args):
         fields(args, ())
@@ -297,16 +301,15 @@ class MapService:
         requests = args['requests']
         if not isinstance(requests, list) or not 1 <= len(requests) <= 8:
             raise ValueError('requests must contain 1 to 8 image requests')
-        snapshots = []
+        prepared = []
+        sources = {}
         for request in requests:
             fields(request, ('source', 'region', 'view', 'context', 'scale', 'max_size'), ('source',))
-            model, logical = self.source(request['source'])
-            snapshots.append((model, logical, request))
-        directory = self.paths.create('render-')
-        prepared = []
-        for index, (model, logical, request) in enumerate(snapshots):
-            snapshot = directory / f'{index}-{Path(logical).name}'
-            snapshot.write_bytes(model.raw)
-            prepared.append({key: value for key, value in request.items() if key != 'source'} | {'path': str(snapshot)})
+            source = request['source']
+            key = canonical(source)
+            if key not in sources:
+                sources[key], _ = self.source_path(source)
+            prepared.append({k: v for k, v in request.items() if k != 'source'} | {'path': str(sources[key])})
         from .renderer import render_requests
-        return render_requests(self.root, prepared, directory)
+        directory = self.paths.artifact(self.paths.artifacts, exists=False)
+        return render_requests(self.root, prepared, directory, load_document=self.document)

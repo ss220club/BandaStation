@@ -12,7 +12,7 @@ async function main() {
   if (process.platform !== 'win32' || !process.env.LOCALAPPDATA)
     throw new Error('This launcher uses the installed Windows Microsoft Edge.');
   const root = path.resolve(__dirname, '../../..');
-  const installed = path.join(process.env.LOCALAPPDATA, 'BandaStation/agent-tools/browser');
+  const installed = require('./runtime.cjs').runtimePath('browser');
   const expected = require('./package.json').dependencies['@playwright/mcp'];
   const manifest = path.join(installed, 'node_modules/@playwright/mcp/package.json');
   if (!fs.existsSync(manifest) || JSON.parse(fs.readFileSync(manifest, 'utf8')).version !== expected)

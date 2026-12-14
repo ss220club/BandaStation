@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -42,7 +43,7 @@ class MapServiceTests(unittest.TestCase):
         self.assertIsNotNone(MapService, 'MapService is not implemented')
         self.stage = tempfile.TemporaryDirectory(prefix='bandastation-maps-service-')
         self.addCleanup(self.stage.cleanup)
-        self.root = Path(self.stage.name)
+        self.root = Path(self.stage.name).resolve(strict=True)
         (self.root / '_maps').mkdir()
         (self.root / 'tools/maplint/lints').mkdir(parents=True)
         (self.root / 'tools/maplint/lints/fixture.yml').write_text(
@@ -60,6 +61,18 @@ class MapServiceTests(unittest.TestCase):
                          operations=operations if operations is not None else [{
                              'op': 'replace_atom', 'at': [1, 1, 1], 'atom_index': 0,
                              'expected_atom': '/obj/item/crowbar', 'atom': '/obj/item/screwdriver'}])
+
+    def test_batch_parses_each_source_once_and_keeps_only_images(self):
+        from tools.agents.maps.document import MapDocument
+        requests = [{'source': {'path': '_maps/example.dmm'}, 'view': 'areas',
+                     'region': {'min': [x, 1, 1], 'max': [x, 2, 1]}} for x in (1, 2)]
+        with patch.object(MapDocument, 'from_bytes', wraps=MapDocument.from_bytes) as parse:
+            images = self.call('dmm_render', requests=requests)['images']
+        self.assertEqual(len(images), 2)
+        self.assertEqual(parse.call_count, 1)
+        self.assertEqual(list((self.root / 'task_state').rglob('*.dmm')), [])
+        self.assertEqual(self.target.read_bytes(), FIXTURE)
+        self.assertTrue(all(Path(item['path']).is_file() for item in images))
 
     def test_preview_and_apply_change_one_shared_key_occurrence(self):
         plan = self.prepare()

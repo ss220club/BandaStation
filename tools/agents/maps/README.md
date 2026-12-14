@@ -12,7 +12,7 @@ node tools/agents/mcp/maps-mcp.cjs --check
 node tools/agents/tests/test-maps-mcp.cjs
 ```
 
-Установщик закрепляет SDK 1.29.0 и Windows `dmm-tools` suite-1.12, проверяет SHA256 renderer и `icon-smoothing-2025`. Runtime: `%LOCALAPPDATA%/BandaStation/agent-tools/maps/`. Вызовы MCP ничего не скачивают. Python берётся из проектного bootstrap cache; если он ещё не подготовлен, выполните `tools/bootstrap/python.bat -c "import bidict, PIL, yaml"`.
+Установщик закрепляет SDK 1.29.0 и Windows `dmm-tools` suite-1.12, проверяет SHA256 renderer и `icon-smoothing-2025`. Каталоги `maps` и `renderer` в `%LOCALAPPDATA%/BandaStation/agent-tools/v2/` разделены по хешам. Вызовы MCP ничего не скачивают. Если кэш проектного Python ещё не подготовлен, выполните `tools/bootstrap/python.bat -c "import bidict, PIL, yaml"` до установки.
 
 Setup обновляет только `[mcp_servers.bandastation-maps]` в локальном `.codex/config.toml`, сохраняя другие таблицы. `-ConfigOnly` не ставит зависимости. Глобальная конфигурация, Git hooks/excludes и игровые версии не меняются. Standalone smoke и доступность инструментов именно в открытом чате проверяются отдельно. После установки при необходимости переоткройте проект/подключение MCP и проверьте список tools.
 
@@ -58,7 +58,7 @@ Setup обновляет только `[mcp_servers.bandastation-maps]` в ло�
 
 Правка клетки общего key не меняет остальные occurrences. Незатронутые байты/комментарии/определения сохраняются, новые keys детерминированы. При исчерпании ключей запись отклоняется. No-op и повторное apply не переписывают карту. Перед apply проверяются snapshots, операции, исходный hash и актуальный maplint. Apply сериализован внутри одного сервера; внешние редакторы межпроцессной блокировкой не охватываются.
 
-Планы и PNG остаются в `task_state/map-tools/`. Prepare/apply — последовательность самого агента; каждую уже разрешённую правку не требуется повторно согласовывать с пользователем.
+Планы и PNG остаются в `task_state/map-tools/`. Для нескольких областей передавайте один пакет. Рендер разбирает каждый источник один раз и удаляет временные копии DMM после завершения. Снимки планов сохраняются для последующей проверки и применения.
 
 ## Визуальный результат
 

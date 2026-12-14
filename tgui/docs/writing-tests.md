@@ -1,19 +1,31 @@
-## Jest
+# Testing TGUI with Bun
 
-You can now write and run unit tests in tgui.
+Run the frontend suite from the repository root with `tools/build/build.bat tgui-test`
+on Windows or `tools/build/build.sh tgui-test` on Linux. For the pre-PR checks,
+see the [full TGUI build](../README.md#important-memo).
 
-It's quite simple: create a file ending in `.test.ts` or `.spec.ts` (usually with the same filename as the file you're testing), and create a test case:
+With dependencies installed and Bun on your path, run a focused test from
+`tgui/` so Bun loads [bunfig.toml](../bunfig.toml).
 
-```js
-test('something', () => {
-	expect('a').toBe('a');
-});
+```sh
+bun test ./packages/tgui-dev-server/preview/fixture.test.ts
+bun test ./packages/tgui/layouts/Window.test.tsx
 ```
 
-Refer to [README](../README.md) to learn how to run tests.
+Use `bun tgui:test` from the same directory for the full suite.
 
-There is an example test in `packages/common/react.spec.ts`.
+## Choosing a test
 
-You can read more about Jest here: https://jestjs.io/docs/en/getting-started
+- For a data transformation, use a nearby `.test.ts` with `describe`, `it` and
+  `expect` from `bun:test`. The [fixture tests](../packages/tgui-dev-server/preview/fixture.test.ts)
+  cover valid, incomplete and malformed inputs.
+- For an interaction, use a nearby `.test.tsx` with React Testing Library.
+  Exercise the real control and check what the user sees or which action it sends.
+  [Window.test.tsx](../packages/tgui/layouts/Window.test.tsx) shows how to
+  restore spies and keyboard state between cases.
 
-Note, that there is still no real solution to test UIs for now, even though a lot of the support is here (jest + jsdom). That will come later.
+[happydom.ts](../happydom.ts) registers Happy DOM, loads the
+[BYOND mocks](../packages/tgui/__mocks__/setup.ts) and runs React Testing Library
+cleanup after each test. Check actual dimensions and rendering in
+[browser preview](preview.md). Verify DM permissions, state changes and other
+server effects in a DM test or an in-game scenario.

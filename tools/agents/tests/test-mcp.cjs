@@ -88,14 +88,7 @@ async function main() {
       console.log(JSON.stringify(tools.filter(tool => ['browser_click', 'browser_evaluate', 'browser_take_screenshot'].includes(tool.name)), null, 2));
       return;
     }
-    // Compare every configured name against the real server, not a copied expected list.
-    const config = fs.readFileSync(path.join(root, '.codex/config.toml'), 'utf8');
-    const section = config.split('[mcp_servers.bandastation-browser]')[1];
-    assert.ok(section, 'Browser MCP section missing');
-    const allow = section.match(/enabled_tools\s*=\s*\[([\s\S]*?)\]/);
-    assert.ok(allow, 'MCP tool allowlist missing');
-    for (const [, name] of allow[1].matchAll(/"([^"]+)"/g))
-      assert.ok(tools.some(tool => tool.name === name), 'Configured MCP tool missing: '+name);
+    require('./mcp-config.cjs').checkConfiguredTools(root, 'browser', tools);
     console.log(`PASS: MCP initialize (${init.serverInfo.name} ${init.serverInfo.version}); tools/list; configured allowlist`);
     const navigation = await call('browser_navigate', { url: `http://127.0.0.1:${server.address().port}/` });
     let snapshot = navigation.content.filter(item => item.type === 'text').map(item => item.text).join('\n');

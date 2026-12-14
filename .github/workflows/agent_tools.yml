@@ -1,0 +1,38 @@
+name: Agent toolkit
+
+on:
+  pull_request:
+    paths:
+      - 'AGENTS.md'
+      - '.AGENTS/**'
+      - '.gemini/styleguide.md'
+      - 'tools/agents/**'
+      - 'tools/hooks/**'
+      - 'dependencies.sh'
+      - 'tools/build/README.md'
+      - 'tgui/README.md'
+      - 'tgui/docs/preview.md'
+      - 'tgui/docs/writing-tests.md'
+      - 'tgui/package.json'
+      - 'tools/bootstrap/.gitattributes'
+      - 'tools/requirements.txt'
+      - '.github/workflows/agent_tools.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare project Python for map and Git integration tests
+        run: tools/bootstrap/python.bat -c "import bidict, PIL, pygit2, yaml"
+      - name: Check instructions, installer, Git hooks, tasks and map tools
+        run: ./tools/agents/check.ps1 -Maps

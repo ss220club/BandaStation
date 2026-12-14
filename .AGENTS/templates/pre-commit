@@ -1,11 +1,7 @@
 #!/bin/sh
-# Managed BandaStation agent runtime guard v2.
-# Shared instructions/tools are versioned; generated config and task state stay local.
-git diff --cached --name-only --diff-filter=ACMRD | awk '
-{ name = tolower($0) }
-name ~ /^\.codex\// || name ~ /^task_state\// || name ~ /^\.agents\/local\// {
-    print "Commit blocked: local runtime file " $0 > "/dev/stderr"
-    blocked = 1
-}
-END { exit blocked ? 1 : 0 }
-'
+# Let Git match the index directly, including quoted paths and staged removals.
+runtime=$(git ls-files -- ':(icase).codex' ':(icase)task_state' ':(icase).AGENTS/local') || exit 1
+if [ -n "$runtime" ]; then
+    printf 'Commit blocked: local runtime files in the index\n%s\n' "$runtime" >&2
+    exit 1
+fi
