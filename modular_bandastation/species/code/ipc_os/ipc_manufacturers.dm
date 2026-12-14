@@ -213,6 +213,7 @@ GLOBAL_LIST_INIT(ipc_manufacturers, init_ipc_appearance_choices(/datum/ipc_manuf
 	return choices
 
 /datum/preference/choiced/ipc/manufacturer
+	can_randomize = FALSE
 	savefile_key = FEATURE_IPC_MANUFACTURER
 	feature_key = FEATURE_IPC_MANUFACTURER
 	priority = PREFERENCE_PRIORITY_BODYPARTS

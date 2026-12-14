@@ -5,8 +5,8 @@ GLOBAL_DATUM_INIT(ipc_remote_state, /datum/ui_state/ipc_remote, new)
 	var/list/opening_panels = list()
 	var/list/remote_actions = list()
 
-/datum/ipc_os_program/cyberlink/proc/can_remote_ui(mob/user, atom/movable/target)
-	return running && available() && os.can_use(user) && (target in command_targets()) && machine_operational(target) && machine_authorized(target)
+/datum/ipc_os_program/cyberlink/proc/can_remote_ui(mob/user, atom/movable/target, list/targets)
+	return running && available() && os.can_use(user) && can_reach_machine(target, targets) && machine_operational(target) && machine_authorized(target)
 
 /// A requested native panel can have a subtype-specific physical ui_state.
 /proc/ipc_remote_panel_state(mob/user, datum/target)
@@ -134,12 +134,15 @@ GLOBAL_DATUM_INIT(ipc_remote_state, /datum/ui_state/ipc_remote, new)
 	var/datum/ipc_os_program/cyberlink/program = user.get_ipc_os()?.programs["cyberlink"]
 	return program && program.remote_actions[target] && (target in program.remote_panels) && program.can_remote_ui(user, target)
 
-/datum/ipc_os_program/cyberlink/proc/refresh_remote_panels()
+/datum/ipc_os_program/cyberlink/proc/refresh_remote_panels(list/targets)
+	if(!length(remote_panels))
+		return
+	targets ||= command_targets()
 	for(var/atom/movable/target as anything in remote_panels.Copy())
 		// Native TGUI can yield while sending assets before registering its new window.
 		if(target in opening_panels)
 			continue
-		if(!can_remote_ui(os.host, target) || !SStgui.get_open_ui(os.host, target))
+		if(!can_remote_ui(os.host, target, targets) || !SStgui.get_open_ui(os.host, target))
 			UnregisterSignal(target, list(COMSIG_TGUI_ACTION_REQUEST, COMSIG_QDELETING))
 			remote_panels -= target
 			SStgui.close_user_uis(os.host, target)

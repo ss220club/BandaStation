@@ -15,16 +15,20 @@
 	if(isturf(target) && bot_order_target?.resolve() && modifiers[SHIFT_CLICK] && !modifiers[CTRL_CLICK] && !modifiers[ALT_CLICK])
 		INVOKE_ASYNC(src, PROC_REF(order_bot_hotkey), user, target)
 		return COMSIG_MOB_CANCEL_CLICKON
-	if(modifiers[ALT_CLICK] && (target in connection_targets()))
+	if(modifiers[ALT_CLICK] && can_connect_target(target))
 		INVOKE_ASYNC(src, PROC_REF(route_hotkey), user, target, !!modifiers[SHIFT_CLICK])
 		return COMSIG_MOB_CANCEL_CLICKON
 	if(multitool_enabled && !modifiers[SHIFT_CLICK] && !modifiers[CTRL_CLICK] && !modifiers[ALT_CLICK] && multitool_supported(target))
 		INVOKE_ASYNC(src, PROC_REF(use_multitool), user, target)
 		return COMSIG_MOB_CANCEL_CLICKON
-	if(!machine_kind(target) || !(target in command_targets()))
+	if(!modifiers[SHIFT_CLICK] && !modifiers[CTRL_CLICK])
+		return NONE
+	if(!machine_kind(target) || !can_reach_machine(target))
 		return NONE
 	if(modifiers[SHIFT_CLICK] && !modifiers[CTRL_CLICK] && machine_kind(target) != "door")
 		if(machine_kind(target) in list("machine", "bot", "apc", "alarm"))
+			if(!can_remote_ui(user, target))
+				return NONE
 			INVOKE_ASYNC(src, PROC_REF(open_machine_ui), user, target)
 			return COMSIG_MOB_CANCEL_CLICKON
 		if(length(machine_commands(target)))

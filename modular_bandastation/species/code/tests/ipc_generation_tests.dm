@@ -46,6 +46,22 @@
 	var/datum/preference/choiced/ipc/generation/generation = GLOB.preference_entries[/datum/preference/choiced/ipc/generation]
 	TEST_ASSERT(generation.is_valid("III", preferences), "Humanity was missing from character creation.")
 
+/// Old slots may still have both generation and manufacturer marked for randomization.
+/datum/unit_test/ipc_generation_randomization/Run()
+	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
+	var/datum/preferences/preferences = allocate(/datum/preferences, mock_client)
+	mock_client.prefs = preferences
+	preferences.value_cache[/datum/preference/choiced/species] = /datum/species/ipc
+	preferences.value_cache[/datum/preference/choiced/ipc/generation] = "III"
+	preferences.value_cache[/datum/preference/choiced/ipc/manufacturer] = /datum/ipc_manufacturer/bishop::name
+	preferences.value_cache[/datum/preference/choiced/random_body] = RANDOM_ENABLED
+	preferences.randomise = list(FEATURE_IPC_GENERATION = RANDOM_ENABLED, FEATURE_IPC_MANUFACTURER = RANDOM_ENABLED)
+	preferences.apply_character_randomization_prefs()
+	TEST_ASSERT_EQUAL(preferences.read_preference(/datum/preference/choiced/ipc/generation), "III", "Roundstart randomization overwrote the engram generation.")
+	TEST_ASSERT_EQUAL(preferences.read_preference(/datum/preference/choiced/ipc/manufacturer), /datum/ipc_manufacturer/bishop::name, "Roundstart randomization overwrote the selected brand.")
+	var/list/defaults = preferences.get_default_randomization()
+	TEST_ASSERT(!(FEATURE_IPC_GENERATION in defaults) && !(FEATURE_IPC_MANUFACTURER in defaults), "New slots enable randomization of fixed IPC choices.")
+
 /// Mechanical identity comes from the torso, never the selected cosmetic sprite or brain.
 /datum/unit_test/ipc_manufacturer_torso/Run()
 	var/mob/living/carbon/human/ipc = allocate(/mob/living/carbon/human/consistent)

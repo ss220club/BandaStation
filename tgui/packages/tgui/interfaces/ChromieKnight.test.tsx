@@ -187,12 +187,15 @@ it('offers direct bot piloting without an ID and reconnects to learned cameras',
     fireEvent.click(screen.getByText('Вселиться'));
     expect(send).toHaveBeenLastCalledWith('pilot_bot', { target: 'medbot' });
     fireEvent.click(screen.getByRole('button', { name: 'Camera Network' }));
+    expect(send).toHaveBeenLastCalledWith('camera_directory', { open: true });
     fireEvent.click(screen.getByText('Показать ещё'));
     fireEvent.click(screen.getByText('Подключиться'));
     expect(send).toHaveBeenLastCalledWith('route', {
       target: 'cam',
       advanced: false,
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Обзор' }));
+    expect(send).toHaveBeenLastCalledWith('camera_directory', { open: false });
   } finally {
     send.mockRestore();
   }

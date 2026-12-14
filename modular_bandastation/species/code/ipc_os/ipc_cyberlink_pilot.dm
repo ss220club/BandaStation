@@ -47,6 +47,12 @@
 		return bot.ai_controller == own_session.bot_ai && own_session.bot_ai.forced_off && (!istype(security_bot) || (security_bot.weapon == own_session.baton && own_session.baton.loc == bot && own_session.baton.cell == own_session.adapter))
 	return !bot.client && !bot.mind
 
+/// Revalidate only the selected machine while routing or starting a session.
+/datum/ipc_os_program/cyberlink/proc/can_connect_pilot(atom/movable/target)
+	if(!running || !available() || !os.can_use(os.host) || pilot || !pilot_ready(target))
+		return FALSE
+	return istype(target, /obj/vehicle/sealed/mecha) ? (target in GLOB.mechas_list) : (target in GLOB.bots_list)
+
 /datum/ipc_os_program/cyberlink/proc/pilot_targets()
 	var/list/targets = list()
 	if(!running || !available() || !os.can_use(os.host) || pilot)
@@ -69,7 +75,7 @@
 	return TRUE
 
 /datum/ipc_os_program/cyberlink/proc/pilot_start(atom/movable/target, show_routing_result = FALSE)
-	if(camera_session || pilot || !os.can_use(os.host) || !os.host.mind || !(target in pilot_targets()))
+	if(camera_session || !can_connect_pilot(target) || !os.host.mind)
 		return FALSE
 	var/datum/ipc_cyberlink_pilot/session = new(src, target)
 	session.show_routing_result = show_routing_result
@@ -93,6 +99,7 @@
 	var/transferring = FALSE
 	var/show_routing_result = FALSE
 	var/handoff_deadline = 0
+	var/handoff_timer
 	var/ending = FALSE
 	var/penalized = FALSE
 	var/elapsed = 0
@@ -119,7 +126,7 @@
 		controlled = target
 
 /datum/ipc_cyberlink_pilot/proc/start()
-	if(program.camera_session || program.pilot || !program.running || !program.available() || program.os.control_session || !program.os.can_use(body) || !body.mind || !(target in program.pilot_targets()))
+	if(program.camera_session || program.os.control_session || body != program.os.host || !body.mind || !program.can_connect_pilot(target))
 		return FALSE
 	source_mind = body.mind
 	original_character = source_mind.original_character
@@ -133,8 +140,9 @@
 	RegisterSignals(core, list(COMSIG_QDELETING, COMSIG_ATOM_EMP_ACT), PROC_REF(invalidated))
 	RegisterSignal(source_mind, COMSIG_MIND_TRANSFERRED, PROC_REF(mind_changed))
 	RegisterSignal(source_mind, COMSIG_QDELETING, PROC_REF(invalidated))
-	RegisterSignal(target, COMSIG_QDELETING, PROC_REF(invalidated))
+	RegisterSignal(controlled, COMSIG_PREQDELETED, PROC_REF(controlled_deleting))
 	if(istype(target, /obj/vehicle/sealed/mecha))
+		RegisterSignal(target, COMSIG_QDELETING, PROC_REF(invalidated))
 		var/obj/vehicle/sealed/mecha/mech = target
 		ADD_TRAIT(controlled, TRAIT_GODMODE, REF(src))
 		if(HAS_TRAIT(body, TRAIT_PACIFISM))
@@ -174,27 +182,31 @@
 			RegisterSignal(bot, COMSIG_MOB_CLICKON, PROC_REF(bot_click))
 		RegisterSignal(bot, COMSIG_LIVING_DEATH, PROC_REF(destroyed))
 		next_sparks = world.time + rand(6,10) SECONDS
-	RegisterSignal(controlled, COMSIG_MOB_LOGOUT, PROC_REF(controlled_logout))
+	RegisterSignal(controlled, COMSIG_MOB_LOGOUT, PROC_REF(invalidated))
 	RegisterSignal(controlled, COMSIG_MOVABLE_MOVED, PROC_REF(controlled_moved))
 	if(controlled != target)
-		RegisterSignal(controlled, COMSIG_QDELETING, PROC_REF(invalidated))
 		RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(controlled_moved))
-	// Client Login may yield while the native mob transfer updates its HUD.
+	// Login may sleep while rebuilding the HUD. A stalled Fast Processing queue must not strand the pilot.
 	handoff_deadline = world.time + 5 SECONDS
+	handoff_timer = addtimer(CALLBACK(src, PROC_REF(handoff_timeout)), 5 SECONDS, TIMER_STOPPABLE)
 	var/client/pilot_client = owner_client
 	if(istype(pilot_client))
 		addtimer(CALLBACK(src, PROC_REF(transfer_client)), 0)
 	else
 		source_mind.transfer_to(controlled)
-		source_mind.original_character = original_character
-		transferring = FALSE
 		finish_handoff()
 	return !ending
 
+/datum/ipc_cyberlink_pilot/proc/handoff_timeout()
+	if(transferring && !ending)
+		end()
+
 /datum/ipc_cyberlink_pilot/proc/transfer_client()
+	if(ending || !transferring)
+		return
 	var/client/pilot_client = owner_client
 	// Native transfer would eject a player who entered the reserved target while the timer was pending.
-	if(ending || QDELETED(pilot_client) || QDELETED(body) || QDELETED(controlled) || QDELETED(source_mind) || pilot_client.mob != body || body.mind != source_mind || controlled.client || controlled.mind)
+	if(world.time >= handoff_deadline || QDELETED(pilot_client) || QDELETED(body) || QDELETED(controlled) || QDELETED(source_mind) || pilot_client.mob != body || body.mind != source_mind || controlled.client || controlled.mind)
 		end()
 		return
 	if(program?.pilot != src || !program.running || !program.available() || !program.os.can_use(body) || get_turf(body) != body_origin || !program.pilot_ready(target, src))
@@ -202,10 +214,29 @@
 		return
 	source_mind.key = pilot_client.key
 	source_mind.transfer_to(controlled, force_key_move = TRUE)
-	if(!ending && source_mind?.current == controlled)
-		source_mind.original_character = original_character
+	finish_handoff()
 
 /datum/ipc_cyberlink_pilot/proc/finish_handoff()
+	if(ending || !transferring)
+		return
+	if(world.time >= handoff_deadline || !owner_client || QDELETED(source_mind) || QDELETED(controlled) || source_mind.current != controlled || program?.pilot != src)
+		end()
+		return
+	source_mind.original_character = original_character
+	var/client/pilot_client = owner_client
+	if(istype(pilot_client) && (pilot_client.mob != controlled || controlled.client != pilot_client))
+		// Native possession can finish after transfer_to returns. Only wait for our own client.
+		if(QDELETED(pilot_client) || (controlled.client && controlled.client != pilot_client) || (pilot_client.mob && pilot_client.mob != body && pilot_client.mob != controlled))
+			end()
+			return
+		addtimer(CALLBACK(src, PROC_REF(finish_handoff)), 1 TICKS)
+		return
+	transferring = FALSE
+	if(istype(pilot_client) && !valid())
+		end()
+		return
+	deltimer(handoff_timer)
+	handoff_timer = null
 	return_action = new(src)
 	return_action.Grant(controlled)
 	controlled.reset_perspective(target)
@@ -234,11 +265,6 @@
 	if(istype(target, /mob/living/basic/bot))
 		return "Используйте ЛКМ по цели и действия на панели бота."
 
-/datum/ipc_cyberlink_pilot/proc/controlled_logout()
-	SIGNAL_HANDLER
-	if(!transferring)
-		end()
-
 /datum/ipc_cyberlink_pilot/proc/valid()
 	return !ending && !transferring && !QDELETED(body) && !QDELETED(core) && !QDELETED(target) && !QDELETED(controlled) && program?.running && program.available() && program.os.host == body && program.os.core == core && core.owner == body && !program.os.control_session && program.os.is_operational() && !body.incapacitated && get_turf(body) == body_origin && source_mind?.current == controlled && GET_CLIENT(controlled) == owner_client && owner_client && program.pilot_ready(target, src)
 
@@ -258,15 +284,8 @@
 
 /datum/ipc_cyberlink_pilot/proc/tick(seconds_per_tick)
 	if(transferring)
-		var/client/pilot_client = owner_client
-		if(istype(pilot_client) && pilot_client.mob == controlled && controlled.client == pilot_client && source_mind?.current == controlled)
-			transferring = FALSE
-			if(!valid())
-				end()
-				return
-			finish_handoff()
-		else if(world.time >= handoff_deadline)
-			end()
+		if(world.time >= handoff_deadline)
+			handoff_timeout()
 		return
 	if(!valid())
 		end()
@@ -309,10 +328,23 @@
 		body.apply_damage(kind == "combat" ? 40 : kind == "civilian" ? 25 : 10, BURN)
 	end()
 
+/// Mind transfer reads the original language holder, which is unavailable after QDELETING.
+/datum/ipc_cyberlink_pilot/proc/controlled_deleting(datum/source)
+	SIGNAL_HANDLER
+	end(deleting_controlled = TRUE)
+	return NONE
+
 /datum/ipc_cyberlink_pilot/proc/invalidated(datum/source)
 	SIGNAL_HANDLER
-	if(!transferring)
-		end()
+	// A different listener to the same signal may already have torn down this session.
+	if(ending || QDELETED(src))
+		return
+	if(transferring)
+		// Do not start a second mind transfer from inside Login or Logout.
+		handoff_deadline = world.time
+		addtimer(CALLBACK(src, PROC_REF(handoff_timeout)), 0, TIMER_UNIQUE)
+		return
+	end()
 
 /datum/ipc_cyberlink_pilot/proc/controlled_moved()
 	SIGNAL_HANDLER
@@ -359,15 +391,18 @@
 	return TRUE
 
 /// Idempotent teardown does not reverse an unrelated external mind transfer.
-/datum/ipc_cyberlink_pilot/proc/end()
+/datum/ipc_cyberlink_pilot/proc/end(deleting_controlled = FALSE)
 	if(ending)
 		return
 	ending = TRUE
 	transferring = TRUE
+	if(handoff_timer)
+		deltimer(handoff_timer)
+		handoff_timer = null
 	QDEL_NULL(return_action)
 	for(var/datum/source in list(body, core, target, controlled, baton))
 		if(source)
-			UnregisterSignal(source, list(COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_ATOM_EMP_ACT, COMSIG_MOVABLE_MOVED, COMSIG_ATOM_INTEGRITY_CHANGED, COMSIG_ATOM_DESTRUCTION, COMSIG_MOB_CLICKON, COMSIG_MOB_MIND_TRANSFERRED_INTO))
+			UnregisterSignal(source, list(COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT, COMSIG_PREQDELETED, COMSIG_QDELETING, COMSIG_ATOM_EMP_ACT, COMSIG_MOVABLE_MOVED, COMSIG_ATOM_INTEGRITY_CHANGED, COMSIG_ATOM_DESTRUCTION, COMSIG_MOB_CLICKON, COMSIG_MOB_MIND_TRANSFERRED_INTO))
 	if(source_mind)
 		UnregisterSignal(source_mind, list(COMSIG_MIND_TRANSFERRED, COMSIG_QDELETING))
 	if(!QDELETED(source_mind) && source_mind.current == controlled)
@@ -387,7 +422,8 @@
 		controlled.remote_control = null
 		if(controlled.mind)
 			controlled.ghostize(can_reenter_corpse = FALSE)
-		qdel(controlled)
+		if(!deleting_controlled && !QDELETED(controlled))
+			qdel(controlled)
 	else if(istype(target, /mob/living/basic/bot))
 		var/mob/living/basic/bot/secbot/bot = target
 		if(!QDELETED(baton) && baton.cell == adapter)
@@ -447,8 +483,13 @@
 	src.link = link
 
 /datum/action/innate/ipc_neural_return/Activate()
-	if(link?.valid() && owner == link.controlled)
-		link.program.ui_interact(owner)
+	if(!link || owner != link.controlled)
+		return
+	if(!link.valid())
+		// A stalled processing queue must not block an emergency return.
+		link.end()
+		return
+	link.program.ui_interact(owner)
 
 /datum/action/innate/ipc_neural_return/Destroy()
 	link = null

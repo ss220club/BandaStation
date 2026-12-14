@@ -53,6 +53,7 @@
 		to_chat(os.host, span_warning("ChromieКnight 4.4 отключена ЭМИ. Восстановление через [emp_seconds_left()] с."))
 
 /datum/ipc_os_program/cyberlink/stop()
+	show_camera_directory = FALSE
 	if(os.host)
 		UnregisterSignal(os.host, list(COMSIG_MOB_CLICKON, COMSIG_MOB_TRIED_ACCESS))
 	close_remote_panels()
@@ -153,29 +154,46 @@
 	if(!ui.open())
 		qdel(ui)
 
+/datum/ipc_os_program/cyberlink/ui_close(mob/user)
+	show_camera_directory = FALSE
+	return ..()
+
 /datum/ipc_os_program/cyberlink/ui_data(mob/user)
 	if(ui_status(user, null) != UI_INTERACTIVE)
 		return list()
 	var/list/records = list()
 	var/list/targets = list()
 	var/list/cameras = list()
-	var/list/direct_cameras = camera_targets()
-	for(var/obj/machinery/camera/camera as anything in direct_cameras)
-		cameras += list(list("id" = REF(camera), "name" = camera.c_tag || camera.name, "known" = has_memory(camera)))
+	var/list/known = list()
 	for(var/atom/target as anything in scanner_targets())
 		targets += list(list("id" = REF(target), "name" = target.name))
 	var/list/machines = machine_targets()
 	var/list/pilots = pilot_targets()
-	var/list/relayed = relay_targets()
-	var/list/nearby = machines | pilots | relayed | (camera_session ? camera_session.transition_targets() : direct_cameras)
+	var/list/relayed = relay_targets(machines)
+	var/list/nearby = machines | pilots | relayed
+	var/list/visible
 	var/list/active_devices = remote_panels.Copy()
 	for(var/atom/movable/device as anything in list(linked_target?.resolve(), pilot?.target, camera_session?.entry?.resolve(), camera_session?.active_camera))
 		if(device)
 			active_devices |= device
 	for(var/datum/ipc_cyberlink_memory/record as anything in memory)
 		var/atom/movable/device = record.target_ref.resolve()
-		var/reachable = device && (device in nearby) && connection_ready(device)
+		if(device)
+			known[device] = TRUE
+		var/reachable
+		if(istype(device, /obj/machinery/camera))
+			if(camera_session)
+				visible ||= camera_session.visible_turfs()
+				reachable = camera_session.can_transition(device, visible)
+			else
+				reachable = can_connect_camera(device)
+		else
+			reachable = device && (device in nearby) && connection_ready(device)
 		records += list(list("id" = REF(record), "name" = record.label, "category" = record.category, "available" = !!device, "reachable" = !!reachable, "target" = reachable ? REF(device) : null, "pilot_kind" = pilot_kind(device), "active" = device && (device in active_devices)))
+
+	if(show_camera_directory)
+		for(var/obj/machinery/camera/camera as anything in camera_targets())
+			cameras += list(list("id" = REF(camera), "name" = camera.c_tag || camera.name, "known" = !!known[camera]))
 
 	var/list/data = list(
 		"relay_targets" = relay_data(relayed),
@@ -203,7 +221,7 @@
 		data["pilot_cost"] = round(charge_cost(pilot.periodic_cost()) * 100 / os.host.ipc_charge_capacity(), 0.01)
 		if(istype(pilot.target, /obj/vehicle/sealed/mecha))
 			data["pilot_integrity"] = round(100 * pilot.target.get_integrity_percentage())
-	data += connection_data(machines, pilots)
+	data += connection_data(machines, pilots, known)
 	data += routing_data()
 	return data
 
@@ -213,6 +231,9 @@
 		return
 	if(ui_status(ui.user, state) != UI_INTERACTIVE)
 		return FALSE
+	if(action == "camera_directory")
+		show_camera_directory = params["open"] == TRUE
+		return TRUE
 	if(action == "pilot_bot")
 		return request_bot_pilot(ui.user, params["target"])
 	if(action == "bot_panel" || action == "bot_order_select")
@@ -228,7 +249,7 @@
 		return FALSE
 	if(action == "connected_control")
 		var/atom/movable/target = linked_target?.resolve()
-		if(!target || !(target in command_targets()))
+		if(!target || !can_reach_machine(target))
 			return FALSE
 		if(machine_kind(target) in list("machine", "bot", "apc", "alarm"))
 			return open_machine_ui(ui.user, target)
@@ -267,7 +288,16 @@
 		cancel_routing()
 		return TRUE
 	if(action == "route" || action == "command")
-		for(var/atom/movable/target as anything in connection_targets())
+		if(!istext(params["target"]))
+			return FALSE
+		if(action == "route")
+			var/obj/machinery/camera/camera = locate(params["target"]) in SScameras.cameras
+			if(istype(camera))
+				return begin_routing(ui.user, camera, !!params["advanced"])
+		var/list/targets = command_targets()
+		if(action == "route")
+			targets |= pilot_targets()
+		for(var/atom/movable/target as anything in targets)
 			if(REF(target) == params["target"])
 				if(action == "route")
 					return begin_routing(ui.user, target, !!params["advanced"])

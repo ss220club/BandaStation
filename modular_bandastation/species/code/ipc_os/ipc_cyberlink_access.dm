@@ -90,6 +90,18 @@
 		return "machine"
 	return null
 
+/datum/ipc_os_program/cyberlink/proc/remote_bot_in_range(mob/living/basic/bot/bot, turf/body_turf)
+	var/turf/bot_turf = get_turf(bot)
+	return body_turf && bot_turf && body_turf.z == bot_turf.z && machine_kind(bot) && machine_operational(bot)
+
+/// Single-target checks use the same local view and station-level bot rules as the directory.
+/datum/ipc_os_program/cyberlink/proc/direct_machine_reach(atom/movable/target)
+	if(!running || !available() || !os.is_operational() || pilot || QDELETED(target) || !machine_kind(target))
+		return FALSE
+	if(istype(target, /mob/living/basic/bot) && (target in GLOB.bots_list) && remote_bot_in_range(target, get_turf(os.host)))
+		return TRUE
+	return target in view(4, os.host)
+
 /datum/ipc_os_program/cyberlink/proc/machine_targets()
 	var/list/targets = list()
 	if(!running || !available() || !os.is_operational() || pilot)
@@ -99,8 +111,7 @@
 			targets += target
 	var/turf/body_turf = get_turf(os.host)
 	for(var/mob/living/basic/bot/bot as anything in GLOB.bots_list)
-		var/turf/bot_turf = get_turf(bot)
-		if(body_turf && bot_turf && body_turf.z == bot_turf.z && machine_kind(bot) && machine_operational(bot))
+		if(remote_bot_in_range(bot, body_turf))
 			targets |= bot
 	return targets
 
@@ -173,7 +184,7 @@
 	return commands
 
 /datum/ipc_os_program/cyberlink/proc/execute_machine(mob/user, atom/movable/target, command)
-	if(!os.can_use(user) || !running || !(target in command_targets()) || !(command in machine_commands(target)))
+	if(!os.can_use(user) || !running || !can_reach_machine(target) || !(command in machine_commands(target)))
 		return FALSE
 	var/relay_cost = is_relayed(target) ? charge_cost(0.5) : 0
 	var/obj/item/organ/heart/ipc/relay_battery = os.working_battery()

@@ -31,8 +31,13 @@
 /datum/ipc_os_program/cyberlink/proc/busy()
 	return camera_session || pilot || routing || linked_target?.resolve()
 
-/datum/ipc_os_program/cyberlink/proc/connection_targets()
-	return command_targets() | pilot_targets() | camera_targets() | (camera_session ? camera_session.transition_targets() : list())
+/// Validate one selected device without constructing the camera directory.
+/datum/ipc_os_program/cyberlink/proc/can_connect_target(atom/target)
+	if(istype(target, /obj/machinery/camera))
+		return can_connect_camera(target)
+	if(machine_kind(target) && can_reach_machine(target))
+		return TRUE
+	return can_connect_pilot(target)
 
 /datum/ipc_os_program/cyberlink/proc/connection_ready(atom/movable/target)
 	if(istype(target, /obj/machinery/camera))
@@ -43,8 +48,8 @@
 	return machine_operational(target)
 
 /datum/ipc_os_program/cyberlink/proc/begin_routing(mob/user, atom/movable/target, advanced, pilot_bot = FALSE)
-	var/is_network = camera_session && (target in camera_session.transition_targets())
-	if(!os.can_use(user) || !running || !available() || os.control_session || (camera_session && !is_network) || pilot || routing || !(target in connection_targets()) || !connection_ready(target))
+	var/is_network = camera_session && istype(target, /obj/machinery/camera)
+	if(!os.can_use(user) || !running || !available() || os.control_session || (camera_session && !is_network) || pilot || routing || !can_connect_target(target) || !connection_ready(target))
 		return FALSE
 	var/is_camera = istype(target, /obj/machinery/camera)
 	if(is_camera && has_memory(target))
@@ -105,7 +110,7 @@
 	ensure_link_processing()
 	return TRUE
 
-/datum/ipc_os_program/cyberlink/proc/routing_valid()
+/datum/ipc_os_program/cyberlink/proc/routing_valid(list/targets)
 	var/atom/movable/target = routing_target?.resolve()
 	if(!routing || !target || world.time >= routing_deadline || connection_body?.resolve() != os.host || !os.can_use(os.host))
 		return FALSE
@@ -113,12 +118,12 @@
 	if(!routing.advanced && !routing_network && routing_pilot_kind != "civilian" && !slot_access(target))
 		return FALSE
 	if(routing_network)
-		return camera_session && (target in camera_session.transition_targets())
+		return camera_session && camera_session.can_transition(target)
 	if(istype(target, /obj/machinery/camera))
 		return running && available() && !camera_session && !pilot && (target in SScameras.cameras) && connection_ready(target)
 	if(routing_pilot_kind)
-		return target in pilot_targets()
-	return (target in command_targets()) && machine_operational(target)
+		return can_connect_pilot(target)
+	return can_reach_machine(target, targets) && machine_operational(target)
 
 /datum/ipc_os_program/cyberlink/proc/cancel_routing(failed = FALSE)
 	if(!routing)
@@ -208,11 +213,15 @@
 	QDEL_LIST(accesses)
 
 /datum/ipc_os_program/cyberlink/process(seconds_per_tick)
-	refresh_remote_panels()
+	// A snapshot is local to this processing pass. Player actions always recheck reach.
+	var/list/targets
+	if(length(remote_panels))
+		targets = command_targets()
+		refresh_remote_panels(targets)
 	if(routing)
 		if(world.time >= routing_deadline)
 			cancel_routing(TRUE)
-		else if(!routing_valid())
+		else if(!routing_valid(targets))
 			cancel_routing()
 	for(var/datum/ipc_cyberlink_access/access as anything in accesses.Copy())
 		access.restore()
@@ -233,7 +242,7 @@
 		link_processing = FALSE
 		return PROCESS_KILL
 	var/atom/movable/target = linked_target?.resolve()
-	if(linked_target && (!target || connection_body?.resolve() != os.host || !(target in command_targets()) || !machine_operational(target)))
+	if(linked_target && (!target || connection_body?.resolve() != os.host || !can_reach_machine(target, targets) || !machine_operational(target)))
 		if(active_relay_anchor())
 			linked_target = relay_anchor
 		else
@@ -243,7 +252,7 @@
 		return PROCESS_KILL
 
 /// A pilotable bot also has electronic controls. Send both capabilities in the same row.
-/datum/ipc_os_program/cyberlink/proc/connection_data(list/machines, list/pilots)
+/datum/ipc_os_program/cyberlink/proc/connection_data(list/machines, list/pilots, list/known)
 	var/list/devices = list()
 	var/list/bots = list()
 	var/atom/connected = linked_target?.resolve()
@@ -266,14 +275,14 @@
 			"online" = !!kind || !!machine_operational(target),
 			"pilot_kind" = kind,
 			"slot_access" = (kind && kind != "bot") || !!slot_access(target),
-			"known" = has_memory(target),
+			"known" = !!known[target],
 			"commands" = buttons,
 			"access_left" = access ? ceil((access.expires_at - world.time)/(1 SECONDS)) : 0,
 		))
 	return list(
 		"devices" = devices,
 		"command_bots" = bots,
-		"relay_name" = active_relay_anchor()?.name,
+		"relay_name" = active_relay_anchor(machines)?.name,
 		"command_cooldown" = ceil(max(0, command_ready_at-world.time)/(1 SECONDS)),
 		"connected" = connected?.name,
 		"message" = link_message,

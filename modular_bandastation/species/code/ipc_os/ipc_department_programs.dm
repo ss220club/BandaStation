@@ -110,6 +110,7 @@
 	icon = "broom"
 	builtin_department = "service"
 	var/datum/looping_sound/wash/wash_audio
+	/// Active seconds carry over between sessions on this core until the next debit.
 	var/charge_elapsed = 0
 
 /datum/ipc_os_program/factory/cleaning/start()
@@ -132,7 +133,6 @@
 	if(running && os.host)
 		UnregisterSignal(os.host, list(COMSIG_MOVABLE_MOVED, COMSIG_LIVING_POST_UPDATE_TRANSFORM))
 	QDEL_NULL(wash_audio)
-	charge_elapsed = 0
 	return ..()
 
 /datum/ipc_os_program/factory/cleaning/proc/clean()

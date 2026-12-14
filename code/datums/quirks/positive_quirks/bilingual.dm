@@ -7,6 +7,11 @@
 	lose_text = span_notice("Кажется, вы забыли свой второй язык.")
 	medical_record_text = "Пациент говорит на нескольких языках."
 	mail_goodies = list(/obj/item/taperecorder, /obj/item/clothing/head/beret/frenchberet, /obj/item/clothing/mask/fakemoustache/italian)
+	/// The resolved choice follows the quirk, including a random roll or fallback.
+	VAR_PRIVATE/datum/language/learned_language
+	/// Null until first assignment. NONE means partial comprehension only.
+	VAR_PRIVATE/language_flags
+	VAR_PRIVATE/partial_proficiency
 
 /datum/quirk_constant_data/bilingual
 	associated_typepath = /datum/quirk/bilingual
@@ -17,7 +22,25 @@
 	)
 
 /datum/quirk/bilingual/add(client/client_source)
-	var/wanted_language = client_source?.prefs.read_preference(/datum/preference/choiced/language)
+	if(isnull(language_flags))
+		learned_language = resolve_language(client_source)
+		var/speakable = client_source?.prefs?.read_preference(/datum/preference/toggle/language_speakable)
+		if(isnull(speakable) || speakable)
+			language_flags = SPOKEN_LANGUAGE|UNDERSTOOD_LANGUAGE
+		else
+			partial_proficiency = text2num(client_source.prefs.read_preference(/datum/preference/choiced/language_skill)) || 100
+			language_flags = partial_proficiency == 100 ? UNDERSTOOD_LANGUAGE : NONE
+
+	if(!learned_language)
+		return
+	if(language_flags)
+		quirk_holder.grant_language(learned_language, language_flags, source = type)
+	else
+		quirk_holder.grant_partial_language(learned_language, partial_proficiency, source = type)
+
+/// Resolve duplicate languages only once, before the quirk can be transferred.
+/datum/quirk/bilingual/proc/resolve_language(client/client_source)
+	var/wanted_language = client_source?.prefs?.read_preference(/datum/preference/choiced/language)
 	var/datum/language/language_type
 	if(wanted_language == "Random")
 		language_type = pick(GLOB.uncommon_roundstart_languages)
@@ -29,18 +52,12 @@
 			to_chat(quirk_holder, span_boldnotice("Вы уже знакомы с данной чертой в своих предпочтениях, поэтому не стали изучать ее."))
 			return
 		to_chat(quirk_holder, span_boldnotice("Вы уже знакомы с данной чертой в своих предпочтениях, поэтому вместо нее вы выучили старогалактический."))
-
-	var/speakable = client_source?.prefs.read_preference(/datum/preference/toggle/language_speakable)
-	var/language_skill = client_source?.prefs.read_preference(/datum/preference/choiced/language_skill) || "100%"
-	if(isnull(speakable) || speakable)
-		quirk_holder.grant_language(language_type, SPOKEN_LANGUAGE|UNDERSTOOD_LANGUAGE, source = LANGUAGE_QUIRK)
-	else if(language_skill == "100%")
-		quirk_holder.grant_language(language_type, UNDERSTOOD_LANGUAGE, source = LANGUAGE_QUIRK)
-	else
-		quirk_holder.grant_partial_language(language_type, text2num(language_skill), source = LANGUAGE_QUIRK)
+	return language_type
 
 /datum/quirk/bilingual/remove()
-	if(QDELING(quirk_holder))
+	if(QDELING(quirk_holder) || !learned_language)
 		return
-	quirk_holder.remove_all_languages(source = LANGUAGE_QUIRK)
-	quirk_holder.remove_all_partial_languages(source = LANGUAGE_QUIRK)
+	if(language_flags)
+		quirk_holder.remove_language(learned_language, language_flags, source = type)
+	else
+		quirk_holder.remove_partial_language(learned_language, source = type)

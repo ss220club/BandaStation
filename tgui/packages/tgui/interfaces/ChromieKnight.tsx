@@ -279,6 +279,12 @@ export const ChromieKnight = () => {
   }, [data.camera_targets, cameraQuery]);
   const [page, setPage] = useState<(typeof modules)[number]>('Обзор');
   const is = (name: typeof page) => page === name;
+  const selectPage = (next: typeof page) => {
+    if ((next === 'Camera Network') !== is('Camera Network')) {
+      act('camera_directory', { open: next === 'Camera Network' });
+    }
+    setPage(next);
+  };
   const pilotBots = useMemo(
     () =>
       data.devices.filter(
@@ -369,7 +375,7 @@ export const ChromieKnight = () => {
                 type="button"
                 key={m}
                 aria-current={is(m) ? 'page' : undefined}
-                onClick={() => setPage(m)}
+                onClick={() => selectPage(m)}
               >
                 {m}
               </button>
@@ -416,7 +422,7 @@ export const ChromieKnight = () => {
                       'Remote Control',
                     ] as const
                   ).map((m, i) => (
-                    <button key={m} onClick={() => setPage(m)}>
+                    <button key={m} onClick={() => selectPage(m)}>
                       <Icon
                         name={
                           (

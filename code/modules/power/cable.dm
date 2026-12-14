@@ -549,7 +549,8 @@ GLOBAL_LIST_INIT(wire_node_generating_types, typecacheof(list(
 	if(novariants)
 		return
 	. = ..()
-	icon_state = "[base_icon_state][amount < 3 ? amount : ""]"
+	// IPC repairs can leave fractional cable. Only whole usable pieces have sprites.
+	icon_state = "[base_icon_state][amount < 3 ? floor(amount) : ""]"
 	inhand_icon_state = "coil_[cable_color]"
 
 /obj/item/stack/cable_coil/suicide_act(mob/living/user)

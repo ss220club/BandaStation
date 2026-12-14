@@ -120,6 +120,7 @@
 		if("tempfreq")
 			if(params["value"])
 				tempfreq = text2num(params["value"]) * 10
+				. = TRUE
 		if("freq")
 			if(tempfreq in banned_frequencies)
 				to_chat(current_user, span_warning("Error: Interference preventing filtering frequency: \"[tempfreq / 10] kHz\""))
@@ -130,9 +131,9 @@
 					current_user.log_message("added frequency [tempfreq] for [src].", LOG_GAME)
 					. = TRUE
 		if("delete")
-			freq_listening.Remove(params["value"])
-			current_user.log_message("removed frequency [params["value"]] for [src].", LOG_GAME)
-			. = TRUE
+			if(freq_listening.Remove(params["value"]))
+				current_user.log_message("removed frequency [params["value"]] for [src].", LOG_GAME)
+				. = TRUE
 		if("unlink")
 			var/obj/machinery/telecomms/machine_to_unlink = links[text2num(params["value"])]
 			if(machine_to_unlink)
@@ -148,8 +149,9 @@
 			heldmultitool.set_buffer(null)
 			. = TRUE
 
-	add_act(action, params)
-	. = TRUE
+	// A handled refresh is not a successful remote transaction.
+	var/handled = add_act(action, params)
+	return state != GLOB.ipc_remote_state || . || handled
 
 /// Adds new_connection to src's links list AND vice versa. Also updates `links_by_telecomms_type`.
 /obj/machinery/telecomms/proc/add_new_link(obj/machinery/telecomms/new_connection, mob/user)
@@ -294,15 +296,14 @@
 			if(newfreq)
 				if(newfreq < 10000)
 					change_frequency = newfreq
-					. = TRUE
 				else
 					change_frequency = 0
+				. = TRUE
 
 /obj/machinery/telecomms/server/add_act(action, params)
 	switch(action)
 		if("delete")
-			frequency_infos.Remove(num2text(params["value"]))
-			. = TRUE
+			. = frequency_infos.Remove(num2text(params["value"]))
 		if("modify_freq_info")
 			var/freq = params["freq"]
 			var/info = frequency_infos[freq]

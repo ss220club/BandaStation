@@ -31,6 +31,89 @@
 /datum/unit_test/ipc_netrelay/proc/tile(x, y = 5)
 	return locate(origin.x+x, origin.y+y, origin.z)
 
+/datum/unit_test/ipc_netrelay/camera_directory/Run()
+	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
+	body.forceMove(tile(1))
+	var/datum/ipc_os_program/cyberlink/program = body.get_ipc_os().programs["cyberlink"]
+	var/obj/machinery/camera/camera = allocate(/obj/machinery/camera, tile(3))
+	program.remember(camera)
+	var/list/data = program.ui_data(body)
+	TEST_ASSERT(!length(data["camera_targets"]), "Overview requested a full camera directory.")
+	TEST_ASSERT(data["memory"][1]["reachable"], "Remembered camera required an open directory.")
+	var/datum/tgui/ui = allocate(/datum/tgui, body, program, "ChromieKnight")
+	ui.status = UI_INTERACTIVE
+	ui.on_act_message("camera_directory", list("open" = TRUE), GLOB.conscious_state)
+	data = program.ui_data(body)
+	var/found = FALSE
+	for(var/list/row as anything in data["camera_targets"])
+		if(row["id"] == REF(camera))
+			found = row["known"]
+			break
+	TEST_ASSERT(found, "Camera tab did not mark a known camera.")
+	program.ui_close(body)
+	data = program.ui_data(body)
+	TEST_ASSERT(!length(data["camera_targets"]), "Reopening the UI retained the camera subscription.")
+	camera.network = list(OPERATIVE_CAMERA_NET)
+	ui.on_act_message("route", list("target" = REF(camera)), GLOB.conscious_state)
+	TEST_ASSERT_NULL(program.camera_session, "A remembered camera bypassed changed network permissions.")
+	camera.network = list("net-a")
+	ui.on_act_message("route", list("target" = REF(camera)), GLOB.conscious_state)
+	TEST_ASSERT_EQUAL(program.camera_session?.active_camera, camera, "Routing through memory required a directory refresh.")
+
+/// Count actual field-of-view scans, independent of the test host's tick rate.
+/datum/ipc_cyberlink_camera/view_probe
+	var/scans = 0
+
+/datum/ipc_cyberlink_camera/view_probe/visible_turfs()
+	scans++
+	return ..()
+
+/datum/unit_test/ipc_netrelay/camera_refreshes/Run()
+	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
+	body.forceMove(tile(1))
+	var/datum/ipc_os_program/cyberlink/program = body.get_ipc_os().programs["cyberlink"]
+	var/obj/machinery/camera/entry = allocate(/obj/machinery/camera, tile(3))
+	entry.network = list("net-a")
+	for(var/x in 4 to 7)
+		var/obj/machinery/camera/gateway = allocate(/obj/machinery/camera, tile(x))
+		gateway.network = list("net-b")
+		program.remember(gateway)
+	var/datum/ipc_cyberlink_camera/view_probe/session = allocate(/datum/ipc_cyberlink_camera/view_probe, program, entry)
+	program.camera_session = session
+	var/list/data = session.ui_data(body)
+	TEST_ASSERT_EQUAL(length(data["neural_routes"]), 4, "Expected four visible network gateways.")
+	TEST_ASSERT_EQUAL(session.scans, 1, "Camera display and route list calculated visibility separately.")
+	for(var/i in 1 to 5)
+		session.tick(0.2)
+	TEST_ASSERT_EQUAL(session.scans, 1, "Stationary camera rescanned its field on a fast tick.")
+	data = program.ui_data(body)
+	TEST_ASSERT_EQUAL(session.scans, 2, "Remembered gateways did not share one visibility calculation.")
+	for(var/list/record as anything in data["memory"])
+		TEST_ASSERT(record["reachable"], "Visible remembered gateway was missing after the shared scan.")
+	for(var/y in 1 to 9)
+		allocate(/obj/structure/falsewall, tile(5, y))
+	data = session.ui_data(body)
+	TEST_ASSERT(!(tile(7) in session.screen.vis_contents), "Camera image retained an occluded turf.")
+	TEST_ASSERT(length(data["neural_routes"]) < 4, "Camera routes retained occluded gateways.")
+
+/datum/unit_test/ipc_netrelay/silicon_camera/Run()
+	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
+	body.forceMove(tile(1))
+	var/datum/ipc_os_program/cyberlink/program = body.get_ipc_os().programs["cyberlink"]
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human/consistent, tile(3))
+	var/obj/machinery/camera/silicon/camera = allocate(/obj/machinery/camera/silicon, host)
+	TEST_ASSERT(program.start_camera(camera), "Could not connect to a mobile camera.")
+	var/datum/ipc_cyberlink_camera/session = program.camera_session
+	session.ui_data(body)
+	TEST_ASSERT_EQUAL(session.last_camera_turf, get_turf(host), "Mobile camera was not rendered.")
+	host.forceMove(tile(20))
+	session.tick(0.2)
+	TEST_ASSERT_EQUAL(session.last_camera_turf, tile(20), "Mobile camera view did not follow its host.")
+	qdel(camera)
+	TEST_ASSERT_NULL(session.active_camera, "Deleted silicon camera was still being watched.")
+	session.tick(0.2)
+	TEST_ASSERT_NULL(program.camera_session, "Deleted entry camera retained its connection.")
+
 /datum/unit_test/ipc_netrelay/camera_hops/Run()
 	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
 	body.forceMove(tile(1))
@@ -53,9 +136,9 @@
 	program.routing_ready_at = 0
 	TEST_ASSERT(program.start_camera(first), "Camera fixture could not enter its physical camera.")
 	var/datum/ipc_cyberlink_camera/session = program.camera_session
-	TEST_ASSERT(second in session.transition_targets(), "Visible other-network camera was not eligible.")
-	TEST_ASSERT(!(private_camera in session.transition_targets()), "A private bodycam became a network gateway.")
-	TEST_ASSERT(!(far in session.transition_targets()), "Off-screen camera became a network gateway.")
+	TEST_ASSERT(session.can_transition(second), "Visible other-network camera was not eligible.")
+	TEST_ASSERT(!(session.can_transition(private_camera)), "A private bodycam became a network gateway.")
+	TEST_ASSERT(!(session.can_transition(far)), "Off-screen camera became a network gateway.")
 	TEST_ASSERT(!program.begin_routing(body, far, TRUE), "Forged remote camera bypassed visibility.")
 	TEST_ASSERT(program.begin_routing(body, second, FALSE), "Standard network route failed to start.")
 	solve_ipc_routing(program.routing)
@@ -72,6 +155,13 @@
 	program.disconnect_link()
 	TEST_ASSERT(program.start_camera(first), "Fresh camera session failed.")
 	TEST_ASSERT_EQUAL(program.camera_session.network_hops, 0, "New session retained old hop charges.")
+	session = program.camera_session
+	TEST_ASSERT(session.switch_network(second), "Cannot test loss of an active gateway.")
+	qdel(second)
+	charge = body.nutrition
+	session.tick(10)
+	TEST_ASSERT_NULL(program.camera_session, "Deleting a gateway left an unusable session open.")
+	TEST_ASSERT_EQUAL(body.nutrition, charge, "The disconnected camera kept billing its user.")
 
 /obj/machinery/computer/ipc_remote_test
 	var/applied = 0
@@ -102,6 +192,9 @@
 	var/obj/machinery/computer/ipc_remote_test/too_far = allocate(/obj/machinery/computer/ipc_remote_test, tile(10))
 	var/obj/machinery/computer/ipc_remote_test/out_of_range = allocate(/obj/machinery/computer/ipc_remote_test, tile(6))
 	TEST_ASSERT(anchor in program.machine_targets(), "Device four tiles away was not listed.")
+	program.remote_enabled = FALSE
+	TEST_ASSERT(!(SEND_SIGNAL(body, COMSIG_MOB_CLICKON, anchor, list(SHIFT_CLICK = TRUE, LEFT_CLICK = TRUE)) & COMSIG_MOB_CANCEL_CLICKON), "A denied machine action swallowed the examine click.")
+	program.remote_enabled = TRUE
 	TEST_ASSERT(!(out_of_range in program.machine_targets()), "Device five tiles away remained directly reachable.")
 	anchor.machine_stat = NONE
 	target.machine_stat = NONE
@@ -119,6 +212,10 @@
 		TEST_ASSERT(program.submit_routing(body, program.attempt_id, phase), "Relay activation failed in phase [phase].")
 	TEST_ASSERT_EQUAL(program.active_relay_anchor(), anchor, "Solved routing did not activate the chosen relay.")
 	TEST_ASSERT(target in program.relay_targets(), "Four-tile relay could not reach beyond body range through a wall.")
+	var/list/directory = program.command_targets()
+	for(var/atom/movable/candidate as anything in list(anchor, target, too_far, out_of_range))
+		TEST_ASSERT_EQUAL(!!program.can_reach_machine(candidate), (candidate in directory), "Live reach disagreed with the directory for [candidate].")
+	TEST_ASSERT(!program.is_relayed(anchor) && program.is_relayed(target), "Direct and relayed machines were billed the same way.")
 	TEST_ASSERT(!(too_far in program.relay_targets()), "A target five tiles from the relay was reachable.")
 	var/datum/tgui/control_ui = allocate(/datum/tgui, body, program, "ChromieKnight")
 	control_ui.status = UI_INTERACTIVE
@@ -286,6 +383,9 @@
 	ui.status = UI_INTERACTIVE
 	ui.on_act_message("buffer", list(), GLOB.ipc_remote_state)
 	TEST_ASSERT_EQUAL(program.neural_multitool.buffer, target, "Native buffer action did not store the actual machine.")
+	var/temperature = body.coretemperature
+	ui.on_act_message("link", list(), GLOB.ipc_remote_state)
+	TEST_ASSERT_EQUAL(body.coretemperature, temperature, "Rejected self-link applied command heat.")
 	var/obj/machinery/telecomms/receiver/other = allocate(/obj/machinery/telecomms/receiver, tile(4))
 	other.machine_stat = NONE
 	program.accesses += allocate(/datum/ipc_cyberlink_access, other)
@@ -294,6 +394,12 @@
 	ui.status = UI_INTERACTIVE
 	ui.on_act_message("link", list(), GLOB.ipc_remote_state)
 	TEST_ASSERT((target in other.links) && (other in target.links), "Native linking failed to connect both machines.")
+	TEST_ASSERT_EQUAL(body.coretemperature, temperature + 25, "Successful link did not apply command heat once.")
+	temperature = body.coretemperature
+	var/charge = body.nutrition
+	ui.on_act_message("link", list(), GLOB.ipc_remote_state)
+	TEST_ASSERT_EQUAL(body.coretemperature, temperature, "Duplicate link applied command heat.")
+	TEST_ASSERT_EQUAL(body.nutrition, charge, "Duplicate link consumed charge.")
 	program.close_remote_panels()
 	TEST_ASSERT(isnull(target.get_multitool(body)), "Native tool buffer remained available after revocation.")
 

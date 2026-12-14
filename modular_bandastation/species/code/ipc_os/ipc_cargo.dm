@@ -39,8 +39,12 @@
 		INVOKE_ASYNC(src, PROC_REF(load_crate), target, activation_id)
 	return COMPONENT_CANCEL_ATTACK_CHAIN
 
+/// Timed actions check contact every tick. Inspect nested cargo only before and after the wait.
+/datum/ipc_os_program/factory/cargo/proc/can_continue_loading(obj/structure/closet/crate/crate, activation)
+	return running && activation_id == activation && os?.can_use(os.host) && !stored_crate && !QDELETED(crate) && !crate.anchored && isturf(crate.loc) && os.host.Adjacent(crate)
+
 /datum/ipc_os_program/factory/cargo/proc/valid_crate(obj/structure/closet/crate/crate, activation)
-	if(!running || activation_id != activation || !os?.can_use(os.host) || stored_crate || QDELETED(crate) || crate.anchored || !isturf(crate.loc) || !os.host.Adjacent(crate))
+	if(!can_continue_loading(crate, activation))
 		return FALSE
 	// These are the same cargo constraints used by the MOD hydraulic clamp.
 	for(var/mob/living/passenger in crate.get_all_contents())
@@ -50,7 +54,7 @@
 
 /datum/ipc_os_program/factory/cargo/proc/load_crate(obj/structure/closet/crate/crate, activation)
 	playsound(os.host, 'sound/vehicles/mecha/hydraulic.ogg', 25, TRUE)
-	if(do_after(os.host, 3 SECONDS, crate, extra_checks = CALLBACK(src, PROC_REF(valid_crate), crate, activation)) && valid_crate(crate, activation))
+	if(do_after(os.host, 3 SECONDS, crate, extra_checks = CALLBACK(src, PROC_REF(can_continue_loading), crate, activation)) && valid_crate(crate, activation))
 		stored_crate = crate
 		crate.forceMove(os.core)
 	loading = FALSE

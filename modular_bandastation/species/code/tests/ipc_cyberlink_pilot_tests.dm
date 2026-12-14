@@ -46,6 +46,80 @@
 	TEST_ASSERT_NULL(mech.ipc_neural_pilot, "Disconnect left an exclusive target reservation.")
 	TEST_ASSERT(!HAS_TRAIT(body, TRAIT_IMMOBILIZED) && !HAS_TRAIT(body, TRAIT_HANDS_BLOCKED), "Disconnect left the physical body locked.")
 
+/datum/unit_test/ipc_cyberlink_pilot_emergency_return/Run()
+	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
+	var/obj/vehicle/sealed/mecha/ripley/mech = allocate(/obj/vehicle/sealed/mecha/ripley)
+	var/datum/ipc_cyberlink_pilot/session = start_ipc_pilot(body, mech)
+	var/datum/mind/mind = session.controlled.mind
+	mech.cell.charge = 0
+	TEST_ASSERT(!session.valid(), "An unpowered mech was still available for piloting.")
+	session.return_action.Activate()
+	TEST_ASSERT_EQUAL(mind.current, body, "Emergency return required another processing tick.")
+	TEST_ASSERT_NULL(mech.ipc_neural_pilot, "Emergency return left the mech reserved.")
+	TEST_ASSERT(!HAS_TRAIT(body, TRAIT_IMMOBILIZED) && !HAS_TRAIT(body, TRAIT_HANDS_BLOCKED), "Emergency return left the body locked.")
+
+/// Hold the post-transfer callback to simulate a delayed Login without pausing any subsystem.
+/datum/ipc_cyberlink_pilot/deferred_test
+	var/login_ready = FALSE
+
+/datum/ipc_cyberlink_pilot/deferred_test/finish_handoff()
+	if(login_ready)
+		return ..()
+
+/datum/unit_test/ipc_cyberlink_pilot_handoff/Run()
+	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
+	body.mind_initialize()
+	var/datum/mind/mind = body.mind
+	var/datum/ipc_os_program/cyberlink/program = body.get_ipc_os().programs["cyberlink"]
+	var/obj/vehicle/sealed/mecha/ripley/mech = allocate(/obj/vehicle/sealed/mecha/ripley)
+	// Start the session directly so the program never enters SSfastprocess.
+	for(var/scenario in list("ready", "logout", "delete_pending", "delete_active", "timeout"))
+		var/datum/ipc_cyberlink_pilot/deferred_test/session = allocate(/datum/ipc_cyberlink_pilot/deferred_test, program, mech)
+		session.controlled.mock_client = body.mock_client
+		var/session_source = REF(session)
+		TEST_ASSERT(session.start(), "Could not start deferred handoff for [scenario].")
+		var/watchdog = session.handoff_timer
+		TEST_ASSERT(session.transferring && timeleft(watchdog) > 0, "Pending handoff has no timeout.")
+		TEST_ASSERT(!program.link_processing && !session.return_action, "Deferred handoff finished too early.")
+		if(scenario == "delete_pending" || scenario == "delete_active")
+			if(scenario == "delete_active")
+				session.login_ready = TRUE
+				session.finish_handoff()
+				TEST_ASSERT(session.valid(), "Cannot delete an active proxy without a completed handoff.")
+			qdel(session.controlled)
+		else if(scenario == "ready")
+			session.login_ready = TRUE
+			session.finish_handoff()
+			TEST_ASSERT(session.valid() && session.return_action, "Login did not grant the return action without Fast Processing.")
+			var/datum/action/original_action = session.return_action
+			session.finish_handoff()
+			session.handoff_timeout()
+			TEST_ASSERT_EQUAL(session.return_action, original_action, "A late callback changed the active pilot.")
+			TEST_ASSERT_NULL(timeleft(watchdog), "Successful handoff left a timeout running.")
+			program.disconnect_link()
+		else
+			var/deadline = session.handoff_deadline + 1 SECONDS
+			if(scenario == "logout")
+				SEND_SIGNAL(session.controlled, COMSIG_MOB_LOGOUT)
+				deadline = world.time + 1 SECONDS
+			UNTIL(!program.pilot || world.time >= deadline)
+		TEST_ASSERT_NULL(program.pilot, "Deferred [scenario] kept a pilot session alive.")
+		TEST_ASSERT_NULL(timeleft(watchdog), "Deferred [scenario] left a pending timer.")
+		TEST_ASSERT_EQUAL(mind.current, body, "Deferred [scenario] did not restore the mind.")
+		TEST_ASSERT(!HAS_TRAIT_FROM(body, TRAIT_IMMOBILIZED, session_source) && !HAS_TRAIT_FROM(body, TRAIT_HANDS_BLOCKED, session_source) && !HAS_TRAIT_FROM(body, TRAIT_SSD_SUPPRESSED, session_source), "Deferred [scenario] left body locks behind.")
+		TEST_ASSERT(!length(mech.occupants) && !mech.ipc_neural_pilot, "Deferred [scenario] kept the vehicle reserved.")
+
+/datum/unit_test/ipc_cyberlink_pilot_deleted_bot/Run()
+	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
+	var/mob/living/basic/bot/cleanbot/bot = allocate(/mob/living/basic/bot/cleanbot)
+	var/datum/ipc_cyberlink_pilot/session = start_ipc_pilot(body, bot)
+	var/datum/mind/mind = session.source_mind
+	var/datum/ipc_os_program/cyberlink/program = session.program
+	qdel(bot)
+	TEST_ASSERT_NULL(program.pilot, "Deleted bot retained a pilot.")
+	TEST_ASSERT_EQUAL(mind.current, body, "Deleting a controlled bot lost its pilot.")
+	TEST_ASSERT(!HAS_TRAIT(body, TRAIT_IMMOBILIZED) && !HAS_TRAIT(body, TRAIT_HANDS_BLOCKED), "Deleted bot left the body locked.")
+
 /datum/unit_test/ipc_cyberlink_pilot_routing/Run()
 	var/mob/living/carbon/human/body = allocate_cyberlink_operator()
 	body.mind_initialize()

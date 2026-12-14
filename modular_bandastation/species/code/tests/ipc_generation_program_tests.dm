@@ -35,6 +35,21 @@
 	TEST_ASSERT(!HAS_TRAIT_FROM(ipc, TRAIT_REAGENT_SCANNER, REF(program)), "Stopping ChemiMed leaked reagent scanning.")
 	TEST_ASSERT(!HAS_TRAIT_FROM(ipc, TRAIT_MEDICAL_HUD, REF(program)), "Extraction leaked a HUD onto the former body.")
 
+/// A short stop must not erase the active time already spent cleaning.
+/datum/unit_test/ipc_factory_cleaning_restart/Run()
+	var/mob/living/carbon/human/ipc = allocate_ipc_specialist(/datum/job/bartender)
+	var/datum/ipc_os_program/factory/cleaning/cleaner = ipc.get_ipc_os().programs["factory_cleaning"]
+	var/initial_charge = ipc.nutrition
+	TEST_ASSERT(cleaner.start(), "Cleaning did not start.")
+	cleaner.tick(10)
+	cleaner.stop()
+	TEST_ASSERT(cleaner.start(), "Cleaning could not resume.")
+	cleaner.tick(4)
+	TEST_ASSERT_EQUAL(ipc.nutrition, initial_charge, "Cleaning charged before fifteen active seconds.")
+	cleaner.tick(1)
+	TEST_ASSERT_EQUAL(ipc.nutrition, initial_charge - ipc.ipc_charge_capacity() * 0.04, "Restarting cleaning skipped the first debit.")
+	cleaner.stop()
+
 /datum/unit_test/ipc_factory_calibration/Run()
 	var/mob/living/carbon/human/scientist = allocate_ipc_specialist(/datum/job/scientist)
 	GLOB.mob_living_list -= scientist
@@ -116,6 +131,21 @@
 	allocated += arm
 	arm.drop_limb(special = TRUE)
 	TEST_ASSERT(!jaws.running && !jaws.left_jaw && !jaws.right_jaw, "Losing a hand left the jaws deployed.")
+
+/datum/unit_test/ipc_generation_get_up/Run()
+	var/mob/living/carbon/human/body = allocate_ipc_specialist(/datum/job/station_engineer)
+	body.set_body_position(LYING_DOWN)
+	body.get_up()
+	var/datum/timed_action/rising
+	for(var/datum/timed_action/action as anything in SStimed_actions.processing)
+		if(action.user == body)
+			rising = action
+			break
+	TEST_ASSERT_NOTNULL(rising, "IPC did not start getting up.")
+	TEST_ASSERT_EQUAL(rising.end_time - rising.start_time, 1 SECONDS, "Getting up inherited the off-department work penalty.")
+	var/deadline = world.time + 2 SECONDS
+	UNTIL(body.body_position == STANDING_UP || world.time >= deadline)
+	TEST_ASSERT_EQUAL(body.body_position, STANDING_UP, "IPC failed to stand after completing the action.")
 
 /// Ordinary surgery availability and forced failures remain outside the medic's chance bonus.
 /datum/unit_test/ipc_generation_medical_and_timing/Run()
@@ -271,6 +301,14 @@
 		TEST_ASSERT_EQUAL(wires.try_heal_loop(ipc, repairer), ITEM_INTERACT_SUCCESS, "Native repair failed.")
 	TEST_ASSERT(abs(wires.get_amount() - 19.5) < 0.001, "Ten repairs did not spend 10.5 real cable units.")
 	TEST_ASSERT_EQUAL(arm.burn_dam, 0, "Native repairs did not heal the actual damage.")
+	TEST_ASSERT(wires.use(wires.get_amount() - 4), "Failed to prepare a small coil.")
+	var/list/states = icon_states(wires.icon)
+	for(var/expected_state in list("coil2", "coil1"))
+		arm.receive_damage(burn = 15, wound_bonus = CANT_WOUND)
+		TEST_ASSERT_EQUAL(wires.try_heal_loop(ipc, repairer), ITEM_INTERACT_SUCCESS, "Small coil repair failed.")
+		TEST_ASSERT_EQUAL(wires.icon_state, expected_state, "The cable sprite did not match the number of usable pieces.")
+		TEST_ASSERT(wires.icon_state in states, "Fractional cable remainder selected an absent sprite.")
+	TEST_ASSERT(abs(wires.get_amount() - 1.9) < 0.001, "Sprite updates changed the fractional cost of repairs.")
 
 /// Two real channels on copied items share one station-state commit, without touching global node costs.
 /datum/unit_test/ipc_reverse_engineering_shared_discount
@@ -311,12 +349,33 @@
 	var/datum/ipc_os_program/factory/reverse_engineering/first = first_os.programs["factory_reverse_engineering"]
 	var/datum/ipc_os_program/factory/reverse_engineering/second = second_os.programs["factory_reverse_engineering"]
 	TEST_ASSERT(first.start() && second.start(), "Scientists could not enable reverse engineering.")
+
+	// The other lab loses its eligible nodes during the same fifteen-second scan.
+	var/datum/techweb/other_web = allocate(/datum/techweb)
+	other_web.available_nodes = web.available_nodes.Copy()
+	other_web.hidden_nodes = web.hidden_nodes.Copy()
+	var/mob/living/carbon/human/other_ipc = allocate_ipc_specialist(/datum/job/scientist)
+	var/datum/ipc_os_program/factory/reverse_engineering/other = other_ipc.get_ipc_os().programs["factory_reverse_engineering"]
+	var/obj/item/flashlight/other_target = allocate(/obj/item/flashlight)
+	other_ipc.set_nutrition(550, forced = TRUE)
+	TEST_ASSERT(other.start(), "Could not start the other scanner.")
+	other.scanning = TRUE
+	INVOKE_ASYNC(other, TYPE_PROC_REF(/datum/ipc_os_program/factory/reverse_engineering, scan), other_target, other_web, other.activation_id)
+	sleep(1)
+	TEST_ASSERT(other.scanning, "The other lab did not begin its scan.")
+	other_web.available_nodes.Cut()
+	TEST_ASSERT(other.can_continue_scan(other_target, other_web, other.activation_id), "Per-tick contact validation depended on research nodes.")
+	TEST_ASSERT(!other.valid_scan(other_target, other_web, other.activation_id), "Unavailable nodes were eligible for scanning.")
+
 	var/obj/item/flashlight/target = allocate(/obj/item/flashlight)
 	var/obj/item/flashlight/copy = allocate(/obj/item/flashlight)
 	var/start = world.time
 	INVOKE_ASYNC(first, TYPE_PROC_REF(/datum/ipc_os_program/factory/reverse_engineering, scan), target, web, first.activation_id)
 	second.scan(copy, web, second.activation_id)
 	TEST_ASSERT(world.time >= start + 15 SECONDS, "Research scan finished before its fifteen-second channel.")
+	TEST_ASSERT(!other.scanning, "The other scanner remained busy after losing all eligible nodes.")
+	TEST_ASSERT(!length(other_web.ipc_scanned_types) && !length(other_web.ipc_reverse_discounts), "An empty scan consumed the type reservation or granted discounts.")
+	TEST_ASSERT_EQUAL(other_ipc.nutrition, 550, "A scan with no eligible nodes charged the battery.")
 	TEST_ASSERT(web.ipc_scanned_types[/obj/item/flashlight], "Successful type was not remembered by the shared research state.")
 	TEST_ASSERT_EQUAL(first_ipc.nutrition + second_ipc.nutrition, 1072.5, "Concurrent scans charged both participants or failed to debit the winning scan.")
 	for(var/node_type in nodes)
@@ -354,6 +413,24 @@
 	TEST_ASSERT_EQUAL(ipc.GetComponent(/datum/component/tackler), native, "Stopping the program removed a still-worn glove's component.")
 	ipc.dropItemToGround(gloves)
 	TEST_ASSERT_NULL(ipc.GetComponent(/datum/component/tackler), "Gloves retained a component after their last owner released it.")
+
+/// A passenger who enters during the channel must prevent the final transfer.
+/datum/unit_test/ipc_factory_cargo_late_passenger/Run()
+	var/mob/living/carbon/human/ipc = allocate_ipc_specialist(/datum/job/cargo_technician)
+	var/datum/ipc_os_program/factory/cargo/program = ipc.get_ipc_os().programs["factory_cargo"]
+	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(program.start(), "Cargo hold did not activate.")
+	SEND_SIGNAL(ipc, COMSIG_LIVING_UNARMED_ATTACK, crate, TRUE, list())
+	sleep(1)
+	TEST_ASSERT(program.loading, "The empty crate did not start loading.")
+	passenger.forceMove(crate)
+	TEST_ASSERT(program.can_continue_loading(crate, program.activation_id), "Contact validation traversed cargo.")
+	TEST_ASSERT(!program.valid_crate(crate, program.activation_id), "The final cargo check missed the passenger.")
+	var/deadline = world.time + 6 SECONDS
+	UNTIL(!program.loading || world.time >= deadline)
+	TEST_ASSERT(!program.loading && !program.stored_crate, "Loading a newly occupied crate did not abort.")
+	TEST_ASSERT(isturf(crate.loc) && passenger.loc == crate, "Rejecting the crate moved it or its passenger.")
 
 /// Only one real crate is moved; extracting the core returns the same crate and contents.
 /datum/unit_test/ipc_factory_cargo_transaction/Run()

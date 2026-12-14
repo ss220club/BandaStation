@@ -43,6 +43,80 @@
 	recipient.mob_mood.update_nutrition_moodlets()
 	TEST_ASSERT_NULL(recipient.mob_mood.get_mood_event("nutrition"), "Battery charge caused an organic hunger mood.")
 
+/// A core carries its learned languages and their exact comprehension, even offline.
+/datum/unit_test/ipc_humanity_language_transfer/Run()
+	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human/consistent)
+	donor.set_species(/datum/species/ipc)
+	var/datum/preference/choiced/ipc/generation/generation = GLOB.preference_entries[/datum/preference/choiced/ipc/generation]
+	generation.apply_to_human(donor, "III", null)
+	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
+	var/datum/preferences/preferences = allocate(/datum/preferences, mock_client)
+	mock_client.prefs = preferences
+	preferences.value_cache[/datum/preference/choiced/csl_strength] = "25%"
+	preferences.value_cache[/datum/preference/choiced/language] = /datum/language/draconic::name
+	preferences.value_cache[/datum/preference/toggle/language_speakable] = FALSE
+	preferences.value_cache[/datum/preference/choiced/language_skill] = "33%"
+	TEST_ASSERT(donor.add_quirk(/datum/quirk/csl, mock_client, announce = FALSE), "Could not apply CSL.")
+	TEST_ASSERT(donor.add_quirk(/datum/quirk/bilingual, mock_client, announce = FALSE), "Could not apply Bilingual.")
+	TEST_ASSERT_EQUAL(donor.has_partial_language(/datum/language/common), 25, "CSL did not use the selected comprehension.")
+	TEST_ASSERT_EQUAL(donor.has_partial_language(/datum/language/draconic), 33, "Bilingual did not use the selected language and skill.")
+	donor.grant_language(/datum/language/uncommon, ALL, LANGUAGE_QUIRK)
+	var/obj/item/organ/brain/ipc/core = donor.get_organ_slot(ORGAN_SLOT_BRAIN)
+	core.Remove(donor, special = TRUE)
+	TEST_ASSERT(!donor.has_partial_language(/datum/language/draconic), "The donor kept the transferred language.")
+	TEST_ASSERT(donor.has_language(/datum/language/uncommon), "Detaching the engram removed an independent language source.")
+	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human/consistent)
+	recipient.set_species(/datum/species/ipc)
+	TEST_ASSERT(core.Insert(recipient, movement_flags = DELETE_IF_REPLACED), "Offline language transfer failed.")
+	TEST_ASSERT_EQUAL(recipient.has_partial_language(/datum/language/common), 25, "Offline transfer reset CSL to the fallback strength.")
+	TEST_ASSERT_EQUAL(recipient.has_partial_language(/datum/language/draconic), 33, "Offline transfer changed the learned language or skill.")
+	TEST_ASSERT(!recipient.has_language(/datum/language/draconic, SPOKEN_LANGUAGE|UNDERSTOOD_LANGUAGE), "Partial comprehension became full fluency.")
+	TEST_ASSERT(!recipient.has_language(/datum/language/uncommon), "Offline transfer granted the fallback language.")
+
+/datum/client_interface/ipc_debt_test
+	var/debt_awards = 0
+
+/datum/client_interface/ipc_debt_test/proc/give_award(achievement_type, mob/user)
+	if(achievement_type == /datum/award/achievement/misc/debt_extinguished && user == mob)
+		debt_awards++
+
+/// Paying offline delivers one pin and one achievement despite moving the core before login.
+/datum/unit_test/ipc_humanity_debt_transfer/Run()
+	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human/consistent)
+	donor.set_species(/datum/species/ipc)
+	var/datum/preference/choiced/ipc/generation/generation = GLOB.preference_entries[/datum/preference/choiced/ipc/generation]
+	generation.apply_to_human(donor, "III", null)
+	var/datum/client_interface/ipc_debt_test/player = allocate(/datum/client_interface/ipc_debt_test)
+	player.mob = donor
+	var/datum/bank_account/account = allocate(/datum/bank_account, "IPC debt test", SSjob.get_job_type(/datum/job/assistant))
+	donor.account_id = account.account_id
+	TEST_ASSERT(donor.add_quirk(/datum/quirk/indebted, player, announce = FALSE), "Could not apply Indebted.")
+	TEST_ASSERT(account.account_debt > 0, "Indebted did not register a debt.")
+	account.pay_debt(account.account_debt, is_payment = FALSE)
+	var/obj/item/organ/brain/ipc/core = donor.get_organ_slot(ORGAN_SLOT_BRAIN)
+	core.Remove(donor, special = TRUE)
+	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human/consistent)
+	recipient.set_species(/datum/species/ipc)
+	recipient.forceMove(get_turf(donor))
+	TEST_ASSERT(core.Insert(recipient, movement_flags = DELETE_IF_REPLACED), "Offline debt transfer failed.")
+	TEST_ASSERT_EQUAL(player.debt_awards, 0, "An offline holder received an achievement before login.")
+	player.mob = recipient
+	recipient.mock_client = player
+	SEND_SIGNAL(recipient, COMSIG_MOB_LOGIN)
+	TEST_ASSERT_EQUAL(player.debt_awards, 1, "The new holder did not receive the pending achievement.")
+	SEND_SIGNAL(recipient, COMSIG_MOB_LOGIN)
+	TEST_ASSERT_EQUAL(player.debt_awards, 1, "A second login repeated the achievement.")
+	var/pins = 0
+	for(var/obj/effect/pod_landingzone/zone in get_turf(donor))
+		var/obj/item/clothing/accessory/debt_payer_pin/pin = locate() in zone.pod
+		if(!pin)
+			continue
+		pins++
+		allocated += list(zone, zone.pod, pin)
+		if(zone.helper)
+			allocated += zone.helper
+	TEST_ASSERT_EQUAL(pins, 1, "Transferring the pending achievement changed the number of pin deliveries.")
+
 /datum/unit_test/ipc_humanity_archive/Run()
 	var/obj/item/organ/brain/ipc/core = allocate(/obj/item/organ/brain/ipc)
 	var/datum/ipc_os_program/humanity/archive = core.operating_system.programs["humanity"]

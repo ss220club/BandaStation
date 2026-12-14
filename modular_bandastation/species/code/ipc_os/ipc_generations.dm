@@ -41,6 +41,7 @@
 			break
 
 /datum/preference/choiced/ipc/generation
+	can_randomize = FALSE
 	savefile_key = FEATURE_IPC_GENERATION
 	feature_key = FEATURE_IPC_GENERATION
 	priority = PREFERENCE_PRIORITY_BODYPARTS
