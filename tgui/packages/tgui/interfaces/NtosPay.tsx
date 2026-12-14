@@ -172,10 +172,10 @@ const TransactionHistory = (props) => {
             <Table.Row
               key={index}
               className="candystripe"
-              color={log.adjusted_money < 1 ? 'red' : 'green'}
+              color={log.adjusted_money > 0 ? 'green' : 'red'}
             >
               <Table.Cell width="100px">
-                {log.adjusted_money > 1 ? '+' : ''}
+                {log.adjusted_money > 0 ? '+' : ''}
                 {log.adjusted_money}
               </Table.Cell>
               <Table.Cell textAlign="center">{log.reason}</Table.Cell>

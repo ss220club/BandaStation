@@ -1,0 +1,160 @@
+.CometTaxi {
+  --comet-gold: hsl(from var(--color-gold) h 100 61);
+  --comet-glint: hsl(from var(--color-yellow) h 100 84);
+  --comet-ink: hsl(from var(--color-blue) calc(h + 10) 53 10);
+  --comet-sky: hsl(from var(--color-blue) calc(h + 9) 50 22);
+  --comet-line: hsl(from var(--color-blue) h 30 37);
+  --color-text: var(--color-white);
+  --color-label: hsl(from var(--color-blue) h 35 76);
+  --color-good: hsl(from var(--color-green) h 70 68);
+  --color-average: var(--comet-gold);
+  --section-background: hsl(from var(--color-blue) calc(h + 10) 44 14);
+  --section-title-color: var(--color-text);
+  --section-separator-color: var(--comet-line);
+  --input-background: var(--comet-ink);
+  --input-border-color: var(--comet-line);
+  --input-border-color-focus: var(--comet-gold);
+  --input-color: var(--color-text);
+  --input-color-placeholder: var(--color-label);
+  --input-border-radius: var(--border-radius-large);
+  --button-background-default: var(--comet-line);
+  --button-color: var(--color-text);
+  --button-border-radius: var(--border-radius-large);
+  --button-height: 2.2em;
+  --notice-box-background: hsl(from var(--color-gold) h 55 38);
+  font-family: var(--font-family);
+  color: var(--color-text);
+
+  > .Section__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+    flex-wrap: wrap;
+    padding: var(--space-ml) var(--space-xl) calc(var(--space-ml) + 1rem);
+    background: linear-gradient(110deg, var(--comet-sky), var(--comet-ink));
+    border: 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 1rem;
+      background: conic-gradient(
+          var(--comet-ink) 25%,
+          var(--comet-gold) 0 50%,
+          var(--comet-ink) 0 75%,
+          var(--comet-gold) 0
+        )
+        0 0 / 1rem 1rem;
+    }
+
+    .Section__titleText {
+      display: flex;
+      align-items: center;
+      gap: var(--space-ml);
+      color: var(--comet-gold);
+    }
+  }
+
+  .Section__buttons {
+    position: static;
+    margin: 0;
+  }
+
+  &__logo {
+    width: 4.9rem;
+    height: 3.25rem;
+  }
+
+  &__brand {
+    display: block;
+    font:
+      italic 900 2rem/1 'Arial Black',
+      var(--font-family);
+    letter-spacing: 0.045em;
+  }
+
+  &__mode {
+    display: block;
+    margin-top: var(--space-sm);
+    color: var(--color-label);
+    font-size: 0.85rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  &__status {
+    padding: var(--space-sm) var(--space-ml);
+    border-radius: var(--border-radius-huge);
+    background-color: hsl(from currentColor h s l / 0.1);
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  &__accent {
+    color: var(--comet-gold);
+  }
+
+  .Input {
+    padding: var(--space-m) var(--space-ml);
+    font-family: inherit;
+  }
+
+  &__error {
+    color: hsl(from var(--color-red) h 95 76);
+  }
+
+  .Button--color--good {
+    --button-color: var(--comet-ink);
+  }
+
+  .CometTaxi__primary {
+    --button-background: var(--comet-gold);
+    --button-color: var(--comet-ink);
+    font-weight: bold;
+
+    &.Button--disabled {
+      --button-background-disabled: var(--comet-sky);
+      --button-color: var(--color-label);
+      --button-disabled-opacity: 1;
+    }
+  }
+
+  &__request {
+    padding: var(--space-ml);
+
+    .TextArea {
+      height: 5rem;
+    }
+
+    @media (max-height: 26rem) {
+      padding-block: 0;
+
+      .Input {
+        padding-block: var(--space-xs);
+      }
+
+      .TextArea {
+        height: 3.5rem;
+      }
+    }
+  }
+
+  &__order {
+    padding: 0 var(--space-ml) var(--space-m);
+    overflow-wrap: anywhere;
+
+    .Button {
+      font-size: 0.92em;
+    }
+
+    .Section__title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+  }
+}

@@ -48,7 +48,7 @@ ADMIN_VERB(configure_away_missions, R_ADMIN, "Авейки — управлен�
 		else
 			var/list/choices = list()
 			for(var/datum/roundstart_away_mission/mission as anything in roundstart_away_missions())
-				if(mission.fixed_site_area)
+				if(mission.fixed_site_area || (mission.resident_ship && action == "Загрузить корабли"))
 					continue
 				var/limit = mission.get_instance_limit()
 				if(action != "Загрузить корабли" || limit)
@@ -65,8 +65,9 @@ ADMIN_VERB(configure_away_missions, R_ADMIN, "Авейки — управлен�
 				mission.admin_load_ships(user)
 				return
 
-			var/count = tgui_input_number(user, "Укажите предел числа кораблей. Ноль отключает миссию. В ручном режиме доступны только явно включённые миссии.", mission.name, mission.get_instance_limit(), MAX_AWAY_MISSION_COPIES, 0)
-			if(!ISINTEGER(count) || count < 0 || count > MAX_AWAY_MISSION_COPIES || !SSjob.can_manage_away_missions(user) \
+			var/max_copies = mission.resident_ship ? 1 : MAX_AWAY_MISSION_COPIES
+			var/count = tgui_input_number(user, "Укажите предел числа кораблей. Ноль отключает миссию. В ручном режиме доступны только явно включённые миссии.", mission.name, mission.get_instance_limit(), max_copies, 0)
+			if(!ISINTEGER(count) || count < 0 || count > max_copies || !SSjob.can_manage_away_missions(user) \
 				|| SSticker.current_state != starting_state || SSjob.away_mission_limits != old_limits || SSjob.forced_roundstart_mission != old_forced_mission)
 				return
 			new_limits = old_limits?.Copy() || list()

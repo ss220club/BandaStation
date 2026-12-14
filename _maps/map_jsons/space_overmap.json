@@ -56,7 +56,7 @@
 		"nukeops_slots": 10,
 		"ships": [
 			{
-				"template": "_maps/map_files/overmap_ships/pocketrocket.dmm"
+				"template": "_maps/map_files/overmap_ships/comet.dmm"
 			},
 			{
 				"template": "_maps/map_files/overmap_ships/cargo_s.dmm"

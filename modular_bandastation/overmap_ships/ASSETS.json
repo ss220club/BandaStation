@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"scope": "Maps of ships flown on the space overmap and their mapper area icons, introduced or modified by the overmap_ships module. Embedded code and existing referenced assets retain their original notices.",
+	"scope": "Maps of ships flown on the space overmap and their liveries and mapper area icons, introduced or modified by the overmap_ships module. Embedded code and existing referenced assets retain their original notices.",
 	"assets": [
 		{
 			"path": "_maps/map_files/overmap_ships/pocketrocket.dmm",
@@ -16,6 +16,22 @@
 				"license_policy_url": "https://github.com/Void-Crew/Voidcrew-LRP/blob/66c552922bf2a28963c2a8f5d89993623a141a1f/README.md"
 			},
 			"changes": "Adapted layout; incompatible entities, area IDs, equipment, loot and inhabitants replaced with local types. Vessel/camp maps have overmap consoles and docking/landing integration.",
+			"byte_identical": false
+		},
+		{
+			"path": "_maps/map_files/overmap_ships/comet.dmm",
+			"sha256": "001f7fb1f2768a0e6dd4f0629db364029ae90cd9252958904c14c34229d1242b",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["Voidcrew-LRP, Shiptest, Whitesands and TG contributors"],
+			"source": {
+				"repository": "Void-Crew/Voidcrew-LRP",
+				"commit": "66c552922bf2a28963c2a8f5d89993623a141a1f",
+				"path": "_maps/shuttles/shiptest/voidcrew/pocketrocket.dmm",
+				"url": "https://github.com/Void-Crew/Voidcrew-LRP/blob/66c552922bf2a28963c2a8f5d89993623a141a1f/_maps/shuttles/shiptest/voidcrew/pocketrocket.dmm",
+				"sha256": "ae47dacb12e728844a303b5e3eb56687c21bf47152bb8fc8823a3c644f120b8a",
+				"license_policy_url": "https://github.com/Void-Crew/Voidcrew-LRP/blob/66c552922bf2a28963c2a8f5d89993623a141a1f/README.md"
+			},
+			"changes": "Passenger conversion of the local Pocket Rocket with crew spawns, seating, cryopod, separate areas, ship identity and Comet taxi livery.",
 			"byte_identical": false
 		},
 		{
@@ -36,6 +52,14 @@
 			},
 			"changes": "Reworked Raven layout with a centred 3x3 fusion core, exterior gas ports, gas-fed nozzles, overmap equipment and per-compartment areas; original Raven attribution retained.",
 			"byte_identical": false
+		},
+		{
+			"path": "modular_bandastation/overmap_ships/icons/comet_livery.dmi",
+			"sha256": "c6f2559ef0f6b852e848763eabc663c30e36526d4ae2ba3c5a0defdc6bd0773d",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap_ships/ATTRIBUTION.md#оформление-такси-комета"},
+			"changes": "Original four-direction hull checks, Cyrillic lettering, shooting star emblems, aisle markings and cabin rug."
 		},
 		{
 			"path": "modular_bandastation/overmap_ships/icons/raven_areas.dmi",

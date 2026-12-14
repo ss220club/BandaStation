@@ -6,6 +6,15 @@
 [overmap_ships/ATTRIBUTION.md](../overmap_ships/ATTRIBUTION.md), руины — в
 [overmap_ruins/ATTRIBUTION.md](../overmap_ruins/ATTRIBUTION.md).
 
+## Такси «Комета»
+
+Для BandaStation с нуля нарисованы пиксельные спрайты 32×32. В атласы DMI их упаковал скрипт на JavaScript. [Лицензия CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt)
+
+- Китель и фуражка водителя, комбинезон бортинженера. [Предметы](icons/comet_clothing.dmi) · [На персонаже](icons/comet_clothing_worn.dmi) · [В левой руке](icons/comet_clothing_lefthand.dmi) · [В правой руке](icons/comet_clothing_righthand.dmi). Для посадки одежды и положения рук сверены координаты [штатной формы](../../icons/mob/clothing/under) и [экипировки закусочной](icons/diner_clothing_lefthand.dmi).
+- [Служебные ID-карты](icons/comet_id.dmi). Два корпуса, подпись, маски цвета и значки руля и гаечного ключа. Размещение слоёв совместимо со [штатными ID](../../icons/obj/card.dmi).
+
+[Снимок корабля](docs/comet-ship.png) сделан игровой камерой при полном освещении. [Планировка и оформление корпуса](../overmap_ships/ATTRIBUTION.md#оформление-такси-комета) основаны на Pocket Rocket. Для [превью формы и карт](docs/comet-crew.png) использованы игровые облики двух персонажей со штатным снаряжением. [Экраны пассажира и экипажа](docs/comet-pda.png) сняты в TGUI-preview на тестовых данных. Векторная эмблема в [приложении](../../tgui/packages/tgui/interfaces/NtosCometTaxi.tsx) повторяет мотив звезды с хвостом на борту такси.
+
 ## Командный планшет
 
 [`icons/command_tablet.dmi`](icons/command_tablet.dmi) — оригинальные спрайты
