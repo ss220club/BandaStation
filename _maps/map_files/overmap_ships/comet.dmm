@@ -1,0 +1,1002 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 2
+	},
+/obj/effect/turf_decal/comet/rug_right,
+/turf/open/floor/carpet/blue,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"ab" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 4;
+	name = "Helmsman"
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/item/radio/intercom{
+	pixel_y = 22;
+	pixel_x = 28
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"ac" = (
+/obj/structure/cable,
+/obj/machinery/light,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/power/apc/auto_name/directional/south,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 9
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/holopad/ship,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"ad" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 1
+	},
+/obj/machinery/firealarm{
+	dir = 1;
+	pixel_y = -24
+	},
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"ae" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 4
+	},
+/obj/machinery/airalarm/directional/north,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"af" = (
+/obj/machinery/cryopod/away_mission{
+	dir = 8
+	},
+/turf/open/floor/iron/grimy,
+/area/shuttle/overmap_ship/comet/crew)
+"ag" = (
+/obj/machinery/light,
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/components/binary/pump/on/layer4{
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"ah" = (
+/obj/machinery/ship_engine/thruster/directional/south,
+/obj/effect/turf_decal/stripes/line,
+/obj/effect/turf_decal/stripes/full,
+/obj/machinery/atmospherics/components/tank/air{
+	pixel_x = 4;
+	open_ports = 15
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"ai" = (
+/obj/machinery/power/shuttle_engine/propulsion/standard{
+	dir = 8
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aj" = (
+/obj/structure/window/reinforced/spawner/directional/west,
+/obj/machinery/door/window/right/directional/east{
+	name = "Engine Access"
+	},
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/unary/ship_engine_heater{
+	dir = 8
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"ak" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/cargo)
+"al" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"am" = (
+/obj/docking_port/mobile/overmap_ship{
+	name = "Такси «Комета»";
+	shuttle_id = "comet";
+	ship_class = "small";
+	area_type = /area/shuttle/overmap_ship/comet;
+	spawn_sector_x = 280;
+	spawn_sector_y = 80;
+	preferred_direction = 4
+	},
+/obj/machinery/door/airlock/external{
+	dir = 8;
+	req_access = list();
+	req_one_access = list()
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 4
+	},
+/obj/structure/fans/tiny,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/cargo)
+"an" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/suit_storage_unit/standard_unit,
+/obj/effect/turf_decal/stripes/full,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"ao" = (
+/obj/machinery/airalarm/directional/west,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/obj/machinery/computer/overmap_ship_core{
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"ap" = (
+/obj/machinery/firealarm{
+	pixel_y = 25
+	},
+/obj/machinery/door/airlock/maintenance{
+	req_access = list();
+	req_one_access = list()
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"aq" = (
+/obj/machinery/airalarm/directional/west,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"ar" = (
+/obj/machinery/atmospherics/components/unary/portables_connector/visible{
+	dir = 8
+	},
+/obj/machinery/portable_atmospherics/canister/plasma,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"as" = (
+/obj/effect/decal/cleanable/greenglow,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"at" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"au" = (
+/obj/machinery/computer/overmap_planet_survey{
+	dir = 8
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"av" = (
+/obj/machinery/ship_engine/thruster/directional/north,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/power/port_gen/pacman,
+/obj/effect/turf_decal/stripes/full,
+/obj/structure/cable,
+/obj/item/stack/sheet/mineral/plasma/thirty,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"ax" = (
+/obj/machinery/ship_engine/thruster/directional/south,
+/obj/machinery/sleeper{
+	dir = 4
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/obj/machinery/firealarm{
+	dir = 4;
+	pixel_x = -26
+	},
+/obj/item/storage/medkit/regular,
+/turf/open/floor/iron/grimy,
+/area/shuttle/overmap_ship/comet/crew)
+"ay" = (
+/obj/machinery/ship_engine/thruster/directional/north,
+/obj/machinery/overmap_bluespace_drive{
+	charges = 2
+	},
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"az" = (
+/obj/structure/cable,
+/obj/machinery/light/small{
+	dir = 4
+	},
+/obj/machinery/power/smes/ship,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aA" = (
+/obj/machinery/ship_engine/thruster/directional/east,
+/obj/structure/toilet{
+	dir = 8
+	},
+/obj/machinery/shower{
+	pixel_y = 14;
+	pixel_x = 6
+	},
+/obj/structure/sink{
+	pixel_x = -10;
+	pixel_y = 18
+	},
+/obj/structure/mirror{
+	pixel_y = -32
+	},
+/obj/machinery/light/small{
+	dir = 4
+	},
+/turf/open/floor/mineral/titanium,
+/area/shuttle/overmap_ship/comet/crew)
+"aB" = (
+/obj/machinery/computer/overmap_transponder/comet{
+	dir = 2
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"aC" = (
+/obj/structure/table/wood,
+/obj/machinery/recharger{
+	pixel_x = 10
+	},
+/obj/machinery/cell_charger{
+	pixel_x = -8
+	},
+/obj/machinery/button/door{
+	id = "shutterscomet";
+	name = "Exterior Windows";
+	pixel_x = -6;
+	pixel_y = 22
+	},
+/obj/machinery/ship_engine/thruster/directional/east{
+	pixel_y = 28;
+	pixel_x = 29
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"aD" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 5
+	},
+/obj/structure/closet/wall/emergency/directional/south,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"aE" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/effect/turf_decal/comet/aisle,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"aF" = (
+/obj/machinery/computer/overmap_bluespace,
+/obj/machinery/overmap_cruise_controller/directional/north,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"aH" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 9
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 9
+	},
+/obj/effect/turf_decal/comet/medallion,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"aJ" = (
+/obj/machinery/light/small{
+	dir = 1
+	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/obj/machinery/airalarm/directional/north,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/grimy,
+/area/shuttle/overmap_ship/comet/crew)
+"aK" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/unary/portables_connector/visible{
+	dir = 8
+	},
+/obj/machinery/portable_atmospherics/canister/plasma,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aL" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
+	},
+/obj/machinery/power/apc/auto_name/directional/east,
+/obj/machinery/firealarm{
+	dir = 8;
+	pixel_x = 26;
+	pixel_y = -15
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aM" = (
+/obj/machinery/atmospherics/components/unary/outlet_injector/layer2{
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aN" = (
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aO" = (
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 2
+	},
+/obj/structure/fans/tiny,
+/obj/effect/mapping_helpers/airlock/autoname,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/cargo)
+"aP" = (
+/obj/effect/landmark/away_mission/comet_engineer,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aQ" = (
+/obj/structure/cable,
+/obj/machinery/power/terminal{
+	dir = 1
+	},
+/obj/structure/closet/wall/engineering/directional/east,
+/obj/item/stack/sheet/mineral/plasma/fifty,
+/obj/item/stack/sheet/mineral/plasma/thirty,
+/obj/item/stack/sheet/mineral/plasma/thirty,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aR" = (
+/obj/machinery/power/port_gen/pacman,
+/obj/structure/cable,
+/obj/effect/turf_decal/stripes/full,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"aT" = (
+/obj/structure/cable,
+/obj/machinery/telecomms/allinone/ship,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"aU" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 2
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"aV" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/components/unary/thermomachine/heater/on/layer4{
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"aW" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light{
+	dir = 1
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"aX" = (
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/suit_storage_unit/engine,
+/obj/effect/turf_decal/stripes/full,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"bb" = (
+/obj/structure/table/wood,
+/obj/machinery/microwave,
+/obj/effect/spawner/random/food_or_drink/donkpockets,
+/obj/effect/spawner/random/food_or_drink/donkpockets,
+/obj/structure/extinguisher_cabinet{
+	pixel_x = 26
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/airalarm/directional/south,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"bi" = (
+/turf/open/space/basic,
+/area/space)
+"bU" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"cW" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4
+	},
+/obj/machinery/firealarm{
+	dir = 1;
+	pixel_y = -24
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"dZ" = (
+/obj/machinery/door/airlock/freezer{
+	name = "Shoilet";
+	req_access = list();
+	req_one_access = list()
+	},
+/turf/open/floor/mineral/titanium,
+/area/shuttle/overmap_ship/comet/crew)
+"eW" = (
+/obj/structure/cable,
+/obj/machinery/door/airlock/public/glass{
+	req_access = list();
+	req_one_access = list()
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4
+	},
+/obj/machinery/door/firedoor,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/grimy,
+/area/shuttle/overmap_ship/comet/crew)
+"fr" = (
+/obj/machinery/computer/overmap_navigation{
+	dir = 8
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"fU" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"gd" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 8
+	},
+/obj/effect/turf_decal/comet/aisle,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"gD" = (
+/turf/open/floor/iron/grimy,
+/area/shuttle/overmap_ship/comet/crew)
+"gK" = (
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/comet/crew)
+"hS" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"jk" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 6
+	},
+/obj/effect/turf_decal/comet/rug_left,
+/turf/open/floor/carpet/blue,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"jp" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shutterscomet"
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/bridge)
+"lC" = (
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/comet/bridge)
+"nc" = (
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/cargo)
+"nu" = (
+/obj/effect/landmark/away_mission/comet_driver,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"pG" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shutterscomet"
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/crew)
+"rw" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/grimy,
+/area/shuttle/overmap_ship/comet/crew)
+"sv" = (
+/obj/structure/cable,
+/obj/machinery/door/airlock/public/glass{
+	req_access = list();
+	req_one_access = list()
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2,
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"us" = (
+/obj/structure/cable,
+/obj/machinery/door/airlock/command{
+	name = "Bridge"
+	},
+/obj/effect/mapping_helpers/airlock/access/all/comet_crew,
+/obj/effect/mapping_helpers/airlock/unres{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4
+	},
+/obj/machinery/door/firedoor,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"uX" = (
+/obj/structure/cable,
+/obj/machinery/door/airlock/external,
+/obj/effect/mapping_helpers/airlock/access/all/comet_crew,
+/obj/effect/mapping_helpers/airlock/unres{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2,
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"wv" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/obj/structure/chair/comfy/shuttle{
+	dir = 4;
+	name = "Helmsman"
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/comet/bridge)
+"BZ" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew)
+"Ct" = (
+/obj/structure/cable,
+/obj/machinery/light/small{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10
+	},
+/obj/structure/extinguisher_cabinet{
+	pixel_x = 26
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"Jh" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 8
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"JV" = (
+/obj/item/storage/toolbox/mechanical,
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/structure/closet/crate/engineering,
+/obj/item/stack/sheet/iron/fifty,
+/obj/item/stack/sheet/glass/fifty,
+/obj/item/circuitboard/machine/autolathe,
+/obj/item/storage/toolbox/electrical,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"JW" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/bridge)
+"KI" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shutterscomet"
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"KO" = (
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/comet/cargo)
+"QX" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/comet/cargo)
+"WU" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"ZX" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 4
+	},
+/obj/machinery/light{
+	dir = 8
+	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 4
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/closet/wall/directional/west,
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"ca" = (
+/obj/effect/turf_decal/comet/hull/checks_start{
+	dir = 4
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"cb" = (
+/obj/effect/turf_decal/comet/hull/checks_corner{
+	dir = 4
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"cc" = (
+/obj/effect/turf_decal/comet/hull/checks,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"cd" = (
+/obj/effect/turf_decal/comet/hull/name_left,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"ce" = (
+/obj/effect/turf_decal/comet/hull/name_middle,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"cf" = (
+/obj/effect/turf_decal/comet/hull/name_right,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/maintenance/central)
+"cg" = (
+/obj/effect/turf_decal/comet/hull/checks_end,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew/canteen)
+"ch" = (
+/obj/effect/turf_decal/comet/hull/checks_start,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/bridge)
+"ci" = (
+/obj/effect/turf_decal/comet/hull/checks,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/bridge)
+"cj" = (
+/obj/effect/turf_decal/comet/hull/bow,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/bridge)
+"ck" = (
+/obj/effect/turf_decal/comet/hull/checks_end{
+	dir = 8
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/bridge)
+"cl" = (
+/obj/effect/turf_decal/comet/hull/checks_end{
+	dir = 1
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/cargo)
+"cm" = (
+/obj/effect/turf_decal/comet/hull/checks{
+	dir = 1
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/cargo)
+"cn" = (
+/obj/effect/turf_decal/comet/hull/taxi_left,
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/comet/cargo)
+"co" = (
+/obj/effect/turf_decal/comet/hull/taxi_right,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/cargo)
+"cq" = (
+/obj/effect/turf_decal/comet/hull/checks_corner{
+	dir = 8
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/cargo)
+"cr" = (
+/obj/effect/turf_decal/comet/hull/checks_start{
+	dir = 8
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew)
+"cs" = (
+/obj/effect/turf_decal/comet/hull/checks_end{
+	dir = 1
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew)
+"ct" = (
+/obj/effect/turf_decal/comet/hull/checks{
+	dir = 1
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew)
+"cu" = (
+/obj/effect/turf_decal/comet/hull/checks_corner{
+	dir = 8
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/comet/crew)
+
+(1,1,1) = {"
+bi
+bi
+bi
+aM
+ai
+ai
+ak
+am
+ak
+bi
+"}
+(2,1,1) = {"
+bi
+cb
+ca
+aN
+aj
+aj
+ak
+nc
+ak
+KO
+"}
+(3,1,1) = {"
+bi
+cc
+av
+ao
+ar
+aK
+ak
+ap
+ah
+cl
+"}
+(4,1,1) = {"
+bi
+cd
+aR
+aP
+as
+al
+ak
+ae
+ag
+cm
+"}
+(5,1,1) = {"
+bi
+ce
+az
+aQ
+aL
+Ct
+uX
+Jh
+aD
+cm
+"}
+(6,1,1) = {"
+bi
+cf
+bU
+bU
+bU
+bU
+ak
+aW
+aV
+cn
+"}
+(7,1,1) = {"
+bi
+cg
+JV
+ZX
+at
+hS
+aX
+QX
+an
+co
+"}
+(8,1,1) = {"
+bi
+KI
+aT
+jk
+fU
+sv
+gd
+aH
+aE
+aO
+"}
+(9,1,1) = {"
+bi
+KI
+aU
+aa
+ad
+BZ
+eW
+BZ
+cr
+cq
+"}
+(10,1,1) = {"
+bi
+hS
+ay
+WU
+bb
+BZ
+rw
+ax
+BZ
+bi
+"}
+(11,1,1) = {"
+lC
+JW
+JW
+us
+JW
+BZ
+aJ
+gD
+pG
+bi
+"}
+(12,1,1) = {"
+ch
+aB
+aq
+cW
+JW
+BZ
+af
+dZ
+cs
+bi
+"}
+(13,1,1) = {"
+ci
+aF
+nu
+ac
+JW
+bi
+BZ
+aA
+ct
+bi
+"}
+(14,1,1) = {"
+ci
+aC
+ab
+wv
+jp
+bi
+gK
+cr
+cu
+bi
+"}
+(15,1,1) = {"
+cj
+ck
+au
+fr
+JW
+bi
+bi
+bi
+bi
+bi
+"}
+(16,1,1) = {"
+bi
+lC
+jp
+jp
+lC
+bi
+bi
+bi
+bi
+bi
+"}

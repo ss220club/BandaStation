@@ -1,6 +1,7 @@
 #include "_overmap_ships.dm"
 #include "code/raven.dm"
 #include "code/pocketrocket.dm"
+#include "code/comet.dm"
 #include "code/argos.dm"
 #include "code/cargo_s.dm"
 #include "code/syndi.dm"

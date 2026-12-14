@@ -125,3 +125,6 @@
 #define OVERMAP_THRUSTER_ACCEL 0.5
 /// Active electrical draw of a firing maneuvering thruster, in watts.
 #define OVERMAP_THRUSTER_POWER 400
+
+/// Local to the Comet's doors and standard ship equipment.
+#define ACCESS_COMET_CREW "comet_crew"

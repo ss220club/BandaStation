@@ -170,7 +170,7 @@ SUBSYSTEM_DEF(economy)
 		if(bank_account?.account_job && !ispath(bank_account.account_job))
 			temporary_total += (bank_account.account_job.paycheck * STARTING_PAYCHECKS)
 		bank_account.payday(1, skippable = TRUE)
-		station_total += bank_account.account_balance
+		station_total += bank_account.account_balance + bank_account.reserved_credits
 		if(MC_TICK_CHECK)
 			cached_processing.Cut(1, i + 1)
 			return FALSE

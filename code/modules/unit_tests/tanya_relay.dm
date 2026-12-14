@@ -343,7 +343,9 @@
 				TEST_ASSERT(!overmap_drop_turf(landing), "Ordinary overmap deployment must retain teleport restrictions.")
 				var/obj/machinery/tanya_relay/ordinary = allocate(/obj/machinery/tanya_relay, home)
 				TEST_ASSERT(!ordinary.pod_landing_turf(landing), "Other relays must not inherit Tanya's CentCom exception.")
-				var/area/restricted = allocate(/area)
+				// allocate() would move the shared test room's starting turf into this restricted area.
+				var/area/restricted = new
+				allocated += restricted
 				restricted.area_flags = NOTELEPORT
 				landing.change_area(centcom, restricted)
 				TEST_ASSERT(!relay.camera_deployment_turf(landing, station_pod = TRUE), "Tanya must still reject protected areas outside CentCom.")

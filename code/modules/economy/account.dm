@@ -7,6 +7,8 @@
 	var/account_holder = "Rusty Venture"
 	///How many credits are currently held in the bank account.
 	var/account_balance = 0
+	/// Personal funds held outside the spendable balance until a booking is settled or cancelled.
+	var/reserved_credits = 0
 	///How many mining points (shaft miner credits) is held in the bank account, used for mining vendors.
 	var/mining_points = 0
 	/// Points for bit runner's vendor. Awarded for completing virtual domains.
@@ -171,7 +173,8 @@
 	if((amount < 0 && has_money(-amount)) || amount > 0)
 		var/debt_collected = 0
 		if(account_debt > 0 && amount > 0)
-			debt_collected = min(ceil(amount*DEBT_COLLECTION_COEFF), account_debt)
+			// A fractional credit (e.g. half a taxi fare) cannot cover a larger rounded deduction.
+			debt_collected = min(ceil(amount * DEBT_COLLECTION_COEFF), account_debt, amount)
 		account_balance += amount - debt_collected
 		var/datum/bank_account/department/department = astype(src)
 		if(department)

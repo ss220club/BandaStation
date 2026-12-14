@@ -16,6 +16,8 @@
 	var/list/ship_names = list()
 	/// Whether a lobby player can launch a new hull by requesting a vacancy.
 	var/allow_latejoin_launch = TRUE
+	/// Already provided by the starting fleet, independent of the random ship quota.
+	var/resident_ship = FALSE
 
 /// A diner with a permanent location and one vacancy for each job.
 /datum/roundstart_away_mission/diner
@@ -78,6 +80,8 @@
 /datum/roundstart_away_mission/proc/get_instance_limit()
 	if(fixed_site_area)
 		return !QDELETED(GLOB.areas_by_type[fixed_site_area])
+	if(resident_ship)
+		return (isnull(SSjob.away_mission_limits) || SSjob.away_mission_limits[type]) && length(get_loaded_ships()) > 0
 	if(isnull(SSjob.away_mission_limits))
 		return 1
 	return SSjob.away_mission_limits[type] || (SSjob.forced_roundstart_mission == src)
@@ -129,7 +133,7 @@
 	for(var/datum/roundstart_away_mission/mission as anything in mission_pool)
 		if(!allow_all && popcap_reached())
 			break
-		if(!mission.fixed_site_area && !missions_remaining)
+		if(!mission.fixed_site_area && !mission.resident_ship && !missions_remaining)
 			continue
 		var/list/candidates = mission.find_crew(antagonist_minds)
 		if(!candidates)
@@ -144,7 +148,7 @@
 			if(!optional_assignments[existing] && seat_crew.Invoke(existing))
 				vessel = existing
 				break
-		if(!vessel)
+		if(!vessel && !mission.resident_ship)
 			try
 				vessel = SSovermap.load_ship_template(mission.map_path, seat_crew, pending_templates, new_instance = TRUE)
 			catch(var/exception/load_error)
@@ -152,7 +156,8 @@
 		if(!vessel)
 			continue
 		log_game("Roundstart away mission staffed: [mission.name] ([vessel.shuttle_id])")
-		missions_remaining--
+		if(!mission.resident_ship)
+			missions_remaining--
 	// Offer other destinations a crew before assigning the remaining volunteers to extra seats.
 	for(var/datum/destination as anything in optional_assignments)
 		var/datum/callback/fill_seats = optional_assignments[destination]
