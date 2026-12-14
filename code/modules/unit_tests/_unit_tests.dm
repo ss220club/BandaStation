@@ -427,6 +427,7 @@
 #include "spies.dm"
 #include "spraycan.dm"
 #include "spritesheets.dm"
+#include "srt_escort.dm"
 #include "stack_singular_name.dm"
 #include "stacked_metab.dm"
 #include "station_trait_tests.dm"
