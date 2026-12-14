@@ -39,11 +39,6 @@
 	var/mob/living/carbon/human/human_holder = quirk_holder
 	human_holder.cure_trauma_type(/datum/brain_trauma/severe/paralysis/paraplegic, TRAUMA_RESILIENCE_ABSOLUTE)
 
-/datum/quirk/paraplegic/is_species_appropriate(datum/species/mob_species)
-	if(ispath(mob_species, /datum/species/human/cerulean)) //prevent weird interactions
-		return FALSE
-	return ..()
-
 /// Put a mob in a wheelchair, simple as
 /mob/living/proc/put_in_wheelchair()
 	// more than 5k score? you unlock the gamer wheelchair.

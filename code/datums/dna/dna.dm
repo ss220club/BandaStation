@@ -350,6 +350,7 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 				features[feature] = new_features[feature]
 
 		features[FEATURE_MUTANT_COLOR] = "#[random_color()]"
+		features[FEATURE_TAIL_FISH_COLOR] = pick(GLOB.carp_colors - COLOR_CARP_SILVER)
 
 	update_dna_identity()
 

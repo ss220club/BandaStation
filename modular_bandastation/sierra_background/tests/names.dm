@@ -127,10 +127,10 @@
 			preferences.value_cache[/datum/preference/choiced/sierra_background/culture] = culture
 			generator = get_sierra_background_name_generator(preferences)
 			TEST_ASSERT_EQUAL(generator["name_language"], required_generators[species_type], "[species_type] with [culture] lost its source-defined naming convention.")
-	preferences.value_cache[/datum/preference/choiced/species] = /datum/species/human/cerulean
+	preferences.value_cache[/datum/preference/choiced/species] = /datum/species/human/felinid
 	preferences.value_cache[/datum/preference/choiced/sierra_background/culture] = "other"
 	generator = get_sierra_background_name_generator(preferences)
-	TEST_ASSERT_EQUAL(generator["species_type"], /datum/species/human/cerulean, "An unspecified upbringing silently selected a human name generator for Ceruleans.")
+	TEST_ASSERT_EQUAL(generator["species_type"], /datum/species/human/felinid, "An unspecified upbringing silently selected a human name generator for Felinids.")
 	TEST_ASSERT(!generator["name_language"] && !generator["name_profile"], "Unspecified upbringing did not preserve the native species fallback.")
 
 /// Explicit native actions change names; merely changing upbringing must preserve authored names.

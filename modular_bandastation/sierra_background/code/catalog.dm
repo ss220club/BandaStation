@@ -26,7 +26,7 @@
 		data = json_decode(file2text('modular_bandastation/sierra_background/data/dependencies.json'))
 	return data
 
-/// Felinids and ceruleans inherit /human but have distinct native IDs.
+/// Felinids inherit /human but have a distinct native ID.
 /proc/get_sierra_background_species(datum/species/species_type)
 	return ispath(species_type, /datum/species) ? initial(species_type.id) : null
 

@@ -246,7 +246,7 @@
 	name = /obj/machinery/experimental_cloner::name
 	desc = /obj/machinery/experimental_cloner::desc
 	deletes_on_zero_uses_left = FALSE
-	mob_species = /datum/species/human/cerulean
+	mob_species = /datum/species/human
 	allow_custom_character = NONE
 	icon = 'icons/obj/machines/cloning.dmi'
 	icon_state = "pod_1"
@@ -294,11 +294,14 @@
 	load_features(spawned_mob)
 	load_identity(spawned_mob)
 
+/// Sirens have fish organs, but their pearl necklace supplies the tail only while wet.
 /obj/effect/mob_spawn/ghost_role/human/pirate/siren/proc/load_features(mob/living/carbon/human/siren)
 	siren.dna.species.mutantheart = /obj/item/organ/heart/carp
 	siren.dna.species.mutantlungs = /obj/item/organ/lungs/fish/amphibious
+	siren.dna.species.mutanttongue = /obj/item/organ/tongue/fish
+	siren.dna.species.mutantliver = /obj/item/organ/liver/fish
+	siren.dna.species.mutantstomach = /obj/item/organ/stomach/fish
 	siren.dna.species.mutant_organs = list(
-		/obj/item/organ/tail/fish/cerulean/abyss = /datum/sprite_accessory/tails/fish/cerulean::name,
 		/obj/item/organ/horns = /datum/sprite_accessory/horns/angler::name,
 		/obj/item/organ/frills = /datum/sprite_accessory/frills/aquatic::name,
 	)
@@ -312,7 +315,9 @@
 	for(var/obj/item/organ/special_organ as anything in list(
 		/obj/item/organ/heart/carp,
 		/obj/item/organ/lungs/fish/amphibious,
-		/obj/item/organ/tail/fish/cerulean/abyss,
+		/obj/item/organ/tongue/fish,
+		/obj/item/organ/liver/fish,
+		/obj/item/organ/stomach/fish,
 		/obj/item/organ/horns,
 		/obj/item/organ/frills,
 	))

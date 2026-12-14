@@ -122,7 +122,7 @@
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
 	build_path = /obj/item/organ/tail/fish/cerulean
-	category = list(SPECIES_CERULEAN)
+	category = list(RND_CATEGORY_LIMBS_OTHER)
 
 /datum/design/cat_ears
 	name = "Cat Ears"
@@ -150,7 +150,7 @@
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 10)
 	build_path = /obj/item/organ/lungs/fish
-	category = list(SPECIES_CERULEAN)
+	category = list(RND_CATEGORY_LIMBS_OTHER)
 
 /datum/design/plasmaman_tongue
 	name = "Plasma Bone Tongue"
@@ -164,7 +164,7 @@
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 10)
 	build_path = /obj/item/organ/tongue/fish
-	category = list(SPECIES_CERULEAN)
+	category = list(RND_CATEGORY_LIMBS_OTHER)
 
 /datum/design/plasmaman_liver
 	name = "Reagent Processing Crystal"
@@ -178,7 +178,7 @@
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 10)
 	build_path = /obj/item/organ/liver/fish
-	category = list(SPECIES_CERULEAN)
+	category = list(RND_CATEGORY_LIMBS_OTHER)
 
 /datum/design/plasmaman_stomach
 	name = "Digestive Crystal"
@@ -202,7 +202,7 @@
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 10)
 	build_path = /obj/item/organ/stomach/fish
-	category = list(SPECIES_CERULEAN)
+	category = list(RND_CATEGORY_LIMBS_OTHER)
 
 /datum/design/ethereal_tongue
 	name = "Electrical Discharger"
@@ -287,10 +287,10 @@
 	build_path = /obj/item/disk/design_disk/limbs/ethereal
 
 /obj/item/disk/design_disk/limbs/cerulean
-	name = "Cerulean Organ Design Disk"
+	name = "Fish Organ Design Disk"
 	blueprints = list(/datum/design/fish_stomach, /datum/design/fish_liver, /datum/design/fish_lungs, /datum/design/fish_tongue, /datum/design/oversized_fish_tail)
 
 /datum/design/limb_disk/cerulean
-	name = "Cerulean Organ Design Disk"
+	name = "Fish Organ Design Disk"
 	desc = "Contains designs for fish organs for the limbgrower - Fish liver, lungs, stomach and large tail."
 	build_path = /obj/item/disk/design_disk/limbs/cerulean
