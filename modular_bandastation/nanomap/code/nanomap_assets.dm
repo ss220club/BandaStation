@@ -5,6 +5,8 @@
 	assets = list(
 		"Cyberiad_nanomap_z1.png" = 'icons/_nanomaps/Cyberiad_nanomap_z1.png',
 		"Cyberiad_nanomap_z2.png" = 'icons/_nanomaps/Cyberiad_nanomap_z2.png',
+		"Cyberiad Overmap_nanomap_z1.png" = 'icons/_nanomaps/Cyberiad Overmap_nanomap_z1.png',
+		"Cyberiad Overmap_nanomap_z2.png" = 'icons/_nanomaps/Cyberiad Overmap_nanomap_z2.png',
 		"Delta Station_nanomap_z1.png" = 'icons/_nanomaps/Delta Station_nanomap_z1.png',
 		"Ice Box Station_nanomap_z1.png" = 'icons/_nanomaps/Ice Box Station_nanomap_z1.png',
 		"Ice Box Station_nanomap_z2.png" = 'icons/_nanomaps/Ice Box Station_nanomap_z2.png',
