@@ -98,6 +98,8 @@
 	TEST_ASSERT_EQUAL(borg.get_fire_loss(), 7, "The clan chassis did not reduce burn damage by 30%.")
 	var/datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan/marker = borg.alternate_appearances?["spider_clan"]
 	TEST_ASSERT(marker && marker.mobShouldSee(ninja) && marker.mobShouldSee(borg), "Clan members cannot see the cyborg's team marker.")
+	var/datum/atom_hud/alternate_appearance/basic/ninja_marker = ninja.alternate_appearances?["spider_clan"]
+	TEST_ASSERT(ninja_marker && !ninja_marker.hud_users_all_z_levels[borg], "A patched cyborg received a ninja-only marker.")
 	TEST_ASSERT_EQUAL(borg.cell, original_cell, "The conversion replaced the original battery.")
 	TEST_ASSERT_EQUAL(borg.mind, original_mind, "The conversion replaced the original mind.")
 	TEST_ASSERT(istype(borg.radio, /obj/item/radio/borg/spider_clan), "The patched cyborg received the wrong radio.")
