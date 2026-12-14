@@ -22,4 +22,6 @@
 	owner.vomit(VOMIT_CATEGORY_DEFAULT, lost_nutrition = 20)
 
 	var/mob/living/basic/slime/new_baby_slime = new(get_turf(owner), /datum/slime_type/grey)
+	if (!new_baby_slime)
+		return
 	new_baby_slime.befriend(owner)

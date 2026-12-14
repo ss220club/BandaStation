@@ -6,6 +6,12 @@
 	value = -2
 	medical_record_text = "Увы, пациенту с трудом удалось наскрести достаточно денег, чтобы оплатить счет за обследование."
 	hardcore_value = 2
+	/// Payment can arrive between detaching the quirk and finding a new holder.
+	var/reward_pending = FALSE
+
+/datum/quirk/indebted/add(client/client_source)
+	if(reward_pending)
+		grant_reward()
 
 /datum/quirk/indebted/add_unique(client/client_source)
 	var/mob/living/carbon/human/human_holder = quirk_holder
@@ -23,7 +29,14 @@
 	if(source.account_debt)
 		return
 	UnregisterSignal(source, COMSIG_BANK_ACCOUNT_DEBT_PAID)
-	///The debt was extinguished while the quirk holder was logged out, so let's kindly award it once they come back.
+	if(QDELETED(quirk_holder))
+		reward_pending = TRUE
+		return
+	grant_reward()
+
+/// Deliver the pin to the current holder and defer the achievement until login if necessary.
+/datum/quirk/indebted/proc/grant_reward()
+	reward_pending = FALSE
 	if(!quirk_holder.client)
 		RegisterSignal(quirk_holder, COMSIG_MOB_LOGIN, PROC_REF(award_on_login))
 	else

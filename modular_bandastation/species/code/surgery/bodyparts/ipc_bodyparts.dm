@@ -9,6 +9,18 @@
 		return
 	var/is_head = body_zone == BODY_ZONE_HEAD
 	var/feature_key = is_head ? FEATURE_IPC_HEAD : FEATURE_IPC_CHASSIS
+	if(human.dna.features[FEATURE_IPC_MANUFACTURER] == /datum/ipc_manufacturer/con::name)
+		switch(body_zone)
+			if(BODY_ZONE_L_ARM)
+				feature_key = "ipc_left_arm"
+			if(BODY_ZONE_R_ARM)
+				feature_key = "ipc_right_arm"
+			if(BODY_ZONE_L_LEG)
+				feature_key = "ipc_left_leg"
+			if(BODY_ZONE_R_LEG)
+				feature_key = "ipc_right_leg"
+		if(!human.dna.features[feature_key])
+			feature_key = is_head ? FEATURE_IPC_HEAD : FEATURE_IPC_CHASSIS
 	var/datum/ipc_chassis/chassis = GLOB.ipc_chassis[human.dna.features[feature_key]]
 	if(isnull(chassis) || (is_head && !chassis.has_head) || (!is_head && !chassis.has_body))
 		chassis = GLOB.ipc_chassis[/datum/ipc_chassis/morpheus::name]

@@ -141,6 +141,8 @@
 	SHOULD_CALL_PARENT(TRUE)
 	if(!client || HAS_TRAIT(src, TRAIT_DEAF) || (isturf(turf_source) && isnewplayer(src)))
 		return
+	if(channel == CHANNEL_HEARTBEAT && HAS_TRAIT(src, TRAIT_IPC_JAWS_HEARTBEAT))
+		return
 
 	if(!sound_to_use)
 		sound_to_use = sound(get_sfx(soundin))
@@ -232,6 +234,8 @@
 			M.playsound_local(M, null, volume, vary, frequency, null, channel, pressure_affected, S, volume_preference = volume_preference)
 
 /mob/proc/stop_sound_channel(chan)
+	if(chan == CHANNEL_HEARTBEAT && HAS_TRAIT(src, TRAIT_IPC_JAWS_HEARTBEAT))
+		return
 	SEND_SOUND(src, sound(null, repeat = 0, wait = 0, channel = chan))
 
 /mob/proc/set_sound_channel_volume(channel, volume)

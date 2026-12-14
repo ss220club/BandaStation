@@ -46,6 +46,9 @@ GLOBAL_VAR_INIT(ssd_indicator_overlay, mutable_appearance('modular_bandastation/
 /datum/element/ssd/proc/on_mob_logout(mob/living/source)
 	SIGNAL_HANDLER
 
+	if(istype(source, /mob/living/basic/bot) && !source.mind)
+		handle_detach(source)
+		return
 	if(HAS_TRAIT(source, TRAIT_SSD_SUPPRESSED))
 		source.cut_overlay(GLOB.ssd_indicator_overlay)
 		source.player_logged = TRUE

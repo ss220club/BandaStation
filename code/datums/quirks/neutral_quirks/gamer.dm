@@ -12,6 +12,8 @@
 	mail_goodies = list(/obj/item/toy/intento, /obj/item/clothing/head/fedora)
 	/// Timer for gaming withdrawal to kick in
 	var/gaming_withdrawal_timer = TIMER_ID_NULL
+	/// The timer may expire between removal from a body and transfer to the next one.
+	var/in_withdrawal = FALSE
 
 /datum/quirk/gamer/add(client/client_source)
 	var/obj/item/organ/tongue/tongue = quirk_holder.get_organ_slot(ORGAN_SLOT_TONGUE)
@@ -21,6 +23,8 @@
 	RegisterSignal(quirk_holder, COMSIG_MOB_WON_VIDEOGAME, PROC_REF(won_game))
 	RegisterSignal(quirk_holder, COMSIG_MOB_LOST_VIDEOGAME, PROC_REF(lost_game))
 	RegisterSignal(quirk_holder, COMSIG_MOB_PLAYED_VIDEOGAME, PROC_REF(gamed))
+	if(in_withdrawal)
+		enter_withdrawal()
 
 /datum/quirk/gamer/post_add()
 	// The gamer starts off quelled
@@ -33,6 +37,8 @@
 	UnregisterSignal(quirk_holder, COMSIG_MOB_WON_VIDEOGAME)
 	UnregisterSignal(quirk_holder, COMSIG_MOB_LOST_VIDEOGAME)
 	UnregisterSignal(quirk_holder, COMSIG_MOB_PLAYED_VIDEOGAME)
+	if(in_withdrawal)
+		quirk_holder.clear_mood_event("gamer_withdrawal")
 
 /**
  * Gamer won a game
@@ -72,6 +78,7 @@
 
 	var/mob/living/carbon/human/human_holder = quirk_holder
 	// Remove withdrawal malus
+	in_withdrawal = FALSE
 	human_holder.clear_mood_event("gamer_withdrawal")
 	// Reset withdrawal timer
 	if (gaming_withdrawal_timer)
@@ -84,8 +91,9 @@
 	var/mob/living/carbon/human/human_holder = quirk_holder
 	human_holder.say(";[pick("ДЕРЬМО", "СУКА", "БЛЯТЬ", "ГАНДОН", "ХУЕСОС", "УБЛЮДОК")]!!", forced = name)
 
+/// Remember withdrawal even if the player currently has no body.
 /datum/quirk/gamer/proc/enter_withdrawal()
-	var/mob/living/carbon/human/human_holder = quirk_holder
-	human_holder.add_mood_event("gamer_withdrawal", /datum/mood_event/gamer_withdrawal)
+	in_withdrawal = TRUE
+	quirk_holder?.add_mood_event("gamer_withdrawal", /datum/mood_event/gamer_withdrawal)
 
 #undef GAMING_WITHDRAWAL_TIME

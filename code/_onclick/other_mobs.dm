@@ -104,7 +104,7 @@
 	return FALSE
 
 /atom/proc/can_interact(mob/user, require_adjacent_turf = TRUE)
-	if(!user.can_interact_with(src, interaction_flags_atom & INTERACT_ATOM_ALLOW_USER_LOCATION))
+	if(require_adjacent_turf && !user.can_interact_with(src, interaction_flags_atom & INTERACT_ATOM_ALLOW_USER_LOCATION))
 		return FALSE
 	if((interaction_flags_atom & INTERACT_ATOM_REQUIRES_DEXTERITY) && !ISADVANCEDTOOLUSER(user))
 		to_chat(user, span_warning("You don't have the dexterity to do this!"))
@@ -122,8 +122,8 @@
 
 /atom/ui_status(mob/user, datum/ui_state/state)
 	. = ..()
-	//Check if both user and atom are at the same location
-	if(!can_interact(user))
+	// Remote panels supply their own range check. The machine's other restrictions still apply.
+	if(!can_interact(user, state != GLOB.ipc_remote_state))
 		. = min(., UI_UPDATE)
 
 /atom/movable/can_interact(mob/user)
