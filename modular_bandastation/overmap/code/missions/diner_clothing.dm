@@ -58,16 +58,10 @@
 	lefthand_file = DINER_CLOTHING_LEFT_ICON
 	righthand_file = DINER_CLOTHING_RIGHT_ICON
 
-/// Stage tuxedo for the diner's musician.
-/obj/item/clothing/under/suit/tuxedo/diner
-	name = "сценический смокинг «Хряк Форсаж»"
-	desc = "Сценический смокинг с кораллово-кремовыми лацканами. На спине полосы сходятся уголком."
-	icon = DINER_CLOTHING_ICON
-	worn_icon = DINER_CLOTHING_WORN_ICON
-	icon_state = "diner_musician"
-	inhand_icon_state = "diner_musician"
-	lefthand_file = DINER_CLOTHING_LEFT_ICON
-	righthand_file = DINER_CLOTHING_RIGHT_ICON
+/// The guard's work uniform uses the standard bouncer cut.
+/obj/item/clothing/under/misc/bouncer/diner
+	name = "форма охранника «Хряк Форсаж»"
+	desc = "Плотная форма вышибалы для долгих смен у входа в закусочную."
 
 /// The janitor's work coveralls.
 /obj/item/clothing/under/rank/civilian/janitor/diner

@@ -31,9 +31,8 @@
 	name = "гермокомбинезон официанта «Хряк Форсаж»"
 	icon_state = "diner_enviro_waiter"
 
-/obj/item/clothing/under/plasmaman/diner/musician
-	name = "гермокомбинезон музыканта «Хряк Форсаж»"
-	icon_state = "diner_enviro_musician"
+/obj/item/clothing/under/plasmaman/diner/guard
+	name = "гермокомбинезон охранника «Хряк Форсаж»"
 
 /obj/item/clothing/under/plasmaman/diner/janitor
 	name = "гермокомбинезон уборщика «Хряк Форсаж»"
@@ -57,10 +56,10 @@
 	name = "Плазмамен — официант закусочной"
 	uniform = /obj/item/clothing/under/plasmaman/diner/waiter
 
-/datum/outfit/plasmaman/diner/musician
-	name = "Плазмамен — музыкант закусочной"
-	gloves = /obj/item/clothing/gloves/color/plasmaman/prototype
-	uniform = /obj/item/clothing/under/plasmaman/diner/musician
+/datum/outfit/plasmaman/diner/guard
+	name = "Плазмамен — охранник закусочной"
+	gloves = /obj/item/clothing/gloves/color/plasmaman/black
+	uniform = /obj/item/clothing/under/plasmaman/diner/guard
 
 /datum/outfit/plasmaman/diner/janitor
 	name = "Плазмамен — уборщик закусочной"

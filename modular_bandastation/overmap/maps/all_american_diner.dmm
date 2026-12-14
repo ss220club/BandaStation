@@ -100,13 +100,6 @@
 	},
 /turf/open/floor/wood,
 /area/ruin/space/has_grav/allamericandiner/operational)
-"aq" = (
-/obj/machinery/concert_player,
-/obj/effect/turf_decal/siding/brown{
-	dir = 4
-	},
-/turf/open/floor/iron,
-/area/ruin/space/has_grav/allamericandiner/operational)
 "ar" = (
 /obj/structure/table/wood,
 /obj/item/clipboard{
@@ -287,14 +280,10 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "gB" = (
 /obj/structure/window/reinforced/tinted/spawner/directional/east,
-/obj/effect/turf_decal/siding/green{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/brown,
 /obj/machinery/jukebox{
 	req_access = null
 	},
-/turf/open/floor/iron,
+/turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "gO" = (
 /obj/structure/chair/sofa/middle/brown{
@@ -646,12 +635,6 @@
 	},
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
-"yY" = (
-/obj/effect/turf_decal/siding/brown/corner{
-	dir = 8
-	},
-/turf/open/floor/iron,
-/area/ruin/space/has_grav/allamericandiner/operational)
 "zw" = (
 /obj/machinery/vending/dinnerware,
 /obj/machinery/light/dim/directional/north,
@@ -776,6 +759,17 @@
 /obj/structure/window/reinforced/tinted/spawner/directional/east,
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
+"EU" = (
+/obj/structure/safe{
+	name = "сейф управляющего"
+	},
+/obj/item/holochip{
+	credits = 10000
+	},
+/obj/item/gun/ballistic/shotgun/doublebarrel/diner,
+/obj/item/storage/box/rubbershot,
+/turf/open/floor/iron/grimy,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "Fr" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen/small,
@@ -792,7 +786,6 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "FP" = (
 /obj/structure/window/reinforced/tinted/spawner/directional/west,
-/obj/effect/turf_decal/siding/brown,
 /obj/structure/tank_dispenser/oxygen,
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -801,12 +794,6 @@
 	dir = 1
 	},
 /turf/open/floor/wood,
-/area/ruin/space/has_grav/allamericandiner/operational)
-"Gw" = (
-/obj/effect/turf_decal/siding/green{
-	dir = 1
-	},
-/turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "GE" = (
 /obj/structure/chair/stool/bar/directional/east,
@@ -883,16 +870,13 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Id" = (
 /obj/structure/window/reinforced/tinted/spawner/directional/west,
-/obj/effect/turf_decal/siding/green{
-	dir = 1
-	},
 /obj/structure/rack,
 /obj/item/radio,
 /obj/item/gps/spaceruin{
 	pixel_x = 7;
 	pixel_y = -2
 	},
-/turf/open/floor/iron,
+/turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Ie" = (
 /obj/structure/billboard/hog_overdrive,
@@ -1106,12 +1090,8 @@
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Qu" = (
-/obj/effect/landmark/away_mission/diner/musician,
-/obj/effect/turf_decal/siding/green{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/brown/corner,
-/turf/open/floor/iron,
+/obj/effect/landmark/away_mission/diner/guard,
+/turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Sl" = (
 /obj/structure/table,
@@ -1975,8 +1955,8 @@ Fr
 YK
 FB
 rd
-Gw
-yY
+rd
+Ud
 Ud
 Ud
 WS
@@ -2033,7 +2013,7 @@ Xw
 rG
 rd
 Qu
-aq
+DU
 DU
 DU
 WS
@@ -2589,7 +2569,7 @@ oN
 oN
 oN
 EK
-ep
+EU
 Zu
 Yo
 dB

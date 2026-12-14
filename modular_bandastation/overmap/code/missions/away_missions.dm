@@ -26,7 +26,7 @@
 		/datum/job/away_mission/diner/manager,
 		/datum/job/away_mission/diner/chef,
 		/datum/job/away_mission/diner/waiter,
-		/datum/job/away_mission/diner/musician,
+		/datum/job/away_mission/diner/guard,
 		/datum/job/away_mission/diner/janitor,
 	)
 
