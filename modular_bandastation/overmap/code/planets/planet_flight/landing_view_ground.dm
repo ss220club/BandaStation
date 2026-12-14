@@ -30,6 +30,8 @@
 #define LANDING_AERIAL_FAR_REACH 64
 #define LANDING_AERIAL_FAR_GRAIN 2
 #define LANDING_AERIAL_NEAR_GRAIN 16
+/// Rows to join between budget checks when packing the aerial image for rust-g.
+#define LANDING_AERIAL_STRIP_ROWS 32
 /// How long a picture from afar may be used again for the same berth
 #define LANDING_AERIAL_KEEP (10 MINUTES)
 /// The two pictures of the light: how far each reaches from the berth's middle, in tiles, and its pixels to the tile
@@ -223,6 +225,9 @@
 		if(ended)
 			return null
 	for(var/turf/ground as anything in occupied)
+		budget.yield()
+		if(ended)
+			return null
 		var/list/standing
 		for(var/atom/movable/thing as anything in ground)
 			// nothing that moves about, and nothing too small to tell from up here
@@ -248,20 +253,29 @@
 			var/shift_x = (ground.x - low_x) * grain + round((thing.pixel_x + thing.pixel_w) * grain / ICON_SIZE_X, 1)
 			var/shift_y = (ground.y - low_y) * grain + round((thing.pixel_y + thing.pixel_z) * grain / ICON_SIZE_Y, 1)
 			landing_view_stamp(cells, side, tones, shift_x, shift_y)
+	for(var/list/plant as anything in planned_flora)
 		budget.yield()
 		if(ended)
 			return null
-	for(var/list/plant as anything in planned_flora)
 		var/obj/structure/flora/kind = plant[3]
 		var/list/tones = landing_view_tones(initial(kind.icon), initial(kind.icon_state), SOUTH, null, unlit, grain)
 		landing_view_stamp(cells, side, tones, (plant[1] - low_x) * grain + round(initial(kind.pixel_x) * grain / ICON_SIZE_X, 1), (plant[2] - low_y) * grain + round(initial(kind.pixel_y) * grain / ICON_SIZE_Y, 1))
+	// Joining hundreds of thousands of individual colours at once can consume a whole server tick.
+	var/list/strips = list()
+	var/strip_size = side * LANDING_AERIAL_STRIP_ROWS
+	for(var/start in 1 to length(cells) step strip_size)
+		budget.yield()
+		if(ended)
+			return null
+		strips += cells.Join("", start, min(start + strip_size, length(cells) + 1))
+	var/pixel_data = strips.Join("")
 	budget.yield()
 	if(ended)
 		return null
 	var/path = "data/landing_view/[z]_[mid_x]_[mid_y]_[grain].png"
 	if(!fexists("data/landing_view/made"))
 		text2file("", "data/landing_view/made") // makes the folder
-	var/failed = rustg_dmi_create_png(path, "[side]", "[side]", cells.Join(""))
+	var/failed = rustg_dmi_create_png(path, "[side]", "[side]", pixel_data)
 	if(failed)
 		stack_trace("No picture of the ground for a landing view: [failed]")
 		return null
@@ -948,6 +962,7 @@
 #undef LANDING_AERIAL_FAR_REACH
 #undef LANDING_AERIAL_FAR_GRAIN
 #undef LANDING_AERIAL_NEAR_GRAIN
+#undef LANDING_AERIAL_STRIP_ROWS
 #undef LANDING_AERIAL_KEEP
 #undef LANDING_DETAIL_FROM
 #undef LANDING_DETAIL_FULL

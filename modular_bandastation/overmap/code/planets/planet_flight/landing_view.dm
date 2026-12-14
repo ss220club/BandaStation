@@ -13,11 +13,11 @@
  *   Screen objects, shared by every viewer, held by one home object in each viewer's screen.
  * - World pictures: the real terrain around the berth, lit as it is lit, scaled about the middle of the hull,
  *   and the hull's shadow on it. They have to stay put against the hull as viewers walk, and anything standing
- *   on a turf is only drawn for people who can see that turf, so each viewer gets them as images standing on
- *   the turf under their own eye, shifted back to the hull's middle and moved along when they move.
+ *   on a turf is only drawn for people who can see that turf. Each viewer anchors an image under their own
+ *   eye, shifted back to the hull's middle. Its vis_contents share the moving parts with the rest of the crew.
  *
  * Motion is described once, as tracks over world.time, and sampled into short straight animation steps for
- * whoever is watching. Someone who starts watching halfway through gets the rest of the same motion.
+ * each part. Someone who starts watching halfway through joins the same motion.
  *
  * Visual only. Nothing here can be clicked, nothing blocks, and every way a landing or a takeoff can end
  * removes it.
@@ -88,7 +88,7 @@
  * One thing the view shows, and how it moves: its size, its opacity and how far it has slid, each a track.
  *
  * Either a piece of sky (one screen object everyone watching shares) or a world picture (the ground, the
- * hull's shadow on it: an image per viewer, see /datum/landing_view).
+ * hull's shadow on it: one anchor image per viewer, see /datum/landing_view).
  */
 /datum/landing_view_piece
 	/// Size, 1 = as drawn
@@ -113,6 +113,8 @@
 	 * one scaled appearance; every part is scaled and moved on its own to the same effect. Null until it is ready.
 	 */
 	var/list/parts
+	/// Animated parts indexed like parts. Created on first sight and shared across all viewer anchors.
+	var/list/visuals
 	/// World picture: TRUE while viewers hold it
 	var/shown = FALSE
 	/// World picture: TRUE once its taking back is booked, and once its handing over is
@@ -137,6 +139,7 @@
 
 /datum/landing_view_piece/Destroy(force)
 	QDEL_NULL(sky)
+	QDEL_LIST(visuals)
 	parts = null
 	return ..()
 
@@ -205,13 +208,12 @@
 		last = moment
 
 /**
- * Puts [target] (the sky object, or a viewer's image of one part) where the piece is now and queues the rest of
+ * Puts [moving] (the sky object or a shared part) where the piece is now and queues the rest of
  * its motion.
  * * off_w, off_z, opacity - the part's place and opacity, from the piece's parts list
  */
-/datum/landing_view_piece/proc/play_on(target, off_w = 0, off_z = 0, opacity = 1)
+/datum/landing_view_piece/proc/play_on(atom/movable/moving, off_w = 0, off_z = 0, opacity = 1)
 	sample_animation(world.time)
-	var/atom/movable/moving = target // an image animates the same way
 	var/matrix/start_transform = matrix_of(animation_start, off_w, off_z)
 	var/start_alpha = animation_start[2] * opacity
 	moving.transform = start_transform
@@ -223,6 +225,11 @@
 			animate(time = step[3])
 		animate(transform = matrix_of(state, off_w, off_z), alpha = state[2] * opacity, time = step[2], flags = ANIMATION_LINEAR_TRANSFORM)
 
+/// A world picture's shared animation target, visible only through the viewers' images.
+/atom/movable/landing_view_part
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	vis_flags = NONE
+
 /// One person watching: the images of the world pictures made for them, standing on the turf under their eye
 /datum/landing_view_viewer
 	var/client/client
@@ -233,7 +240,7 @@
 	/// Tiles they see each way from it, with a margin
 	var/half_w = 11
 	var/half_h = 9
-	/// world picture -> the images of its parts they hold, by the part's number in the picture as text
+	/// World picture -> image anchored to this viewer, holding just the parts they see.
 	var/list/images = list()
 	/// Pictures that already have a timer delivering their next batch of parts.
 	var/list/pending_handover
@@ -444,12 +451,8 @@
 	for(var/datum/landing_view_piece/piece as anything in pieces)
 		if(piece.sky)
 			animate(piece.sky, alpha = 0, time = LANDING_VIEW_FADE)
-	for(var/client/watcher as anything in viewers)
-		var/datum/landing_view_viewer/viewer = viewers[watcher]
-		for(var/piece in viewer?.images)
-			var/list/held = viewer.images[piece]
-			for(var/slot in held)
-				animate(held[slot], alpha = 0, time = LANDING_VIEW_FADE)
+		for(var/atom/movable/landing_view_part/visual in piece.visuals)
+			animate(visual, alpha = 0, time = LANDING_VIEW_FADE)
 	for(var/atom/movable/prop as anything in props)
 		if(!QDELETED(prop))
 			animate(prop, alpha = 0, time = LANDING_VIEW_FADE)
@@ -666,11 +669,18 @@
 		piece.dropping = TRUE
 		addtimer(CALLBACK(src, PROC_REF(take_back), piece), piece.drop_at - world.time, TIMER_DELETE_ME)
 	piece.shown = TRUE
+	// A new track replaces the old one once, even if several viewers already hold the same part.
+	if(!piece.visuals)
+		piece.visuals = new /list(length(piece.parts))
+	else if(replay)
+		for(var/i in 1 to length(piece.visuals))
+			if(piece.visuals[i])
+				play_part(piece, piece.visuals[i], piece.parts[i])
 	for(var/client/watcher as anything in viewers)
 		var/datum/landing_view_viewer/viewer = viewers[watcher]
 		if(!viewer || !watcher)
 			continue
-		give_picture(viewer, piece, replay)
+		give_picture(viewer, piece)
 
 /// [piece] is out of sight for good: nobody holds its images any more
 /datum/landing_view/proc/take_back(datum/landing_view_piece/piece)
@@ -679,60 +689,63 @@
 	piece.shown = FALSE
 	for(var/client/watcher as anything in viewers)
 		var/datum/landing_view_viewer/viewer = viewers[watcher]
-		var/list/held = viewer?.images[piece]
+		var/image/held = viewer?.images[piece]
 		if(!held)
 			continue
-		for(var/slot in held)
-			watcher?.images -= held[slot]
+		watcher?.images -= held
 		viewer.images -= piece
 
 /**
  * Brings what [viewer] holds of [piece] up to date: the parts their screen can show, or all of them for a
  * picture that is not picked over. Parts gone out of their sight are taken back.
- * * replay - FALSE to leave alone what they already hold
  */
-/datum/landing_view/proc/give_picture(datum/landing_view_viewer/viewer, datum/landing_view_piece/piece, replay = TRUE)
+/datum/landing_view/proc/give_picture(datum/landing_view_viewer/viewer, datum/landing_view_piece/piece)
 	var/client/watcher = viewer.client
 	if(!watcher)
 		return
-	var/list/shown = viewer.images[piece]
+	var/image/shown = viewer.images[piece]
 	if(!shown)
-		shown = list()
+		shown = image(loc = viewer.anchor)
+		var/mutable_appearance/first = piece.parts[1][1]
+		shown.plane = first.plane
+		shown.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+		place_image(shown, viewer.anchor)
 		viewer.images[piece] = shown
+		watcher.images += shown
 	var/list/sight = piece.cull_from ? sight_of(viewer, piece) : null
-	// a picture already in sight has to be whole at once; one that is still clear can come a few parts a tick
-	var/budget = (sight && (piece.held_back || piece.state_at(world.time)[2] <= 0)) ? LANDING_VIEW_HANDOVER : INFINITY
+	// Hand out invisible layers in batches, including both banks of clouds before atmospheric entry.
+	var/budget = (piece.held_back || piece.state_at(world.time)[2] <= 0) ? LANDING_VIEW_HANDOVER : INFINITY
 	var/more = FALSE
-	var/list/image/added = list()
-	for(var/i in 1 to length(piece.parts))
+	var/list/added = list()
+	// Without culling, a viewer always holds a contiguous prefix of the picture.
+	var/first_part = sight ? 1 : length(shown.vis_contents) + 1
+	for(var/i in first_part to length(piece.parts))
 		var/list/part = piece.parts[i]
-		var/slot = "[i]"
-		var/image/part_image = shown[slot]
+		var/atom/movable/landing_view_part/visual = piece.visuals[i]
 		// how far out of their sight it lies, in tiles
 		var/out = 0
 		if(sight && length(part) > 4 && part[5])
 			out = max(abs(part[2] - sight[1]) - sight[3], abs(part[3] - sight[2]) - sight[4]) / ICON_SIZE_X - part[5]
-		if(part_image)
+		if(sight && visual && (visual in shown.vis_contents))
 			if(out > LANDING_VIEW_KEEP)
-				watcher.images -= part_image
-				shown -= slot
-			else if(replay)
-				play_part(piece, part_image, part)
+				shown.vis_contents -= visual
 			continue
 		if(out > 0)
 			continue
 		if(budget <= 0)
 			more = TRUE
+			if(!sight)
+				break
 			continue
 		budget--
-		part_image = image(loc = viewer.anchor)
-		part_image.appearance = part[1]
-		part_image.loc = viewer.anchor
-		place_image(part_image, viewer.anchor)
-		play_part(piece, part_image, part)
-		shown[slot] = part_image
-		added += part_image
-	watcher.images += added
+		if(!visual)
+			visual = new
+			visual.appearance = part[1]
+			piece.visuals[i] = visual
+			play_part(piece, visual, part)
+		added += visual
+	if(length(added))
+		shown.vis_contents += added
 	if(more && !(piece in viewer.pending_handover))
 		LAZYADD(viewer.pending_handover, piece)
 		addtimer(CALLBACK(src, PROC_REF(give_more), viewer, piece), world.tick_lag, TIMER_DELETE_ME)
@@ -742,14 +755,14 @@
 	LAZYREMOVE(viewer.pending_handover, piece)
 	if(ended || QDELETED(piece) || !piece.shown || !viewer.client || viewers[viewer.client] != viewer)
 		return
-	give_picture(viewer, piece, FALSE)
+	give_picture(viewer, piece)
 
-/datum/landing_view/proc/play_part(datum/landing_view_piece/piece, image/part_image, list/part)
-	if(piece.held_back)
-		animate(part_image, alpha = 0, time = 0)
-		part_image.alpha = 0
+/datum/landing_view/proc/play_part(datum/landing_view_piece/piece, atom/movable/landing_view_part/visual, list/part)
+	if(piece.held_back || world.time < piece.give_at)
+		animate(visual, alpha = 0, time = 0)
+		visual.alpha = 0
 		return
-	piece.play_on(part_image, part[2], part[3], part[4])
+	piece.play_on(visual, part[2], part[3], part[4])
 
 /**
  * The part of [piece] that [viewer]'s screen shows from now until a little later, in the picture's own pixels
@@ -823,7 +836,7 @@
 		else
 			for(var/datum/landing_view_piece/piece as anything in pieces)
 				if(piece.shown && piece.cull_from)
-					give_picture(viewer, piece, FALSE)
+					give_picture(viewer, piece)
 
 /// How much [viewer] sees each way
 /datum/landing_view/proc/size_up(datum/landing_view_viewer/viewer)
@@ -857,9 +870,7 @@
 	if(watcher)
 		watcher.screen -= home
 		for(var/piece in viewer.images)
-			var/list/held = viewer.images[piece]
-			for(var/slot in held)
-				watcher.images -= held[slot]
+			watcher.images -= viewer.images[piece]
 	viewer.images = null
 	viewer.client = null
 
@@ -884,13 +895,11 @@
 /datum/landing_view/proc/move_viewer(datum/landing_view_viewer/viewer, turf/eye_turf)
 	viewer.anchor = eye_turf
 	for(var/datum/landing_view_piece/piece as anything in viewer.images)
-		var/list/held = viewer.images[piece]
-		for(var/slot in held)
-			var/image/shown = held[slot]
-			shown.loc = eye_turf
-			place_image(shown, eye_turf)
+		var/image/shown = viewer.images[piece]
+		shown.loc = eye_turf
+		place_image(shown, eye_turf)
 		if(piece.shown && piece.cull_from)
-			give_picture(viewer, piece, FALSE)
+			give_picture(viewer, piece)
 
 #undef LANDING_VIEW_STEP
 #undef LANDING_VIEW_SYNC

@@ -197,24 +197,26 @@
 /** Preserve the incoming heading when possible and land as close to the center of the pad as the hull permits. */
 /obj/docking_port/stationary/overmap_berth/standard/proc/fit_hangar_berth(obj/docking_port/mobile/overmap_ship/ship, list/pad_tiles)
 	var/list/pad_bounds = return_coords()
-	var/pad_center_x = (pad_bounds[1] + pad_bounds[3]) / 2
-	var/pad_center_y = (pad_bounds[2] + pad_bounds[4]) / 2
+	// Double the coordinates so half-tile centers give integer distance indices.
+	var/pad_center_x2 = pad_bounds[1] + pad_bounds[3]
+	var/pad_center_y2 = pad_bounds[2] + pad_bounds[4]
+	var/list/source = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	// Overlapping projections can share clearance only during this non-sleeping search.
+	var/list/clearance = list()
 	for(var/facing in list(ship.dir, REVERSE_DIR(ship.dir), turn(ship.dir, 90), turn(ship.dir, -90)))
-		var/turf/best_anchor
-		var/best_distance = INFINITY
+		var/list/anchors_by_distance = new /list(width + height)
 		for(var/turf/anchor as anything in pad_tiles)
 			var/list/hull_bounds = ship.return_coords(anchor.x, anchor.y, facing)
 			if(!contains_projection(pad_bounds, hull_bounds))
 				continue
-			var/hull_center_x = (hull_bounds[1] + hull_bounds[3]) / 2
-			var/hull_center_y = (hull_bounds[2] + hull_bounds[4]) / 2
-			var/distance = abs(hull_center_x - pad_center_x) + abs(hull_center_y - pad_center_y)
-			if(distance >= best_distance || !length(project_hull(ship, anchor, facing)))
-				continue
-			best_distance = distance
-			best_anchor = anchor
-		if(best_anchor)
-			return create_berth(ship, best_anchor, facing)
+			var/distance = abs(hull_bounds[1] + hull_bounds[3] - pad_center_x2) + abs(hull_bounds[2] + hull_bounds[4] - pad_center_y2)
+			var/list/anchors = (anchors_by_distance[distance + 1] ||= list())
+			anchors += anchor
+		// Project nearest first, skipping empty distances and retaining pad traversal order for ties.
+		for(var/list/anchors in anchors_by_distance)
+			for(var/turf/anchor as anything in anchors)
+				if(length(project_hull(ship, anchor, facing, source, clearance)))
+					return create_berth(ship, anchor, facing)
 	return null
 
 /** Attach a native port to the current reservation using the incoming hull's actual dimensions. */
@@ -244,8 +246,8 @@
 		&& min(hull_bounds[2], hull_bounds[4]) >= min(slot_bounds[2], slot_bounds[4]) && max(hull_bounds[2], hull_bounds[4]) <= max(slot_bounds[2], slot_bounds[4])
 
 /** Project occupied hull cells onto clear ground or space belonging to the receiving dock. */
-/obj/docking_port/stationary/overmap_berth/standard/proc/project_hull(obj/docking_port/mobile/overmap_ship/ship, turf/anchor, facing)
-	var/list/source = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+/obj/docking_port/stationary/overmap_berth/standard/proc/project_hull(obj/docking_port/mobile/overmap_ship/ship, turf/anchor, facing, list/source, list/clearance)
+	source ||= ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
 	var/list/target = ship.return_ordered_turfs(anchor.x, anchor.y, anchor.z, facing)
 	if(length(source) != length(target))
 		return null
@@ -254,7 +256,12 @@
 		if(!ship.has_docking_layer(source[index]))
 			continue
 		var/turf/tile = target[index]
-		if((hangar && !isfloorturf(tile)) || !overmap_standard_dock_clear_space(tile, host, ground))
+		var/clear = clearance?[tile]
+		if(isnull(clear))
+			clear = (!hangar || isfloorturf(tile)) && overmap_standard_dock_clear_space(tile, host, ground)
+			if(clearance)
+				clearance[tile] = clear
+		if(!clear)
 			return null
 		projected[tile] = TRUE
 	return projected
