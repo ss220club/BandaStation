@@ -1,9 +1,10 @@
 /// A scanner must copy a crewmember's public identity, then release both the alias and the visual projection on shutdown.
 /datum/unit_test/ninja_chameleon/Run()
-	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/wearer = spawn_space_ninja()
 	var/mob/living/carbon/human/model = allocate(/mob/living/carbon/human/consistent)
+	model.mind_initialize()
 	model.fully_replace_character_name(model.real_name, "Clan Scanner Subject")
-	wearer.equip_to_slot_or_del(allocate(/obj/item/clothing/under/color/grey), ITEM_SLOT_ICLOTHING)
+	ADD_TRAIT(model, TRAIT_SECURITY_HUD, TRAIT_SOURCE_UNIT_TESTS)
 	model.equip_to_slot_or_del(allocate(/obj/item/clothing/under/color/grey), ITEM_SLOT_ICLOTHING)
 	var/obj/item/card/id/advanced/gold/captains_spare/model_id = allocate(__IMPLIED_TYPE__)
 	model_id.registered_name = model.real_name
@@ -11,8 +12,11 @@
 	model_id.update_label()
 	TEST_ASSERT(model.equip_to_slot_if_possible(model_id, ITEM_SLOT_ID), "The subject could not wear the sample ID.")
 	TEST_ASSERT(length(model_id.GetAccess()), "The test needs a real credential with access.")
-	var/obj/item/mod/control/pre_equipped/ninja/suit = allocate(/obj/item/mod/control/pre_equipped/ninja)
-	TEST_ASSERT(wearer.equip_to_slot_if_possible(suit, ITEM_SLOT_BACK), "The wearer could not equip the suit.")
+	var/obj/item/mod/control/pre_equipped/ninja/suit = wearer.back
+	TEST_ASSERT(istype(suit), "The ninja was not equipped.")
+	var/datum/atom_hud/alternate_appearance/basic/marker = wearer.alternate_appearances?["spider_clan"]
+	TEST_ASSERT_NOTNULL(marker, "The ninja has no team marker.")
+	TEST_ASSERT(!marker.hud_users_all_z_levels[model], "Security received the ninja marker before the disguise.")
 	var/obj/item/mod/module/spider_clan/chameleon/scanner = allocate(/obj/item/mod/module/spider_clan/chameleon)
 	suit.install(scanner)
 	suit.quick_activation()
@@ -24,6 +28,14 @@
 	var/deadline = world.time + scanner.cooldown_time + 2 SECONDS
 	UNTIL(COOLDOWN_FINISHED(scanner, cooldown_timer) || world.time >= deadline)
 	TEST_ASSERT(scanner.on_select_use(wearer), "The saved disguise could not be projected.")
+	var/mob/living/carbon/human/teammate = spawn_space_ninja()
+	TEST_ASSERT(marker.hud_users_all_z_levels[wearer] && marker.hud_users_all_z_levels[teammate], "Ninjas cannot see the disguised operative's marker.")
+	TEST_ASSERT(!marker.apply_to_new_mob(model) && !marker.hud_users_all_z_levels[model], "Security can see the disguised ninja's marker.")
+	var/mob/dead/observer/ghost = allocate(/mob/dead/observer, teammate)
+	TEST_ASSERT(!marker.hud_users_all_z_levels[ghost], "An observer inherited the ninja's team HUD.")
+	TEST_ASSERT_EQUAL(length(wearer.mind.antag_hud.antag_hud_images), 0, "The combined antagonist HUD exposed the ninja's marker.")
+	teammate.mind.remove_antag_datum(/datum/antagonist/ninja)
+	TEST_ASSERT(!marker.hud_users_all_z_levels[teammate], "A former ninja retained the marker.")
 	TEST_ASSERT_EQUAL(wearer.get_visible_name(), model.real_name, "The projection must also change the visible name.")
 	TEST_ASSERT_EQUAL(wearer.get_voice(), model.real_name, "A sealed ninja helmet must speak with the scanned identity.")
 	var/obj/item/card/id/advanced/ninja_projection/alias = wearer.wear_id

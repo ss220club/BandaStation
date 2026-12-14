@@ -76,11 +76,12 @@ GLOBAL_LIST_EMPTY_TYPED(has_antagonist_huds, /datum/atom_hud/alternate_appearanc
 	if (antag_hud_images.len)
 		return antag_hud_images[(index % antag_hud_images.len) + 1]
 
+/// Collect the markers displayed by the combined HUD for this mind's current body.
 /datum/atom_hud/alternate_appearance/basic/antagonist_hud/proc/get_antag_hud_images(datum/mind/mind)
 	var/list/final_antag_hud_images = list()
 
 	for (var/datum/antagonist/antagonist as anything in mind?.antag_datums)
-		if (isnull(antagonist.antag_hud_name))
+		if (isnull(antagonist.antag_hud_name) || (antagonist.antag_flags & ANTAG_SKIP_COMBO_HUD))
 			continue
 		final_antag_hud_images += antagonist.hud_image_on(mind.current)
 

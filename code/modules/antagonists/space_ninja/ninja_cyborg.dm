@@ -44,7 +44,7 @@
 	robot.set_fire_loss(0)
 	MODIFY_PHYSIOLOGY(robot, BRUTE, 0.7)
 	MODIFY_PHYSIOLOGY(robot, BURN, 0.7)
-	robot.set_spider_clan_hud(TRUE)
+	robot.set_spider_clan_hud(TRUE, /datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan/cyborg)
 
 /obj/item/robot_model/spider_clan/Destroy()
 	if(clan_chassis_active && !QDELETED(robot))
@@ -53,12 +53,12 @@
 		robot.set_spider_clan_hud(FALSE)
 	return ..()
 
-/// The suit operative and the patched chassis can recognise other members, including new arrivals.
-/mob/living/proc/set_spider_clan_hud(enabled)
+/// Refresh both current and newly acquired markers when a ninja or a patched cyborg joins or leaves.
+/mob/living/proc/set_spider_clan_hud(enabled, marker_type = /datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan)
 	if(enabled)
 		var/image/marker = image('icons/mob/huds/antag_hud.dmi', src, "ninja")
 		SET_PLANE_EXPLICIT(marker, ABOVE_GAME_PLANE, src)
-		add_alt_appearance(/datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan, "spider_clan", marker)
+		add_alt_appearance(marker_type, "spider_clan", marker)
 	else
 		remove_alt_appearance("spider_clan")
 	for(var/datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan/hud in GLOB.has_antagonist_huds)
@@ -67,7 +67,16 @@
 		else if(hud.hud_users_all_z_levels[src])
 			hud.hide_from(src, absolute = TRUE)
 
+/// The marker above an operative is private to ninjas.
+/datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan
+	antag_datum_type = /datum/antagonist/ninja
+
 /datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan/mobShouldSee(mob/viewer)
+	// Ghosts keep a reference to their former body's mind.
+	return viewer.mind?.current == viewer && ..()
+
+/// The whole clan can identify a patched cyborg, including other patched cyborgs.
+/datum/atom_hud/alternate_appearance/basic/has_antagonist/spider_clan/cyborg/mobShouldSee(mob/viewer)
 	return !isnull(viewer.alternate_appearances?["spider_clan"])
 
 /obj/item/borg_chameleon/spider_clan

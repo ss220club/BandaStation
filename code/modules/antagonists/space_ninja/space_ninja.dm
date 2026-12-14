@@ -3,6 +3,7 @@
 	antagpanel_category = ANTAG_GROUP_NINJAS
 	pref_flag = ROLE_NINJA
 	antag_hud_name = "ninja"
+	antag_flags = parent_type::antag_flags | ANTAG_SKIP_COMBO_HUD
 	hijack_speed = 1
 	show_name_in_check_antagonists = TRUE
 	show_to_ghosts = TRUE
