@@ -209,6 +209,10 @@
 	TEST_ASSERT(bus.set_allocation(0, 100, 0, bus.allocation_revision), "The systems circuit must own the transmitter")
 	TEST_ASSERT(helm.navigation_command("scan"), "The bridge must be able to request active radar")
 	TEST_ASSERT(!navigation.observer.begin_radar_pulse(), "An empty transmitter must not emit")
+	// The power processor must keep metering even if movement exhausts its slice.
+	var/datum/overmap/sector/chart = navigation.sector
+	chart.simulated_until = world.time - 10 SECONDS
+	chart.place_ship_at_boundary(navigation, 0, 0, 0, 1, 0, chart.simulated_until)
 	var/active_draw = 0
 	for(var/interval in 1 to 4)
 		generator.process(2)
@@ -216,6 +220,7 @@
 		apc.early_process()
 		var/ordinary_load = wire.powernet.load
 		bus.process_late(2)
+		TEST_ASSERT(chart.simulated_until < world.time, "Power processing cannot force a full sector catch-up")
 		active_draw += wire.powernet.load - ordinary_load - (2 KILO JOULES)
 		if(interval < 4)
 			TEST_ASSERT(!navigation.observer.begin_radar_pulse(), "A partial charge cannot fund the first transmission")

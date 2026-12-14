@@ -349,3 +349,123 @@
 	TEST_ASSERT(navigation.motion.sector_x > 20 && abs(navigation.motion.sector_y) < 3, "The turned hull must travel along the planned eastbound leg")
 	chart.advance_to(start + 160 SECONDS)
 	TEST_ASSERT(navigation.in_arrival_range(site) && navigation.motion.speed <= 0.05 && navigation.motion.can_latch(), "The route must reach the berth envelope slowly enough to latch")
+
+/// Several console reads can straddle a change of power without a sector step.
+/datum/unit_test/overmap_thruster/forecast_power/Run()
+	install_flight_thrusters()
+	var/obj/machinery/power/apc/apc = allocate(/obj/machinery/power/apc, get_turf(ship))
+	apc.cell = allocate(/obj/item/stock_parts/power_store/cell, apc)
+	apc.operating = TRUE
+	hull_area.requires_power = TRUE
+	hull_area.power_equip = TRUE
+	var/datum/overmap/sector/chart = navigation.sector
+	chart.place_ship_at_boundary(navigation, 0, 0, 0, 2, 2, chart.simulated_until, 5)
+	TEST_ASSERT(navigation.request_brake(), "The forecast needs an active braking order")
+	var/charge = apc.cell.charge
+	var/distance = navigation.get_braking_distance()
+	TEST_ASSERT_NOTNULL(distance, "The funded rotating hull should stop")
+	var/list/first = navigation.predict_trajectory()
+	var/stop_x = first[1]["x"]
+	first[1]["x"] = -100
+	var/list/second = navigation.predict_trajectory()
+	TEST_ASSERT_EQUAL(second[1]["x"], stop_x, "One viewer must not change another viewer's trajectory")
+	TEST_ASSERT_EQUAL(apc.cell.charge, charge, "Forecasts must not consume power")
+
+	apc.cell.charge = 1 JOULES
+	var/list/limited = navigation.predict_trajectory()
+	TEST_ASSERT(limited[1]["x"] > stop_x, "A brownout must lengthen the projected drift immediately")
+	var/limited_distance = navigation.get_braking_distance()
+	TEST_ASSERT(isnull(limited_distance) || limited_distance > distance, "An underfunded brake must lose the old stopping distance")
+
+/// The scheduler may spread work over ticks, but no interval may be skipped or run twice.
+/datum/unit_test/overmap_thruster/sector_catchup/Run()
+	var/datum/overmap/sector/chart = navigation.sector
+	var/start = chart.simulated_until
+	var/target = start + 10 SECONDS
+	chart.place_ship_at_boundary(navigation, 0, 0, 0, 2, 1, start, 5)
+	TEST_ASSERT(!chart.advance_to(target, budgeted = TRUE), "A busy sector must yield during a long catch-up")
+	var/boundary = chart.simulated_until
+	TEST_ASSERT(boundary > start && boundary < target, "A slice must publish only its completed steps")
+	TEST_ASSERT_EQUAL(navigation.motion.last_update, boundary, "Hull and sector must agree after a partial interval")
+	TEST_ASSERT(!chart.advance_to(target, budgeted = TRUE), "A second processor cannot take another slice on the same tick")
+	TEST_ASSERT_EQUAL(chart.simulated_until, boundary, "Repeated polling must not spend the budget twice")
+	TEST_ASSERT(chart.advance_to(target), "A synchronous command must close the remaining interval")
+	TEST_ASSERT(abs(navigation.motion.sector_x - 20) < 0.001 && abs(navigation.motion.sector_y - 10) < 0.001, "All drift must be integrated exactly once")
+	TEST_ASSERT_EQUAL(navigation.motion.heading, 50, "A deferred hull must retain angular momentum")
+	TEST_ASSERT_EQUAL(navigation.motion.last_update, target, "The command must see the final pose")
+
+/// A forced exit on the first old step must finish rebooting on the same clock.
+/datum/unit_test/overmap_thruster/cruise_late_exit/Run()
+	install_flight_thrusters()
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "Start the fixture drive")
+	var/datum/overmap/sector/chart = navigation.sector
+	var/start = world.time - 10 SECONDS
+	chart.simulated_until = start
+	chart.place_ship_at_boundary(navigation, 0, 0, 0, 0, 0, start)
+	navigation.cruise_phase = 2 // Active, without a working controller.
+	navigation.cruise_deadline = start + 1 SECONDS
+	navigation.helm_engaged = TRUE
+	chart.advance_to(world.time)
+	TEST_ASSERT_EQUAL(navigation.cruise_phase, 0, "A stale forced exit must not restart the reboot at the end of catch-up")
+
+/// A crew cannot react to a warning dated before its discovery.
+/datum/unit_test/overmap_thruster/cruise_late_warning/Run()
+	var/datum/overmap/sector/chart = navigation.sector
+	var/start = world.time - 6 SECONDS
+	var/speed = navigation.flight_speed_limit() + 10
+	var/travel = speed * 0.2
+	navigation.zones = list(allocate(/datum/overmap/zone, "Поток", "meteors", 0, travel / 2, travel / 4))
+	chart.simulated_until = start
+	chart.place_ship_at_boundary(navigation, 0, 0, 0, 0, speed, start)
+	navigation.cruise_phase = 2
+	navigation.end_cruise("Перегрев ядра")
+	chart.advance_to(world.time)
+	var/list/countdown = navigation.cruise_data()
+	TEST_ASSERT_EQUAL(countdown["impact_seconds"], 4, "A delayed crossing must still give the full warning")
+	navigation.resolve_cruise_impacts()
+	TEST_ASSERT_EQUAL(length(navigation.cruise_impacts), 1, "The newly announced crossing cannot resolve immediately")
+
+/// Simulate two connected pilots in CI without bypassing server-side order handling.
+/datum/overmap/navigation/space/helm_test/manual_pilot_can_fly(datum/tgui/ui)
+	return !!ui?.user
+
+/datum/unit_test/overmap_thruster/cruise_blocked_axis
+	navigation_type = /datum/overmap/navigation/space/helm_test
+
+/datum/unit_test/overmap_thruster/cruise_blocked_axis/Run()
+	var/turf/helm = get_turf(ship)
+	var/datum/tgui/first = allocate(/datum/tgui, allocate(/mob/living/carbon/human/consistent, helm), allocate(/obj/machinery/computer/overmap_navigation, helm), "SpaceNavigation")
+	var/datum/tgui/second = allocate(/datum/tgui, allocate(/mob/living/carbon/human/consistent, helm), allocate(/obj/machinery/computer/overmap_navigation, helm), "SpaceNavigation")
+	navigation.cruise_phase = 2
+	for(var/order in list(-1, 1))
+		TEST_ASSERT(navigation.command_manual_helm(first, list("forward" = order, "side" = 0, "yaw" = 0)), "A cruise-only forward or reverse input must be treated as zero")
+		TEST_ASSERT_NULL(navigation.manual_ui, "A forbidden axis must not own the helm")
+		TEST_ASSERT(!navigation.command_manual_helm(first, list("renew" = TRUE)), "Renewal must not resurrect a blocked order")
+	TEST_ASSERT(navigation.command_manual_helm(second, list("forward" = -1, "side" = 1, "yaw" = 0)), "The other console must still be able to steer")
+	TEST_ASSERT_EQUAL(navigation.throttle, 0, "A mixed order must drop only the blocked axis")
+	TEST_ASSERT_EQUAL(navigation.maneuver_direction, EAST, "Keep the permitted steering axis")
+	TEST_ASSERT(!navigation.command_manual_helm(first, list("forward" = -1, "side" = 0, "yaw" = 0)), "A different pilot cannot release the owner")
+	TEST_ASSERT(navigation.command_manual_helm(second, list("renew" = TRUE)), "Only the owner can renew steering")
+	TEST_ASSERT(navigation.command_manual_helm(second, list("forward" = -1, "side" = 0, "yaw" = 0)), "Dropping steering while holding reverse releases the owner")
+	TEST_ASSERT_NULL(navigation.manual_ui, "The helm must be free")
+
+/// A zone crossed entirely before a held order expires must still be recorded.
+/datum/unit_test/overmap_thruster/cruise_split_step
+	navigation_type = /datum/overmap/navigation/space/helm_test
+
+/datum/unit_test/overmap_thruster/cruise_split_step/Run()
+	var/datum/overmap/sector/chart = navigation.sector
+	var/start = chart.simulated_until
+	var/speed = navigation.flight_speed_limit() + 10
+	var/turf/helm = get_turf(ship)
+	var/datum/tgui/ui = allocate(/datum/tgui, allocate(/mob/living/carbon/human/consistent, helm), allocate(/obj/machinery/computer/overmap_navigation, helm), "SpaceNavigation")
+	navigation.zones = list(allocate(/datum/overmap/zone, "Поток", "meteors", 0, speed * 0.05, speed * 0.025))
+	chart.place_ship_at_boundary(navigation, 0, 0, 0, 0, speed, start)
+	navigation.cruise_phase = 2
+	navigation.end_cruise("Перегрев ядра")
+	TEST_ASSERT(navigation.command_manual_helm(ui, list("forward" = 0, "side" = 1, "yaw" = 0)), "Begin a held order in drift")
+	navigation.manual_until = start + 0.1 SECONDS
+	chart.advance_to(start + 0.2 SECONDS)
+	TEST_ASSERT_NULL(navigation.manual_ui, "The order must expire between endpoints")
+	TEST_ASSERT_EQUAL(length(navigation.cruise_impacts), 1, "The first half of the movement must be swept exactly once")
+	TEST_ASSERT_EQUAL(navigation.motion.last_update, start + 0.2 SECONDS, "Release must not discard the remainder of the step")

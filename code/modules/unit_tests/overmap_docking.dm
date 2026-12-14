@@ -72,6 +72,8 @@
 	var/obj/docking_port/stationary/overmap_berth/bay
 	/// Native evacuation home port on the same turf as the bay.
 	var/obj/docking_port/stationary/home
+	/// A specialized fixture may provide a headless pilot instead of a connected client.
+	var/navigation_type = /datum/overmap/navigation/space
 	/// Overmap navigation of the fixture ship, registered in its own sector.
 	var/datum/overmap/navigation/space/navigation
 	/// Docking site backed by the bay.
@@ -115,7 +117,7 @@
 	engine.engine_state = initial(engine.engine_state)
 	engine.connect_to_shuttle(TRUE, ship)
 	var/datum/overmap/ship/entity = allocate(/datum/overmap/ship, ship)
-	entity.navigation = allocate(/datum/overmap/navigation/space, ship)
+	entity.navigation = allocate(navigation_type, ship)
 	navigation = entity.navigation
 	navigation.exterior = exterior
 	navigation.preparing = FALSE
@@ -1612,13 +1614,13 @@
 	navigation.manual_forward_at = start
 	var/datum/overmap/sector/chart = navigation.sector
 	TEST_ASSERT(chart.start_motion_interval(navigation, start + 0.2 SECONDS), "Align the pose with the first powered interval")
-	var/list/partial = navigation.propulsion_step(0.2, 0)
+	var/list/partial = navigation.propulsion_step(0.2)
 	var/first_thrust = navigation.forward_thrust
 	TEST_ASSERT(navigation.engine_sound.manual_burn, "The first applied manual main impulse must activate the sound")
 	TEST_ASSERT_EQUAL(length(navigation.predict_trajectory()), 0, "A held command at rest must not jump to a future full-thrust position")
 	chart.place_ship_at_boundary(navigation, navigation.motion.sector_x, navigation.motion.sector_y, navigation.motion.heading, partial[3], partial[4], start + 0.2 SECONDS)
 	TEST_ASSERT(chart.start_motion_interval(navigation, start + 1.2 SECONDS), "Align the pose with an interval of sustained thrust")
-	var/list/full = navigation.propulsion_step(0.2, 0)
+	var/list/full = navigation.propulsion_step(0.2)
 	TEST_ASSERT(first_thrust > 0 && first_thrust < navigation.forward_thrust, "A short hold must apply less thrust than a sustained hold")
 	TEST_ASSERT(abs(partial[3]) + abs(partial[4]) < abs(full[3]) + abs(full[4]), "The ramp must change the physical impulse")
 	chart.place_ship_at_boundary(navigation, navigation.motion.sector_x, navigation.motion.sector_y, navigation.motion.heading, full[3], full[4], start + 1.2 SECONDS)

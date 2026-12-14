@@ -118,8 +118,8 @@
 		cut_power(vessel_ref?.resolve())
 
 /// Revoke every live grant when the distributor loses its hull or its supply.
-/obj/machinery/overmap_combat_power/proc/cut_power(obj/docking_port/mobile/overmap_ship/ship)
-	if(engine_limit)
+/obj/machinery/overmap_combat_power/proc/cut_power(obj/docking_port/mobile/overmap_ship/ship, synchronize = TRUE)
+	if(engine_limit && synchronize)
 		ship?.get_navigation()?.advance()
 	bus_watts = available_watts = shield_watts = system_watts = weapon_watts = 0
 	engine_watts = passive_radar_watts = active_radar_watts = 0
@@ -189,17 +189,18 @@
 
 /obj/machinery/overmap_combat_power/process_late(seconds_per_tick)
 	var/obj/docking_port/mobile/overmap_ship/ship = vessel_ref?.resolve()
-	ship?.get_navigation()?.advance()
+	var/datum/overmap/navigation/space/map = ship?.get_navigation()
+	// A deferred sector still pays for each power cycle using its last published load.
+	map?.advance(budgeted = TRUE)
 	var/obj/machinery/overmap_ship_shield/shield = ship?.combat_shield_ref?.resolve()
 	if(seconds_per_tick <= 0 || !can_route(ship))
-		cut_power(ship)
+		cut_power(ship, synchronize = FALSE)
 		return
 
 	var/area/home = get_area(src)
 	var/bus_capacity = home.apc.terminal.powernet.avail
 	var/budget = available_energy(consider_cell = FALSE)
 	var/system_capacity = bus_capacity * system_share / 100
-	var/datum/overmap/navigation/space/map = ship.get_navigation()
 	var/has_radar = !!map?.radar_power_source()
 	var/passive_rating = OVERMAP_RADAR_PASSIVE_POWER * seconds_per_tick
 	var/passive_energy = has_radar ? min(budget, system_capacity, passive_rating) : 0
@@ -247,7 +248,7 @@
 	var/active_energy = min(active_capacity, max(0, OVERMAP_RADAR_PULSE_ENERGY - radar_charge))
 	var/total = passive_energy + cloak_energy + requested * delivered + active_energy
 	if(total && !use_energy(min(budget, total), ignore_apc = TRUE, force = FALSE))
-		cut_power(ship)
+		cut_power(ship, synchronize = FALSE)
 		return
 	active_radar_fraction = active_capacity / active_rating
 	radar_charge = min(OVERMAP_RADAR_PULSE_ENERGY, radar_charge + active_energy)

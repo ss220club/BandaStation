@@ -194,6 +194,15 @@
 	TEST_ASSERT(navigation.toggle_boost(), "The pilot must be able to release boost")
 	TEST_ASSERT_EQUAL(navigation.motion.speed, boost_speed, "Switching out of boost must not change accumulated velocity")
 
+	// Losing the feed must revoke the previous grant even with unfinished motion.
+	var/datum/gas_mixture/drained = feed.airs[1].remove(feed.airs[1].total_moles())
+	qdel(drained)
+	chart.simulated_until = world.time - 10 SECONDS
+	chart.start_motion_interval(navigation, chart.simulated_until)
+	feed.process_atmos(1)
+	TEST_ASSERT(chart.simulated_until < world.time, "Atmos processing cannot force a full sector catch-up")
+	TEST_ASSERT_EQUAL(feed.delivered_fraction, 0, "A dry inlet must not retain the last powered interval")
+
 /// Protection and shutdown must leave time to recover from a deliberate nuclear-core safety bypass.
 /datum/unit_test/overmap_standard_dock/nozzles/fusion_safety/Run()
 	replace_feed()

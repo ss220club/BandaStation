@@ -181,7 +181,7 @@
 	return FALSE
 
 /// Limit thrust by the stopping distance before the next turn or the final approach.
-/datum/overmap/autopilot/proc/waypoint_speed_limit(datum/overmap/navigation/navigation, datum/overmap/site/site, turn)
+/datum/overmap/autopilot/proc/waypoint_speed_limit(datum/overmap/navigation/navigation, datum/overmap/site/site, turn, reverse_acceleration = null)
 	var/list/node = waypoints[1]
 	var/distance = sqrt((node[1] - navigation.motion.sector_x) ** 2 + (node[2] - navigation.motion.sector_y) ** 2)
 	var/margin = 10
@@ -192,7 +192,9 @@
 	var/remaining = max(0, distance - margin)
 	if(abs(turn) > 5 || !remaining)
 		return 0
-	return min(0.7 * sqrt(2 * navigation.get_route_braking_acceleration() * remaining), remaining)
+	if(isnull(reverse_acceleration))
+		reverse_acceleration = navigation.get_route_braking_acceleration()
+	return min(0.7 * sqrt(2 * reverse_acceleration * remaining), remaining)
 
 /** Follow saved waypoints with ordinary helm and propulsion; a newly blocked leg stops the vessel. */
 /datum/overmap/autopilot/proc/steer(datum/overmap/navigation/navigation)

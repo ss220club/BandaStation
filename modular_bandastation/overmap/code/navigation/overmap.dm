@@ -139,8 +139,8 @@
 	return autopilot.is_active()
 
 /// Bring every object on this chart to the same time before a synchronous helm or hardware action.
-/datum/overmap/navigation/proc/advance()
-	sector?.advance_to(world.time)
+/datum/overmap/navigation/proc/advance(budgeted = FALSE)
+	return !sector || sector.advance_to(world.time, budgeted)
 
 /datum/overmap/navigation/proc/step_in_sector(datum/overmap/sector/chart, timestamp, list/effects)
 	chart.fly_ship(src, timestamp, effects)
@@ -162,11 +162,11 @@
 	on_collision(obstacle, impact_speed)
 
 /// The helm supplies the throttle order, bounded by the next waypoint during automatic flight.
-/datum/overmap/navigation/proc/flight_speed_order(datum/overmap/site/site)
+/datum/overmap/navigation/proc/flight_speed_order(datum/overmap/site/site, reverse_acceleration = null)
 	if(braking)
 		return 0
 	var/turn = WRAP(requested_heading - motion.heading + 180, 0, 360) - 180
-	return min(get_target_speed(), autopilot.waypoint_speed_limit(src, site, turn))
+	return min(get_target_speed(), autopilot.waypoint_speed_limit(src, site, turn, reverse_acceleration))
 
 /** Degrees per second the heading can change; environment adapters may scale it by hull mass. */
 /datum/overmap/navigation/proc/turn_rate()
@@ -253,7 +253,7 @@
 	return 0
 
 /// Return displacement, velocity, heading and spin after a step without changing the live motion.
-/datum/overmap/navigation/proc/propulsion_step(seconds, available)
+/datum/overmap/navigation/proc/propulsion_step(seconds, datum/overmap/site/route_site)
 	return overmap_motion_step(seconds, motion.velocity_x, motion.velocity_y, motion.heading, motion.angular_velocity)
 
 /** Update visual motion for the environment. */

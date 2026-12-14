@@ -2,6 +2,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from 'react';
 
@@ -27,17 +28,32 @@ function stopBlocked(state: NavigationData) {
   return !!(state.relocating || (state.jumping && !state.can_cancel_jump));
 }
 
-export function useHelm(data: NavigationData) {
-  const { act } = useBackend();
-  const manualBlocked = !!(
+function isManualBlocked(data: NavigationData) {
+  return !!(
     data.docked ||
     data.coupled ||
     data.preparing ||
     data.relocating ||
-    data.jumping
+    data.jumping ||
+    data.cruise?.phase === 3
   );
-  const current = useRef({ data, manualBlocked });
-  current.current = { data, manualBlocked };
+}
+
+function axisBlocked(data: NavigationData, axis: Order) {
+  return (
+    isManualBlocked(data) ||
+    (data.cruise?.phase === 2 && (axis === 'forward' || axis === 'reverse')) ||
+    (axis === 'forward' && !data.engines_running)
+  );
+}
+
+export function useHelm(data: NavigationData) {
+  const { act } = useBackend();
+  const current = useRef(data);
+  current.current = data;
+  const phase = data.cruise?.phase ?? 0;
+  const previousPhase = useRef(phase);
+  const manualBlocked = isManualBlocked(data);
   const held = useRef(new Map<string, Order>());
   const send = useRef<(button?: boolean) => void>(() => {});
   const brake = useRef<() => void>(() => {});
@@ -62,9 +78,12 @@ export function useHelm(data: NavigationData) {
     };
     send.current = transmit;
     brake.current = () => {
-      if (stopBlocked(current.current.data)) return;
+      if (stopBlocked(current.current)) return;
       for (const [source, axis] of held.current) {
-        if (axis !== 'yawLeft' && axis !== 'yawRight')
+        if (
+          current.current.cruise?.phase === 2 ||
+          (axis !== 'yawLeft' && axis !== 'yawRight')
+        )
           held.current.delete(source);
       }
       transmit();
@@ -97,10 +116,9 @@ export function useHelm(data: NavigationData) {
       }
 
       const key = event.code || event.key;
-      if (!Object.hasOwn(flightKeys, key) || current.current.manualBlocked)
-        return;
+      if (!Object.hasOwn(flightKeys, key)) return;
       const axis = flightKeys[key as keyof typeof flightKeys];
-      if (axis === 'forward' && !current.current.data.engines_running) return;
+      if (axisBlocked(current.current, axis)) return;
       event.preventDefault();
       if (event.repeat || held.current.has(key)) return;
       held.current.set(key, axis);
@@ -120,7 +138,7 @@ export function useHelm(data: NavigationData) {
     };
     const interval = window.setInterval(() => {
       if (order.forward || order.side || order.yaw) {
-        if (current.current.manualBlocked || document.hidden) release();
+        if (isManualBlocked(current.current) || document.hidden) release();
         else act('manual_helm', { renew: true });
       }
     }, 250);
@@ -142,17 +160,22 @@ export function useHelm(data: NavigationData) {
     };
   }, [act]);
 
-  useEffect(() => {
-    if (manualBlocked) {
+  // DM releases the helm on cruise preparation and on exit from active cruise.
+  // Drop unavailable inputs before the next renewal, keeping steering during entry.
+  useLayoutEffect(() => {
+    if (
+      previousPhase.current !== phase &&
+      (phase === 1 || previousPhase.current === 2)
+    ) {
       held.current.clear();
-      send.current();
-    } else if (!data.engines_running) {
+    } else {
       for (const [source, axis] of held.current) {
-        if (axis === 'forward') held.current.delete(source);
+        if (axisBlocked(data, axis)) held.current.delete(source);
       }
-      send.current();
     }
-  }, [manualBlocked, data.engines_running]);
+    previousPhase.current = phase;
+    send.current();
+  }, [phase, manualBlocked, data.engines_running]);
 
   return {
     blocked: !!(
@@ -168,14 +191,18 @@ export function useHelm(data: NavigationData) {
     hold: (axis: Order) => ({
       role: 'button',
       captureKeys: false,
+      disabled: axisBlocked(data, axis),
       // The tooltip injects its own bubbling pointer and keyboard handlers.
       onPointerDownCapture: (event: ReactPointerEvent) => {
-        if (manualBlocked || event.button !== 0) return;
+        if (axisBlocked(data, axis) || event.button !== 0) return;
         held.current.set(`pointer:${event.pointerId}`, axis);
         send.current(true);
       },
       onKeyDownCapture: (event: ReactKeyboardEvent) => {
-        if (manualBlocked || (event.key !== ' ' && event.key !== 'Enter'))
+        if (
+          axisBlocked(data, axis) ||
+          (event.key !== ' ' && event.key !== 'Enter')
+        )
           return;
         event.preventDefault();
         if (event.repeat) return;

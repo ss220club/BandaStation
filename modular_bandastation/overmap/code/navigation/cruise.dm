@@ -167,7 +167,7 @@
 	return TRUE
 
 /// A pilot can order a powered exit. A system cutoff leaves the hull coasting.
-/datum/overmap/navigation/space/proc/end_cruise(reason, pilot_brake = FALSE)
+/datum/overmap/navigation/space/proc/end_cruise(reason, pilot_brake = FALSE, timestamp = null)
 	if(cruise_phase != OVERMAP_CRUISE_PREPARING && cruise_phase != OVERMAP_CRUISE_ACTIVE)
 		return
 	cruise_reason = reason
@@ -183,7 +183,8 @@
 	applied_main_throttle = forward_thrust = lateral_thrust = 0
 	braking = helm_engaged = stabilizing = pilot_brake && motion.speed > flight_speed_limit()
 	emergency_braking = FALSE
-	var/timestamp = max(world.time, motion.last_update)
+	if(isnull(timestamp))
+		timestamp = max(world.time, motion.last_update)
 	if(braking)
 		cruise_phase = OVERMAP_CRUISE_BRAKING
 		cruise_deadline = timestamp + OVERMAP_CRUISE_BRAKE_GRACE
@@ -205,11 +206,11 @@
 		if(OVERMAP_CRUISE_PREPARING)
 			var/problem = cruise_block_reason()
 			if(problem)
-				end_cruise(problem)
+				end_cruise(problem, timestamp = timestamp)
 			else if(timestamp >= cruise_deadline)
 				problem = cruise_start_problem()
 				if(problem)
-					end_cruise(problem)
+					end_cruise(problem, timestamp = timestamp)
 					return
 				cruise_echoes = observer.ship_echo_data()
 				for(var/list/contact as anything in cruise_echoes)
@@ -227,6 +228,10 @@
 				var/obj/machinery/computer/overmap_stealth/cloak = stealth_equipment(requested_only = TRUE)
 				cloak?.disable_cloak()
 				cruise_phase = OVERMAP_CRUISE_ACTIVE
+				if(manual_ui)
+					throttle = 0
+					if(!maneuver_direction && !yaw_order)
+						release_manual_helm()
 				cruise_deadline = timestamp + OVERMAP_CRUISE_RUN_TIME
 				QDEL_NULL(cruise_start_sound)
 				helm_engaged = TRUE
@@ -236,9 +241,9 @@
 		if(OVERMAP_CRUISE_ACTIVE)
 			var/problem = cruise_block_reason()
 			if(problem)
-				end_cruise(problem)
+				end_cruise(problem, timestamp = timestamp)
 			else if(timestamp >= cruise_deadline)
-				end_cruise("Крейсерский цикл завершён")
+				end_cruise("Крейсерский цикл завершён", timestamp = timestamp)
 		if(OVERMAP_CRUISE_BRAKING)
 			var/above_speed_limit = motion.speed > flight_speed_limit()
 			if(brake_decelerating)
@@ -266,10 +271,10 @@
 /// Estimate distance to the normal speed envelope with the same authority used by this flight step.
 /datum/overmap/navigation/space/proc/check_cruise_approach(seconds, acceleration, list/authority)
 	if(!acceleration)
-		end_cruise("Потеря маршевой тяги")
+		end_cruise("Потеря маршевой тяги", timestamp = motion.last_update)
 		return
 	if(!can_steer_route(authority))
-		end_cruise("Потеря маневровой тяги")
+		end_cruise("Потеря маневровой тяги", timestamp = motion.last_update)
 		return
 	var/speed = motion.speed
 	var/body
@@ -283,14 +288,14 @@
 	else
 		body = cruise_body_ahead()
 	if(body)
-		end_cruise("Опасный курс: [body]")
+		end_cruise("Опасный курс: [body]", timestamp = motion.last_update)
 
 /// Sweep the actual path at cruise speed and retain earned impacts outside the zone.
 /datum/overmap/navigation/space/proc/sweep_cruise_regions(x, y, speed, timestamp)
 	if(cruise_phase == OVERMAP_CRUISE_ACTIVE)
 		var/body = cruise_body_ahead(motion.sector_x - x, motion.sector_y - y, TRUE, x, y)
 		if(body)
-			end_cruise("Пересечение запретной зоны: [body]")
+			end_cruise("Пересечение запретной зоны: [body]", timestamp = timestamp)
 	if(speed <= flight_speed_limit())
 		cruise_regions = null
 		return
@@ -301,8 +306,9 @@
 		var/inside = (motion.sector_x - zone.sector_x) ** 2 + (motion.sector_y - zone.sector_y) ** 2 <= zone.radius ** 2
 		if(!was_inside && zone.crosses(x, y, motion.sector_x, motion.sector_y))
 			var/leaving_cruise = cruise_phase == OVERMAP_CRUISE_ACTIVE
-			end_cruise("Опасная область: [zone.name]")
-			LAZYADD(cruise_impacts, list(list(timestamp + OVERMAP_CRUISE_IMPACT_TIME, zone.kind, speed, zone.kind == "meteors" ? zone.direction : motion.heading)))
+			end_cruise("Опасная область: [zone.name]", timestamp = timestamp)
+			// A crossing discovered during catch-up must still leave the crew the full warning.
+			LAZYADD(cruise_impacts, list(list(max(timestamp, world.time) + OVERMAP_CRUISE_IMPACT_TIME, zone.kind, speed, zone.kind == "meteors" ? zone.direction : motion.heading)))
 			if(!leaving_cruise)
 				playsound(vessel, 'sound/machines/warning-buzzer.ogg', 45, FALSE, extrarange = radius, pressure_affected = FALSE)
 		if(inside)

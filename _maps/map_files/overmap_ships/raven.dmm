@@ -357,7 +357,6 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/power/apc/auto_name/directional/west,
 /obj/structure/cable,
-/obj/machinery/overmap_cruise_controller/directional/south,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
 "aT" = (

@@ -31,6 +31,8 @@
 	var/manual_forward_at = 0
 	var/manual_side_at = 0
 	var/manual_yaw_at = 0
+	/// Last signed thrust limits and their numeric inputs. Never retain APCs or nozzles.
+	VAR_PRIVATE/list/cached_authority
 	/// Last applied acceleration on each hull axis, as a signed percentage of its rating.
 	var/forward_thrust = 0
 	var/lateral_thrust = 0
@@ -144,22 +146,30 @@
 		return
 	if(cruise_phase)
 		update_cruise(timestamp)
+	var/step_end = timestamp
 	if(manual_ui)
 		var/datum/tgui/owner = manual_ui.resolve()
 		if(!manual_helm_available() || !manual_pilot_can_fly(owner) || owner.user != manual_pilot?.resolve())
 			release_manual_helm()
-		else if(timestamp >= manual_until)
-			if(motion.last_update < manual_until)
-				..(chart, manual_until, effects)
+		else if(motion.last_update >= manual_until)
 			release_manual_helm()
-	if(cruise_phase >= OVERMAP_CRUISE_ACTIVE)
-		var/previous_x = motion.sector_x
-		var/previous_y = motion.sector_y
-		var/previous_speed = motion.speed
-		. = ..()
-		sweep_cruise_regions(previous_x, previous_y, max(previous_speed, motion.speed), timestamp)
-	else
-		. = ..()
+		else
+			step_end = min(timestamp, manual_until)
+	// Expiry can split the path into a powered segment and a drift. Sweep both in order.
+	while(TRUE)
+		if(cruise_phase >= OVERMAP_CRUISE_ACTIVE)
+			var/previous_x = motion.sector_x
+			var/previous_y = motion.sector_y
+			var/previous_speed = motion.speed
+			. = ..(chart, step_end, effects)
+			sweep_cruise_regions(previous_x, previous_y, max(previous_speed, motion.speed), step_end)
+		else
+			. = ..(chart, step_end, effects)
+		if(manual_ui && step_end >= manual_until)
+			release_manual_helm()
+		if(step_end >= timestamp)
+			break
+		step_end = timestamp
 	if(manual_ui && yaw_order)
 		helm_engaged = TRUE
 
@@ -281,6 +291,7 @@
 		acceleration = min(acceleration, across / abs(right))
 	return acceleration
 
+/** Use measured counterthrust for straight flight and simulate a rotating stop in sector intervals. */
 /datum/overmap/navigation/space/get_braking_distance()
 	if(!motion.speed)
 		return null
@@ -301,11 +312,17 @@
 	var/list/authority = thruster_authority(seconds, limit)
 	if(!drive && !authority["forward"] && !authority["reverse"] && !authority["left"] && !authority["right"])
 		return null
+	var/list/inputs = forecast_inputs(authority, drive)
+	if(brake_inputs ~= inputs)
+		return brake_distance
+	brake_inputs = inputs
+	brake_distance = null
 	var/distance = 0
 	for(var/interval in 1 to 60 SECONDS / OVERMAP_MOTION_STEP)
 		var/list/step = controlled_step(seconds, vx, vy, heading, omega, 0, drive, limit, authority, apply_thrust = FALSE, follow_route = FALSE)
 		distance += sqrt(step[1] ** 2 + step[2] ** 2)
 		if(!step[3] && !step[4])
+			brake_distance = distance
 			return distance
 		if(step[3] ** 2 + step[4] ** 2 >= vx ** 2 + vy ** 2 && (!step[6] || vx != step[3] || vy != step[4]))
 			return null
@@ -315,7 +332,8 @@
 		omega = step[6]
 	return null
 
-/datum/overmap/navigation/space/propulsion_step(seconds, available)
+/datum/overmap/navigation/space/propulsion_step(seconds, datum/overmap/site/route_site)
+	var/available = 0
 	forward_thrust = 0
 	lateral_thrust = 0
 	automatic_throttle = 0
@@ -335,8 +353,10 @@
 		authority ||= thruster_authority(seconds, limit)
 		if(autopilot.is_active() && !can_steer_route(authority))
 			request_brake()
-			available = 0
 			status = "Автопилот: потеря маневровой тяги"
+		else if(route_site)
+			// Guidance assumes a full braking interval even on a fractional final step.
+			available = flight_speed_order(route_site, seconds == OVERMAP_MOTION_STEP / (1 SECONDS) ? authority["reverse"] : null)
 	else if(flight_assist_needs_thrust())
 		assist = TRUE
 		authority = thruster_authority(seconds, limit)
@@ -469,14 +489,21 @@
 /// Sample the signed translation and yaw limits for a powered interval, without spending energy.
 /datum/overmap/navigation/space/proc/thruster_authority(seconds, limit)
 	var/list/sample = sample_thrusters(seconds)
+	var/list/key = thruster_sample_key(sample)
+	key += seconds
+	key += limit
+	if(cached_authority && (cached_authority["sample_key"] ~= key))
+		var/list/reused = cached_authority.Copy()
+		reused["sample"] = sample
+		return reused
 	var/list/forward = rcs_motion(0, 0, 0, limit, seconds, sample = sample)
 	var/list/reverse = rcs_motion(0, 0, 0, -limit, seconds, sample = sample)
 	var/list/right = rcs_motion(limit, 0, 0, 0, seconds, sample = sample)
 	var/list/left = rcs_motion(-limit, 0, 0, 0, seconds, sample = sample)
 	var/list/clockwise = rcs_motion(0, limit, 0, 0, seconds, sample = sample)
 	var/list/counterclockwise = rcs_motion(0, -limit, 0, 0, seconds, sample = sample)
-	return list(
-		"sample" = sample,
+	cached_authority = list(
+		"sample_key" = key,
 		"forward" = max(0, forward[2]), "reverse" = max(0, -reverse[2]),
 		"right" = max(0, right[1]), "left" = max(0, -left[1]),
 		"clockwise" = max(0, clockwise[3]), "counterclockwise" = max(0, -counterclockwise[3]),
@@ -487,6 +514,9 @@
 		"clockwise_nominal" = clockwise[4] ? max(0, clockwise[3]) / clockwise[4] : 0,
 		"counterclockwise_nominal" = counterclockwise[4] ? max(0, -counterclockwise[3]) / counterclockwise[4] : 0,
 	)
+	var/list/result = cached_authority.Copy()
+	result["sample"] = sample
+	return result
 
 /// Routes require the ability to yaw in both directions and brake straight ahead.
 /datum/overmap/navigation/space/proc/can_steer_route(list/authority)
@@ -586,7 +616,8 @@
 	var/right_nominal = (wanted_right < 0 ? authority["left_nominal"] : authority["right_nominal"]) * side_gain
 	var/rcs_forward = forward_nominal ? limit * (forward - main) / forward_nominal : 0
 	var/rcs_right = right_nominal ? limit * right / right_nominal : 0
-	var/list/sample = apply_thrust ? null : authority["sample"]
+	// The limits were sampled synchronously for this order. Only the actual burn spends charge.
+	var/list/sample = authority["sample"]
 	var/list/actual = rcs_motion(rcs_right, yaw, 0, rcs_forward, burn, apply_thrust, damping ? omega : 0, sample, side_gain)
 	var/local_right = actual[1]
 	var/alpha = limited_yaw_acceleration(omega, actual[3], burn)
@@ -703,12 +734,12 @@
  * left-pushing and right-pushing halves so the spin carries no net drift. A
  * lone nozzle of a broken pair still contributes both force and torque, but
  * intact pairs cancel the unwanted channel. Returns (ax, ay, alpha, funding ratio).
- * A read-only sequence may reuse its hardware sample for multiple orders.
+ * A hardware sample may serve several read-only orders followed by one real burn.
  */
 /datum/overmap/navigation/space/proc/rcs_motion(side, yaw, heading = motion.heading, longitudinal = 0, seconds = 0, apply_thrust = FALSE, spin_to_cancel = 0, list/sample, side_gain = 1)
 	if((!side && !yaw && !longitudinal) || !length(vessel.thruster_list))
 		return list(0, 0, 0, 1)
-	if(apply_thrust || !sample)
+	if(!sample)
 		sample = sample_thrusters(seconds)
 	var/list/state = sample["nozzles"]
 	var/forward_x = sin(heading)
@@ -855,6 +886,8 @@
 		owner = null
 	if(owner && owner != ui)
 		return FALSE
+	if(cruise_phase == OVERMAP_CRUISE_ACTIVE)
+		forward = 0
 	if(!renew && !forward && !side && !yaw)
 		release_manual_helm()
 		return TRUE
@@ -868,8 +901,6 @@
 		manual_until = world.time + 1 SECONDS
 		return TRUE
 	cancel_autopilot()
-	if(cruise_phase == OVERMAP_CRUISE_ACTIVE)
-		forward = 0
 	if(forward || side)
 		braking = FALSE
 		emergency_braking = FALSE
@@ -1034,6 +1065,7 @@
 	var/omega = motion.angular_velocity
 	// Use a single funding snapshot for the forecast, without paying for the simulated impulses.
 	var/substep = OVERMAP_MOTION_STEP / (1 SECONDS)
+	var/limit = quiet_running.quiet_throttle_limit() / 100
 	var/list/authority
 	var/list/rcs
 	var/assist = FALSE
@@ -1043,19 +1075,28 @@
 		assist = TRUE
 		authority = thruster_authority(substep, 1)
 	else if(autopilot_is_steering() || (braking && !berth_operation?.departing))
-		authority = thruster_authority(substep, quiet_running.quiet_throttle_limit() / 100)
+		authority = thruster_authority(substep, limit)
 	else if(flight_assist_needs_thrust())
 		assist = TRUE
-		authority = thruster_authority(substep, quiet_running.quiet_throttle_limit() / 100)
+		authority = thruster_authority(substep, limit)
 	else if(!flight_assist_active())
 		rcs = ordered_rcs(substep, speed_limit = speed_limit)
 	var/steps = (authority || (helm_engaged && (omega || rcs?[3]))) ? 20 SECONDS / OVERMAP_MOTION_STEP : 1
 	var/seconds = 20 / steps
 	var/cruise_steps = cruise_phase == OVERMAP_CRUISE_ACTIVE ? max(0, round((cruise_deadline - motion.last_update) / (seconds SECONDS))) : 3 * steps
 	var/datum/overmap/site/site = flight_destination()
-	var/available = autopilot_is_steering() && !QDELETED(site) ? flight_speed_order(site) : 0
+	var/available = autopilot_is_steering() && !QDELETED(site) ? flight_speed_order(site, authority?["reverse"]) : 0
 	// Hardware and power do not change during a synchronous forecast.
 	var/acceleration = get_drive_acceleration()
+	var/list/inputs
+	if(authority && !manual_ui)
+		inputs = forecast_inputs(authority, acceleration)
+		inputs += list(
+			x, y, helm_engaged, autopilot.is_active(), requested_heading, available, limit,
+			assist, boosted, throttle, maneuver_direction, speed_limit, cruise_phase, cruise_steps,
+		)
+		if(trajectory_inputs ~= inputs)
+			return deep_copy_list(trajectory_points)
 	// Forecast holds the current order; future autopilot decisions and collisions can change it.
 	// Once velocity and heading settle, the same order gives the same displacement each step.
 	var/list/steady_step
@@ -1064,7 +1105,10 @@
 		for(var/index in 1 to powered_steps)
 			var/list/step = steady_step
 			if(!step)
-				step = flight_step(seconds, vx, vy, heading, omega, available, acceleration, rcs, authority, assist = assist, speed_limit = speed_limit, boosted = boosted)
+				if(authority && (assist || helm_engaged))
+					step = controlled_step(seconds, vx, vy, heading, omega, assist ? 0 : available, acceleration, limit, authority, apply_thrust = FALSE, assist = assist, speed_limit = speed_limit, boosted = boosted)
+				else
+					step = flight_step(seconds, vx, vy, heading, omega, available, acceleration, rcs, authority, assist = assist, speed_limit = speed_limit, boosted = boosted)
 				if(step[3] == vx && step[4] == vy && step[5] == heading && step[6] == omega)
 					steady_step = step
 			x += step[1]
@@ -1078,6 +1122,9 @@
 			x += vx * coast
 			y += vy * coast
 		points += list(list("x" = x, "y" = y, "seconds" = interval * 20))
+	if(inputs)
+		trajectory_inputs = inputs
+		trajectory_points = deep_copy_list(points)
 	return points
 
 /// Time until the current relative velocity intersects the target's approach radius.

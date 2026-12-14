@@ -1,3 +1,8 @@
+/// Limit a sector's periodic catch-up to two simulated seconds per world tick.
+#define OVERMAP_CATCHUP_STEPS 10
+/// Also yield after using ten percent of a tick on a crowded chart.
+#define OVERMAP_CATCHUP_BUDGET 10
+
 /// Ship kinematics in sector units and seconds. The bound sector writes this record.
 /datum/overmap/motion
 	var/sector_x = 0
@@ -74,6 +79,10 @@
 /datum/overmap/sector
 	/// End of the last common interval, shared by hulls and projectiles.
 	var/simulated_until
+	/// A callback inside an interval can issue another order, including an emergency stop.
+	VAR_PRIVATE/advancing = FALSE
+	/// Atmos, machines and fast processing share the same slice.
+	VAR_PRIVATE/deferred_at = -1
 
 /datum/overmap/sector/proc/wake_simulation()
 	if(!(datum_flags & DF_ISPROCESSING))
@@ -86,24 +95,61 @@
 /datum/overmap/sector/process(seconds_per_tick)
 	if(!has_spatial_activity())
 		return PROCESS_KILL
-	advance_to(world.time)
+	if(!advance_to(world.time, budgeted = TRUE))
+		return
 	for(var/id in navigation_by_id)
 		var/datum/overmap/navigation/ship = get_ship_navigation(id)
 		if(!QDELETED(ship) && ship.is_operational())
 			ship.update_instruments(seconds_per_tick)
 
-/// Close the common interval before any instrument can sample it or a new order can alter it.
-/datum/overmap/sector/proc/advance_to(timestamp)
-	if(QDELETED(src) || isnull(simulated_until) || timestamp <= simulated_until)
-		return
-	var/start = simulated_until
-	simulated_until = timestamp
+/// Periodic callers can yield. A new command or transfer must first close the old interval.
+/datum/overmap/sector/proc/advance_to(timestamp, budgeted = FALSE)
+	if(QDELETED(src) || isnull(simulated_until) || timestamp <= simulated_until || advancing)
+		return TRUE
+	if(budgeted && deferred_at == world.time)
+		return FALSE
+	if(!has_spatial_activity())
+		simulated_until = timestamp
+		return TRUE
+	advancing = TRUE
+	. = advance_intervals(timestamp, budgeted)
+	advancing = FALSE
+
+/// Only publish completed boundaries. A deferred sector resumes with the exact next step.
+/datum/overmap/sector/proc/advance_intervals(timestamp, budgeted)
+	PRIVATE_PROC(TRUE)
 	var/list/members = get_ship_navigations()
-	// Hull and projectile sweeps must see the same segments, including during a stalled tick.
-	while(start < timestamp)
-		var/end = min(start + OVERMAP_MOTION_STEP, timestamp)
-		simulate_interval(start, end, members)
-		start = end
+	if(timestamp - simulated_until > OVERMAP_MOTION_STEP && can_skip_motion_steps(members))
+		simulate_interval(simulated_until, timestamp, members)
+		simulated_until = timestamp
+		return TRUE
+	var/steps = 0
+	var/slice_start = TICK_USAGE
+	while(simulated_until < timestamp)
+		var/end = min(simulated_until + OVERMAP_MOTION_STEP, timestamp)
+		simulate_interval(simulated_until, end, members)
+		simulated_until = end
+		steps++
+		if(budgeted && end < timestamp && (steps >= OVERMAP_CATCHUP_STEPS || TICK_CHECK || TICK_USAGE - slice_start >= OVERMAP_CATCHUP_BUDGET))
+			deferred_at = world.time
+			return FALSE
+	return TRUE
+
+/// Idle hulls need one clock update. Powered hulls may attract fauna even at rest.
+/datum/overmap/sector/proc/can_skip_motion_steps(list/members)
+	PRIVATE_PROC(TRUE)
+	if(needs_motion_segments())
+		return FALSE
+	for(var/datum/overmap/navigation/ship as anything in members)
+		if(QDELETED(ship) || ship.helm_engaged || ship.motion.speed || ship.motion.angular_velocity || ship.arrival_pending || ship.autopilot.is_active())
+			return FALSE
+		var/datum/overmap/navigation/space/nav = ship
+		if(istype(nav) && (nav.vessel?.engines_running || nav.cruise_phase || nav.manual_ui || nav.boarding_attempt || nav.ship_docking || nav.berth_operation))
+			return FALSE
+	return TRUE
+
+#undef OVERMAP_CATCHUP_STEPS
+#undef OVERMAP_CATCHUP_BUDGET
 
 /// Publish all hull endpoints before advancing kinetic contacts over this interval.
 /datum/overmap/sector/proc/simulate_interval(start, timestamp, list/members)
@@ -154,8 +200,7 @@
 			ship.status = "Автопилот: потеря маршевой тяги"
 		else
 			ship.autopilot.steer(ship)
-	var/available = ship.autopilot_is_steering() ? ship.flight_speed_order(site) : 0
-	var/list/step = ship.propulsion_step(seconds, available)
+	var/list/step = ship.propulsion_step(seconds, ship.autopilot_is_steering() ? site : null)
 	var/list/impact = trace_terrain(state.sector_x, state.sector_y, step[1], step[2], ship.radius)
 	var/distance = sqrt(step[1] ** 2 + step[2] ** 2)
 	var/fraction = impact && impact[2] < 1 ? max(0, impact[2] - 1 / max(1, distance)) : 1

@@ -119,6 +119,119 @@ it('releases held orders on pointer up or loss of focus', () => {
   }
 });
 
+it('blocks cruise thrust on keys and buttons without disabling steering or stop', () => {
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    store.set(gameDataAtom, {
+      ...fixture.data,
+      cruise: { phase: 2 },
+      flight_assist: true,
+    });
+    render(<SpaceNavigation />);
+    const forward = screen.getByLabelText('Тяга вперёд');
+    const reverse = screen.getByLabelText('Торможение удержанием');
+    expect(forward.classList.contains('Button--disabled')).toBe(true);
+    expect(reverse.classList.contains('Button--disabled')).toBe(true);
+    for (const code of ['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown']) {
+      fireEvent.keyDown(document.body, { code });
+      fireEvent.keyUp(document.body, { code });
+    }
+    fireEvent.pointerDown(reverse, { button: 0, pointerId: 1 });
+    fireEvent.keyDown(forward, { key: 'Enter' });
+    expect(sendAct).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { code: 'KeyQ' });
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', {
+      forward: 0,
+      side: 0,
+      yaw: -1,
+      button: false,
+    });
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(sendAct).toHaveBeenLastCalledWith('stop');
+  } finally {
+    sendAct.mockRestore();
+  }
+});
+
+it('renews only the axes that survive a cruise transition', () => {
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  const intervals = spyOn(window, 'setInterval');
+  try {
+    const setPhase = (phase: number) =>
+      store.set(gameDataAtom, {
+        ...fixture.data,
+        cruise: { phase },
+        flight_assist: true,
+      });
+    setPhase(0);
+    const view = render(<SpaceNavigation />);
+    const changePhase = (phase: number) => {
+      setPhase(phase);
+      view.rerender(<SpaceNavigation />);
+    };
+    const renew = intervals.mock.calls.find(([, ms]) => ms === 250)?.[0];
+    if (typeof renew !== 'function') throw new Error('Missing helm timer');
+    const released = { forward: 0, side: 0, yaw: 0, button: false };
+
+    fireEvent.keyDown(document.body, { code: 'KeyA' });
+    changePhase(1);
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', released);
+    fireEvent.keyDown(document.body, { code: 'KeyS' });
+    fireEvent.keyDown(document.body, { code: 'KeyD' });
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', {
+      ...released,
+      forward: -1,
+      side: 1,
+    });
+    changePhase(2);
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', {
+      ...released,
+      side: 1,
+    });
+    renew();
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', { renew: true });
+
+    changePhase(3);
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', released);
+    sendAct.mockClear();
+    fireEvent.keyDown(document.body, { code: 'KeyQ' });
+    fireEvent.pointerDown(screen.getByLabelText('Поворот влево'), {
+      button: 0,
+      pointerId: 1,
+    });
+    renew();
+    changePhase(4);
+    renew();
+    expect(sendAct).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { code: 'KeyW' });
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', {
+      ...released,
+      forward: 1,
+    });
+    fireEvent.keyUp(document.body, { code: 'KeyW' });
+
+    // A natural cruise timeout skips forced braking but still drops the helm.
+    changePhase(0);
+    changePhase(1);
+    changePhase(2);
+    fireEvent.keyDown(document.body, { code: 'KeyE' });
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', {
+      ...released,
+      yaw: 1,
+    });
+    changePhase(4);
+    expect(sendAct).toHaveBeenLastCalledWith('manual_helm', released);
+    sendAct.mockClear();
+    renew();
+    expect(sendAct).not.toHaveBeenCalled();
+  } finally {
+    intervals.mockRestore();
+    sendAct.mockRestore();
+  }
+});
+
 it('approaches the inspected person and docks only to their own rescue site', () => {
   const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
   try {

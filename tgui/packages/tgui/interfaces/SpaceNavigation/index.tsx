@@ -610,7 +610,6 @@ function Navigation({ data }: { data: NavigationData }) {
               >
                 <Button
                   {...helm.hold('yawLeft')}
-                  disabled={helm.manualBlocked}
                   tooltip="Рыскание влево · Q"
                   selected={data.yaw === -1}
                   aria-label="Рыскание влево"
@@ -619,7 +618,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 </Button>
                 <Button
                   {...helm.hold('forward')}
-                  disabled={helm.manualBlocked || !data.engines_running}
                   tooltip="Тяга вперёд · W / ↑"
                   selected={data.throttle > 0}
                   aria-label="Тяга вперёд"
@@ -628,7 +626,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 </Button>
                 <Button
                   {...helm.hold('yawRight')}
-                  disabled={helm.manualBlocked}
                   tooltip="Рыскание вправо · E"
                   selected={data.yaw === 1}
                   aria-label="Рыскание вправо"
@@ -637,7 +634,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 </Button>
                 <Button
                   {...helm.hold('left')}
-                  disabled={helm.manualBlocked}
                   tooltip={
                     data.flight_assist
                       ? 'Рыскание влево · A / ←'
@@ -652,7 +648,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 </Button>
                 <Button
                   {...helm.hold('reverse')}
-                  disabled={helm.manualBlocked}
                   tooltip={
                     data.flight_assist
                       ? 'Торможение · S / ↓'
@@ -667,7 +662,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 </Button>
                 <Button
                   {...helm.hold('right')}
-                  disabled={helm.manualBlocked}
                   tooltip={
                     data.flight_assist
                       ? 'Рыскание вправо · D / →'
