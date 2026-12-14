@@ -228,7 +228,7 @@ GLOBAL_LIST_INIT(heavy_pirate_gangs, init_pirate_gangs(is_heavy = TRUE))
 	response_too_late = "ТЫ УЖЕ В ОСАДЕ, ШУТ, ТЫ БЕЗМОЗГЛЫЙ ИЛИ НЕВЕЖЕСТВЕННЫЙ?!"
 	response_not_enough = "ТЫ СЧИТАЕШЬ МЕНЯ ШУТОМ? ТЫ, ТУХЛОЕ МЯСО!!! (я забыл, как управлять кораблем, зараза)"
 
-//wicked assh*le ceruleans that pretend to be a different pirate team
+/// The Siren Shimai impersonate another pirate crew when demanding payment.
 /datum/pirate_gang/siren
 	name = "Siren Shimai"
 	ship_template_id = "siren"

@@ -3,7 +3,6 @@
 	return list(
 		/datum/species/human = /datum/language/common,
 		/datum/species/human/felinid = /datum/language/nekomimetic,
-		/datum/species/human/cerulean = /datum/language/carptongue,
 		/datum/species/lizard = /datum/language/draconic,
 		/datum/species/skrell = /datum/language/qurvolious,
 		/datum/species/plasmaman = /datum/language/calcic,
@@ -330,57 +329,36 @@
 	var/datum/language_holder/independent_holder = independent.get_language_holder()
 	TEST_ASSERT(LANGUAGE_MIND in independent_holder.understood_languages[/datum/language/common], "Reapplying upbringing changed the source of independent knowledge.")
 
-/// Native Cerulean knowledge and the physical fish-organ bonus remain independent language sources.
+/// Learned Carptongue and the fish-organ bonus must remain independent language sources.
 /datum/unit_test/sierra_background_language_fish_organs
 	parent_type = /datum/unit_test/sierra_background_fixture
 
 /datum/unit_test/sierra_background_language_fish_organs/Run()
-	var/mob/living/carbon/human/cerulean = allocate(/mob/living/carbon/human/consistent)
-	cerulean.set_species(/datum/species/human/cerulean)
-	cerulean.apply_sierra_background_languages("other")
-	var/datum/language_holder/cerulean_holder = cerulean.get_language_holder()
-	TEST_ASSERT(cerulean.has_language(/datum/language/carptongue, SPOKEN_LANGUAGE), "Another upbringing removed native Cerulean Carptongue speech.")
-	TEST_ASSERT(cerulean.has_language(/datum/language/carptongue, UNDERSTOOD_LANGUAGE), "Another upbringing removed native Cerulean Carptongue understanding.")
-	TEST_ASSERT(LANGUAGE_SPECIES in cerulean_holder.spoken_languages[/datum/language/carptongue], "Native Cerulean speech depends only on its temporary fish-organ bonus.")
-	TEST_ASSERT(LANGUAGE_SPECIES in cerulean_holder.understood_languages[/datum/language/carptongue], "Native Cerulean understanding depends only on its temporary fish-organ bonus.")
-	TEST_ASSERT(cerulean.could_speak_language(/datum/language/carptongue), "Native Cerulean organs cannot articulate their language.")
-	var/list/organs = list(
-		cerulean.get_organ_by_type(/obj/item/organ/tongue/fish),
-		cerulean.get_organ_by_type(/obj/item/organ/liver/fish),
-		cerulean.get_organ_by_type(/obj/item/organ/stomach/fish),
-	)
-	for(var/obj/item/organ/organ as anything in organs)
-		TEST_ASSERT_NOTNULL(organ, "Cerulean is missing a native fish organ used by this regression.")
-		organ.Remove(cerulean, special = TRUE)
-	var/datum/status_effect/organ_set_bonus/fish/fish_bonus = cerulean.has_status_effect(/datum/status_effect/organ_set_bonus/fish)
-	TEST_ASSERT(!fish_bonus?.bonus_active, "Removing three native fish organs did not deactivate the set bonus.")
-	TEST_ASSERT(LANGUAGE_SPECIES in cerulean_holder.spoken_languages[/datum/language/carptongue], "Losing a physical organ bonus also removed native speech knowledge.")
-	TEST_ASSERT(LANGUAGE_SPECIES in cerulean_holder.understood_languages[/datum/language/carptongue], "Losing a physical organ bonus also removed native language understanding.")
-	TEST_ASSERT(!(/datum/status_effect/organ_set_bonus/fish in cerulean_holder.understood_languages[/datum/language/carptongue]), "Deactivating the fish-organ bonus retained its temporary language source.")
-	for(var/obj/item/organ/organ as anything in organs)
-		organ.Insert(cerulean, special = TRUE, movement_flags = DELETE_IF_REPLACED)
-	fish_bonus = cerulean.has_status_effect(/datum/status_effect/organ_set_bonus/fish)
-	TEST_ASSERT(fish_bonus?.bonus_active, "Reinserting native fish organs did not reactivate the set bonus.")
-	TEST_ASSERT(cerulean.has_language(/datum/language/carptongue, UNDERSTOOD_LANGUAGE), "Reactivating native fish anatomy removed existing Carptongue knowledge.")
-	TEST_ASSERT(/datum/status_effect/organ_set_bonus/fish in cerulean_holder.understood_languages[/datum/language/carptongue], "Reactivating the fish-organ bonus did not restore its independent language source.")
-	TEST_ASSERT(cerulean.could_speak_language(/datum/language/carptongue), "Reinserted Cerulean organs lost their articulation.")
-	cerulean.grant_language(/datum/language/carptongue, ALL, LANGUAGE_QUIRK)
-	cerulean.apply_sierra_background_languages("other")
-	TEST_ASSERT(cerulean.has_language(/datum/language/carptongue, UNDERSTOOD_LANGUAGE), "Reapplying upbringing removed Carptongue knowledge.")
-	TEST_ASSERT(LANGUAGE_QUIRK in cerulean_holder.understood_languages[/datum/language/carptongue], "Reapplying upbringing removed independently learned Carptongue.")
-	TEST_ASSERT(LANGUAGE_SPECIES in cerulean_holder.understood_languages[/datum/language/carptongue], "Reapplying upbringing removed native Cerulean Carptongue.")
-
 	var/mob/living/carbon/human/infused = allocate(/mob/living/carbon/human/consistent)
 	infused.apply_sierra_background_languages("other")
+	var/list/organs = list()
 	for(var/organ_type in list(/obj/item/organ/tongue/fish, /obj/item/organ/liver/fish, /obj/item/organ/stomach/fish))
 		var/obj/item/organ/organ = allocate(organ_type)
 		organ.Insert(infused, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+		organs += organ
 	TEST_ASSERT(infused.has_language(/datum/language/carptongue, UNDERSTOOD_LANGUAGE), "An acquired fish infusion lost its native language bonus.")
 	infused.apply_sierra_background_languages("other")
 	TEST_ASSERT(infused.has_language(/datum/language/carptongue, SPOKEN_LANGUAGE), "Reapplying upbringing removed acquired fish-infusion speech.")
-	TEST_ASSERT(infused.has_language(/datum/language/carptongue, UNDERSTOOD_LANGUAGE), "Reapplying upbringing removed an acquired non-Cerulean fish infusion's grant.")
+	TEST_ASSERT(infused.has_language(/datum/language/carptongue, UNDERSTOOD_LANGUAGE), "Reapplying upbringing removed an acquired fish infusion's grant.")
 	var/datum/language_holder/infused_holder = infused.get_language_holder()
 	TEST_ASSERT(/datum/status_effect/organ_set_bonus/fish in infused_holder.understood_languages[/datum/language/carptongue], "An acquired fish infusion's grant lost its own source.")
+
+	infused.grant_language(/datum/language/carptongue, ALL, LANGUAGE_QUIRK)
+	for(var/obj/item/organ/organ as anything in organs)
+		organ.Remove(infused, special = TRUE)
+	TEST_ASSERT(!(/datum/status_effect/organ_set_bonus/fish in infused_holder.understood_languages[/datum/language/carptongue]), "Deactivating the fish-organ bonus retained its temporary language source.")
+	TEST_ASSERT(LANGUAGE_QUIRK in infused_holder.understood_languages[/datum/language/carptongue], "Losing the fish-organ bonus removed independently learned Carptongue.")
+	for(var/obj/item/organ/organ as anything in organs)
+		organ.Insert(infused, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	infused.apply_sierra_background_languages("other")
+	TEST_ASSERT(/datum/status_effect/organ_set_bonus/fish in infused_holder.understood_languages[/datum/language/carptongue], "Reactivating the fish-organ bonus did not restore its independent language source.")
+	TEST_ASSERT(LANGUAGE_QUIRK in infused_holder.understood_languages[/datum/language/carptongue], "Reapplying upbringing removed independently learned Carptongue.")
+	TEST_ASSERT(infused.could_speak_language(/datum/language/carptongue), "Reinserted fish organs lost their articulation.")
 
 /// Native DNA reconstruction and subsequent mind transfer preserve body and cultural language sources.
 /datum/unit_test/sierra_background_language_dna_copy

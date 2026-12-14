@@ -76,7 +76,6 @@
 
 	var/list/required_tiers = list(
 		SPECIES_FELINE = DONATOR_TIER_5,
-		SPECIES_CERULEAN = DONATOR_TIER_5,
 		SPECIES_RESOMI = DONATOR_TIER_4,
 		SPECIES_DRASK = DONATOR_TIER_2,
 	)
@@ -244,7 +243,7 @@
 /datum/unit_test/sierra_background_defaults/Run()
 	var/datum/preferences/preferences = make_preferences()
 	var/list/preference_types = background_types()
-	var/list/species_types = list(/datum/species/human, /datum/species/human/felinid, /datum/species/human/cerulean, /datum/species/skrell, /datum/species/lizard, /datum/species/tajaran, /datum/species/vulpkanin, /datum/species/moth, /datum/species/plasmaman, /datum/species/ethereal)
+	var/list/species_types = list(/datum/species/human, /datum/species/human/felinid, /datum/species/skrell, /datum/species/lizard, /datum/species/tajaran, /datum/species/vulpkanin, /datum/species/moth, /datum/species/plasmaman, /datum/species/ethereal)
 	for(var/species_id in GLOB.species_list)
 		species_types |= GLOB.species_list[species_id]
 	var/list/native_cultures = list(
@@ -257,7 +256,6 @@
 		"plasmaman" = "plasmaman_technocrat",
 		"moth" = "nian_caravan",
 		"ethereal" = "ethereal_sprout",
-		"cerulean" = "other",
 	)
 	var/list/native_worlds = list(
 		"human" = "Earth",
