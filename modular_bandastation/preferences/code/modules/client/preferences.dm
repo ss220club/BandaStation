@@ -1,8 +1,7 @@
 #define BASE_LOADOUT_POINTS 5
 #define LOADOUT_POINTS_PER_DONATION_LEVEL 3
 #define BASE_SAVE_SLOTS 5
-#define MAX_SAVE_SLOTS 9
-#define SAVE_SLOTS_PER_DONATOR_LEVEL 1
+#define SAVE_SLOTS_PER_EXTRA_TIER 2
 
 /datum/preferences
 	max_save_slots = BASE_SAVE_SLOTS
@@ -15,9 +14,27 @@
 	savefile_identifier = PREFERENCE_PLAYER
 	default_value = TRUE
 
-/datum/preferences/New(client/parent)
+/// Set the limit before load_preferences validates the saved slot and job assignments.
+/datum/preferences/load_savefile()
 	. = ..()
-	max_save_slots = clamp(BASE_SAVE_SLOTS + parent.get_donator_level() * SAVE_SLOTS_PER_DONATOR_LEVEL, BASE_SAVE_SLOTS, MAX_SAVE_SLOTS)
+	var/tier = clamp(round(parent.get_donator_level()), BASIC_DONATOR_LEVEL, MAX_DONATOR_LEVEL)
+	max_save_slots = BASE_SAVE_SLOTS
+	if(tier >= DONATOR_TIER_1)
+		max_save_slots += 1 + (tier - DONATOR_TIER_1) * SAVE_SLOTS_PER_EXTRA_TIER
+
+/// Reconnecting clients reuse their preferences and skip the usual slot validation in load_preferences.
+/datum/preferences/proc/on_reconnect(client/new_parent)
+	parent = new_parent
+	load_savefile()
+	apply_all_client_preferences()
+	tainted_character_profiles = TRUE
+	for(var/list/assignments in list(job_assigned_profiles, pref_job_slots))
+		for(var/job, slot in assignments)
+			if(slot > max_save_slots)
+				assignments -= job
+
+	if(default_slot > max_save_slots)
+		switch_to_slot(initial(default_slot))
 
 /datum/preferences/refresh_membership()
 	. = ..()
@@ -35,5 +52,4 @@
 #undef BASE_LOADOUT_POINTS
 #undef LOADOUT_POINTS_PER_DONATION_LEVEL
 #undef BASE_SAVE_SLOTS
-#undef MAX_SAVE_SLOTS
-#undef SAVE_SLOTS_PER_DONATOR_LEVEL
+#undef SAVE_SLOTS_PER_EXTRA_TIER

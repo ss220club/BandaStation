@@ -376,8 +376,9 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	var/data_validity_integer = check_savedata_version(save_data)
 	if(IS_DATA_OBSOLETE(data_validity_integer)) //fatal, can't load any data
 		alt_job_titles = list()
-		default_slot = original_default_slot
-		savefile.set_entry("default_slot", original_default_slot)
+		// The previous slot may have become inaccessible after a subscription downgrade.
+		default_slot = sanitize_integer(original_default_slot, 1, max_save_slots, initial(default_slot))
+		savefile.set_entry("default_slot", default_slot)
 		return FALSE
 
 	// BANDASTATION EDIT START - Defaults must never read dependent values from the previous character slot

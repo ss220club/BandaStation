@@ -85,3 +85,45 @@
 				errored = TRUE
 
 			TEST_ASSERT(errored, "[preference_type] implemented icon_for, but does not have should_generate_icons = TRUE")
+
+/// Reload the same save across logins, including a reconnect with a lower subscription tier.
+/datum/unit_test/subscription_character_slots
+	var/test_save_path
+
+/datum/unit_test/subscription_character_slots/Destroy()
+	. = ..()
+	if(test_save_path)
+		fdel(test_save_path)
+		fdel(PREFS_BACKUP_PATH(test_save_path))
+
+/datum/unit_test/subscription_character_slots/Run()
+	var/datum/client_interface/player = allocate(/datum/client_interface)
+	player.donator_level = DONATOR_TIER_5
+	var/datum/preferences/preferences = allocate(/datum/preferences/alt_job_titles_test, player)
+	test_save_path = preferences.path
+	preferences.switch_to_slot(14)
+	var/datum/preference_middleware/jobs/jobs = locate() in preferences.middleware
+	TEST_ASSERT(jobs.set_job_to_profile(list("job" = JOB_ASSISTANT, "profile" = 14)), "Couldn't assign the last T5 slot.")
+	TEST_ASSERT(preferences.save_character() && preferences.save_preferences(), "Couldn't save the selected profile.")
+
+	var/datum/preferences/reloaded = allocate(/datum/preferences/alt_job_titles_test, player)
+	TEST_ASSERT_EQUAL(reloaded.default_slot, 14, "Login reset the selected subscriber slot.")
+	TEST_ASSERT_EQUAL(reloaded.job_assigned_profiles[JOB_ASSISTANT], 14, "Login dropped the job assignment.")
+	var/character_name = reloaded.read_preference(/datum/preference/name/real_name)
+
+	// An obsolete fallback must not cause switch_to_slot to regenerate the locked character.
+	reloaded.savefile.set_entry("character1", list("version" = 0))
+	reloaded.savefile.save()
+	var/datum/client_interface/returning_player = allocate(/datum/client_interface)
+	returning_player.donator_level = DONATOR_TIER_2
+	reloaded.on_reconnect(returning_player)
+	TEST_ASSERT_EQUAL(length(reloaded.create_character_profiles()), 8, "The slot list did not shrink to the T2 limit.")
+	TEST_ASSERT_EQUAL(reloaded.default_slot, 1, "The active character must be accessible after a downgrade.")
+	TEST_ASSERT_NULL(reloaded.job_assigned_profiles[JOB_ASSISTANT], "A locked character is still assigned to the job.")
+	jobs = locate(/datum/preference_middleware/jobs) in reloaded.middleware
+	TEST_ASSERT(!jobs.set_job_to_profile(list("job" = JOB_ASSISTANT, "profile" = 14)), "Assigned a locked slot.")
+	TEST_ASSERT(reloaded.save_character() && reloaded.save_preferences(), "Couldn't save after a downgrade.")
+
+	returning_player.donator_level = DONATOR_TIER_5
+	reloaded.on_reconnect(returning_player)
+	TEST_ASSERT_EQUAL(reloaded.create_character_profiles()[14], character_name, "The hidden character did not survive renewal.")

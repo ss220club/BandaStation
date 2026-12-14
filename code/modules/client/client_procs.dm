@@ -299,9 +299,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	//preferences datum - also holds some persistent data for the client (because we may as well keep these datums to a minimum)
 	prefs = GLOB.preferences_datums[ckey]
 	if(prefs)
-		prefs.parent = src
-		prefs.load_savefile() // just to make sure we have the latest data
-		prefs.apply_all_client_preferences()
+		prefs.on_reconnect(src)
 	else
 		prefs = new /datum/preferences(src)
 		GLOB.preferences_datums[ckey] = prefs

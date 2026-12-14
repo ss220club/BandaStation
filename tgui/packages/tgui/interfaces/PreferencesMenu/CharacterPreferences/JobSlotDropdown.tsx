@@ -3,19 +3,6 @@ import { Dropdown, Tooltip } from 'tgui-core/components';
 
 import type { PreferencesMenuData } from '../types';
 
-const SLOT_ICONS = {
-  0: 'user',
-  1: 'fa-1',
-  2: 'fa-2',
-  3: 'fa-3',
-  4: 'fa-4',
-  5: 'fa-5',
-  6: 'fa-6',
-  7: 'fa-7',
-  8: 'fa-8',
-  9: 'fa-9',
-};
-
 type JobSlotDropdownProps = {
   name: string;
 };
@@ -36,7 +23,7 @@ export const JobSlotDropdown = (props: JobSlotDropdownProps) => {
 
   const slotOptions = [
     {
-      value: 0,
+      value: '0',
       displayText: currentProfileName
         ? `Активный персонаж (${currentProfileName})`
         : 'Активный персонаж',
@@ -45,17 +32,13 @@ export const JobSlotDropdown = (props: JobSlotDropdownProps) => {
       profile
         ? [
             {
-              value: index + 1,
+              value: String(index + 1),
               displayText: `${index + 1}. ${profile}`,
             },
           ]
         : [],
     ),
   ];
-  const selectedOption = slotOptions.find(
-    (option) => option.value === currentSlotNumber,
-  );
-
   return (
     <Tooltip
       content={currentSlotName ?? 'Активный персонаж'}
@@ -64,11 +47,11 @@ export const JobSlotDropdown = (props: JobSlotDropdownProps) => {
       <div>
         <Dropdown
           noChevron
-          iconOnly
-          icon={SLOT_ICONS[currentSlotNumber] ?? 'user'}
+          iconOnly={currentSlotNumber === 0}
+          icon={currentSlotNumber === 0 ? 'user' : undefined}
           width="auto"
           menuWidth="auto"
-          selected={selectedOption?.displayText}
+          selected={String(currentSlotNumber)}
           options={slotOptions}
           onSelected={(value: number | string) => {
             const slot = Number(value);
