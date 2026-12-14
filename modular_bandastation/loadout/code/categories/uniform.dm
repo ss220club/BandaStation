@@ -195,10 +195,35 @@
 	item_path = /obj/item/clothing/under/rank/etamin_ind/skirt
 	donator_level = DONATOR_TIER_1
 
+/datum/loadout_item/uniforms/woodcutter
+	name = "Одежда лесоруба"
+	item_path = /obj/item/clothing/under/woodcutter_uniform
+	donator_level = DONATOR_TIER_1
+
 // MARK: Tier 2
 /datum/loadout_item/uniforms/etamin_skirt_alt
 	name = "Юбка \"Солнце\" Etamin Industries"
 	item_path = /obj/item/clothing/under/rank/etamin_ind/skirt_alt
+	donator_level = DONATOR_TIER_2
+
+/datum/loadout_item/uniforms/black_scarlet_dress
+	name = "Чёрно-алое платье"
+	item_path = /obj/item/clothing/under/black_scarlet_dress
+	donator_level = DONATOR_TIER_2
+
+/datum/loadout_item/uniforms/black_strap_dress
+	name = "Чёрное платье на бретелях"
+	item_path = /obj/item/clothing/under/black_strap_dress
+	donator_level = DONATOR_TIER_2
+
+/datum/loadout_item/uniforms/anime_dress
+	name = "Аниме платье"
+	item_path = /obj/item/clothing/under/anime_dress
+	donator_level = DONATOR_TIER_2
+
+/datum/loadout_item/uniforms/gothic_dress
+	name = "Готическое платье"
+	item_path = /obj/item/clothing/under/gothic_dress
 	donator_level = DONATOR_TIER_2
 
 // MARK: Tier 3
@@ -220,6 +245,11 @@
 /datum/loadout_item/uniforms/etamin_combat
 	name = "Тактический костюм Etamin Industries"
 	item_path = /obj/item/clothing/under/rank/etamin_ind/combat
+	donator_level = DONATOR_TIER_3
+
+/datum/loadout_item/uniforms/black_tracksuit
+	name = "Чёрный спортивный костюм"
+	item_path = /obj/item/clothing/under/black_tracksuit
 	donator_level = DONATOR_TIER_3
 
 // MARK: Tier 4

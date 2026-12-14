@@ -26,6 +26,11 @@ jobs:
     needs: start_gate
     uses: ./.github/workflows/run_linters.yml
 
+  check_navmap_bakes:
+    name: Check generated navmaps
+    needs: start_gate
+    uses: ./.github/workflows/check_navmap_bakes.yml
+
   collect_data:
     name: Collect Data
     needs: start_gate
@@ -69,6 +74,14 @@ jobs:
     name: Compare Screenshot Tests
     uses: ./.github/workflows/compare_screenshots.yml
 
+  # BANDASTATION ADDITION START - PR diff coverage
+  pr_coverage:
+    if: github.event_name == 'pull_request'
+    needs: [run_all_tests]
+    name: PR Diff Coverage
+    uses: ./.github/workflows/220_coverage_report.yml
+  # BANDASTATION ADDITION END
+
   completion_gate: # Serves as a non-moving target for branch rulesets
     if: always() && !cancelled()
     name: Completion Gate
@@ -79,6 +92,7 @@ jobs:
         run_all_tests,
         run_alternate_tests,
         run_linters,
+        check_navmap_bakes,
       ]
     runs-on: ubuntu-24.04
     steps:
