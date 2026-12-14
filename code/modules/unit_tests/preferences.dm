@@ -120,8 +120,8 @@
 	TEST_ASSERT_EQUAL(length(reloaded.create_character_profiles()), 8, "The slot list did not shrink to the T2 limit.")
 	TEST_ASSERT_EQUAL(reloaded.default_slot, 1, "The active character must be accessible after a downgrade.")
 	TEST_ASSERT_NULL(reloaded.job_assigned_profiles[JOB_ASSISTANT], "A locked character is still assigned to the job.")
-	var/datum/preference_middleware/jobs/reloaded_jobs = locate() in reloaded.middleware
-	TEST_ASSERT(!reloaded_jobs.set_job_to_profile(list("job" = JOB_ASSISTANT, "profile" = 14)), "Assigned a locked slot.")
+	jobs = locate(/datum/preference_middleware/jobs) in reloaded.middleware
+	TEST_ASSERT(!jobs.set_job_to_profile(list("job" = JOB_ASSISTANT, "profile" = 14)), "Assigned a locked slot.")
 	TEST_ASSERT(reloaded.save_character() && reloaded.save_preferences(), "Couldn't save after a downgrade.")
 
 	returning_player.donator_level = DONATOR_TIER_5
