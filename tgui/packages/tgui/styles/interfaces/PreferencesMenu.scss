@@ -549,6 +549,12 @@
         &.Dropdown__control {
           width: 1.667em !important; // Override inline style
           height: 1.667em;
+
+          .Dropdown__selected-text {
+            padding: 0;
+            border: 0;
+            text-align: center;
+          }
         }
       }
 
