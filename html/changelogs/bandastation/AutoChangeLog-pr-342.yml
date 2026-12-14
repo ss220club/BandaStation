@@ -1,0 +1,4 @@
+author: "sukatts"
+delete-after: True
+changes:
+  - bugfix: "На Cyberiad Overmap в навигаторе КПК, мониторе экипажа и консоли камер теперь видны планы обеих палуб."
