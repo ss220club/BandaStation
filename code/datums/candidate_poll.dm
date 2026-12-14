@@ -26,7 +26,7 @@
 		POLL_RESPONSE_ALREADY_SIGNED = "Вы уже записались!",
 		POLL_RESPONSE_NOT_SIGNED = "Вы не записаны!",
 		POLL_RESPONSE_TOO_LATE_TO_UNREGISTER = "Слишком поздно отменять запись - отбор уже начался!",
-		POLL_RESPONSE_UNREGISTERED = "Вы отменили свою кандидатуру на %ROLE%. Вы можете записаться снова до окончания опроса.",
+		POLL_RESPONSE_UNREGISTERED = "Вы отменили свою кандидатуру на %ROLE%. Вы можете записаться снова до окончания отбора.",
 	)
 	var/list/chosen_candidates = list()
 
@@ -79,7 +79,7 @@
 
 	signed_up += candidate
 
-	log_ghost_poll("Игрок [candidate.key] зарегистрировался в опросе кандидатов.", data = list(
+	log_ghost_poll("Игрок [candidate.key] зарегистрировался в отборе кандидатов.", data = list(
 		"player key" = candidate.key,
 		"role name" = role,
 		"poll question" = question,
@@ -110,7 +110,7 @@
 
 	signed_up -= candidate
 
-	log_ghost_poll("Игрок [candidate.key] убран из опроса кандидатов.", data = list(
+	log_ghost_poll("Игрок [candidate.key] убран из отбора кандидатов.", data = list(
 		"player key" = candidate.key,
 		"role name" = role,
 		"poll question" = question,
@@ -155,4 +155,4 @@
 	for(var/mob/chosen in chosen_candidates)
 		var/client/chosen_client = chosen.client
 		for(var/mob/poll_recipient as anything in poll_recipients)
-			to_chat(poll_recipient, span_ooc("[isobserver(poll_recipient) ? FOLLOW_LINK(poll_recipient, chosen_client.mob) : null][span_warning(" Опрос на роль «[full_capitalize(role)]»: ")][key_name(chosen_client, include_name = FALSE)] был выбран."))
+			to_chat(poll_recipient, span_ooc("[isobserver(poll_recipient) ? FOLLOW_LINK(poll_recipient, chosen_client.mob) : null][span_warning(" Отбор на роль «[full_capitalize(role)]»: ")][key_name(chosen_client, include_name = FALSE)] был выбран."))

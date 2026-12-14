@@ -45,7 +45,7 @@
 /obj/item/healthanalyzer/examine(mob/user)
 	. = ..()
 	if(src.mode != SCANNER_NO_MODE)
-		. += span_notice("Alt+ЛКМ по [declent_ru(DATIVE)], чтобы переключить отображение повреждений конечностей. Ctrl+SHIFT+ЛКМ чтобы распечатать отчёт.")
+		. += span_notice("ALT+ЛКМ по [declent_ru(DATIVE)], чтобы переключить отображение повреждений конечностей. CTRL+SHIFT+ЛКМ чтобы распечатать отчёт.")
 
 /obj/item/healthanalyzer/suicide_act(mob/living/user)
 	user.visible_message(span_suicide("[user.declent_ru(NOMINATIVE)] начинает анализировать себя при помощи [declent_ru(GENITIVE)]! Дисплей показывает, что [user.ru_p_they()] мёртв!"))
@@ -183,8 +183,8 @@
 			else if(HAS_TRAIT_FROM(target, TRAIT_HUSK, SKELETON_TRAIT))
 				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска вследствие значительной потери мягких тканей.</span><br>"
 			else if(HAS_TRAIT_FROM(target, TRAIT_HUSK, /datum/status_effect/zombie::id))
-				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска вследствие [conditional_tooltip("зомбификации", \
-					"Хирургически удалите источник инфекции, обычно расположенный в голове. Если источник не найден, иных способов исправить это нет.", tochat)].</span><br>"
+				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска в результате [conditional_tooltip("зомбификации", \
+					"Хирургически удалите источник инфекции,  который обычно расположен в голове. Если источник не найден, иных способов исправить это нет.", tochat)].</span><br>"
 			else if(!HAS_TRAIT_FROM(target, TRAIT_HUSK, BURN)) // prioritize showing unknown causes over burns
 				render_list += "<span class='alert ml-1'>Субъект был превращён в хаска по мистическим причинам.</span><br>"
 			else
@@ -438,7 +438,7 @@
 				if(-INFINITY to ETHEREAL_CHARGE_LOWPOWER)
 					recommendation += "зарядка от еды с добавлением ЖЭ"
 				if(ETHEREAL_CHARGE_FULL to ETHEREAL_CHARGE_OVERLOAD)
-					recommendation += "разряд в ближайший ЛКП с недостаточной зарядкой"
+					recommendation += "разрядка в ближайший ЛКП с недостаточной зарядкой"
 				if(ETHEREAL_CHARGE_OVERLOAD to ETHEREAL_CHARGE_DANGEROUS)
 					recommendation += "подготовка к насильственному электрическому разряду в сердце"
 					recommendation = uppertext(recommendation)
