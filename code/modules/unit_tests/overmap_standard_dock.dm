@@ -92,7 +92,7 @@
 	QDEL_NULL(operator_record)
 	QDEL_NULL(operator_identity)
 	if(held_credits)
-		account.command_tablet_release(held_credits)
+		account.release_credits(held_credits)
 	SSovermap.unregister_sector(sector)
 	for(var/turf/tile as anything in original_areas)
 		tile.change_area(get_area(tile), original_areas[tile])
@@ -135,7 +135,7 @@
 	account = SSeconomy.get_dep_account(ACCOUNT_CIV)
 	var/datum/bank_account/department/cargo_account = SSeconomy.get_dep_account(ACCOUNT_CAR)
 	var/cargo_balance = cargo_account.account_balance
-	test_advance = max(0, price + account.command_tablet_reserved - account.account_balance)
+	test_advance = max(0, price - account.account_balance)
 	if(test_advance)
 		account.adjust_money(test_advance, "Unit test shuttle dispatch")
 	var/balance = account.account_balance
@@ -174,12 +174,12 @@
 	terminal.ui_act("order", params, ui, ui.state)
 	TEST_ASSERT(!second.berth_reservation && account.account_balance == balance, "A foreign berth ID must not bill the department or reserve the other receiver's dock.")
 	params["dock_id"] = first.id
-	var/hold = balance - account.command_tablet_reserved - price + 1
-	TEST_ASSERT(account.command_tablet_reserve(hold), "The department must be able to reserve part of its balance for another order.")
+	var/hold = balance - price + 1
+	TEST_ASSERT(account.reserve_credits(hold), "The department must be able to reserve part of its balance for another order.")
 	held_credits = hold
 	terminal.ui_act("order", params, ui, ui.state)
-	TEST_ASSERT(!first.berth_reservation && account.account_balance == balance, "The ship cannot be paid for with reserved credits.")
-	account.command_tablet_release(held_credits)
+	TEST_ASSERT(!first.berth_reservation && account.account_balance == balance - hold, "The ship cannot be paid for with reserved credits.")
+	account.release_credits(held_credits)
 	held_credits = 0
 	TEST_ASSERT(terminal.ui_act("order", params, ui, ui.state), "The authorized terminal must accept an order for its published berth.")
 	var/datum/overmap/shuttle_order/paid = first.berth_order()

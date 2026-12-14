@@ -524,8 +524,8 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 		var/datum/bank_account/current_acc = SSeconomy.bank_accounts_by_id[i]
 		if(typecache_bank[current_acc.type])
 			continue
-		station_vault += current_acc.account_balance
-		if(!mr_moneybags || mr_moneybags.account_balance < current_acc.account_balance)
+		station_vault += current_acc.total_balance()
+		if(!mr_moneybags || mr_moneybags.total_balance() < current_acc.total_balance())
 			mr_moneybags = current_acc
 	parts += "<div class='panel stationborder'><span class='header'>Экономическая сводка станции:</span><br>"
 	parts += "<span class='service'>Статистика обслуживания:</span><br>"
@@ -561,7 +561,7 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 		parts += "В среднем было собрано [station_vault/total_players][MONEY_NAME].<br>"
 		log_econ("Roundend credits total: [station_vault][MONEY_NAME]. Average: [station_vault/total_players][MONEY_NAME_CAPITALIZED]")
 	if(mr_moneybags)
-		parts += "Самым богатым членом экипажа в конце смены был <b>[mr_moneybags.account_holder] с [mr_moneybags.account_balance]</b>[MONEY_SYMBOL]!</div>"
+		parts += "Самым богатым членом экипажа в конце смены был <b>[mr_moneybags.account_holder] с [mr_moneybags.total_balance()]</b>[MONEY_SYMBOL]!</div>"
 	else
 		parts += "Каким-то образом, никто не смог заработать кредитов за эту смену...</div>"
 	SSblackbox.record_feedback("amount", "mail_opened", SSeconomy.mail_opened)

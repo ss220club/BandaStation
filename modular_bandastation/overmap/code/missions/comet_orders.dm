@@ -14,9 +14,7 @@
 
 /datum/comet_order/Destroy()
 	if(!QDELETED(payer))
-		// Unlocking existing money is not income and must not trigger debt collection.
-		payer.reserved_credits -= display["fare"]
-		payer.account_balance += display["fare"]
+		payer.release_credits(display["fare"])
 	payer = null
 	quoted_by = null
 	return ..()
@@ -160,11 +158,9 @@
 	if(!order.crew_accounts(crew, account))
 		to_chat(customer.current, span_warning("Не удалось проверить счета экипажа. Повторите позже."))
 		return FALSE
-	// Keep account_balance spendable for machines that check it directly.
-	if(!account.adjust_money(-fare))
+	if(!account.reserve_credits(fare))
 		to_chat(customer.current, span_warning("Недостаточно денег на личном счёте."))
 		return FALSE
-	account.reserved_credits += fare
 	order.payer = account
 	trip["confirmed"] = TRUE
 	for(var/datum/mind/member as anything in crew)
@@ -187,7 +183,7 @@
 /// Charge once, then split the exact fare across the active crew at completion.
 /datum/comet_order/proc/settle(list/crew)
 	var/fare = display["fare"]
-	if(QDELETED(payer) || payer.reserved_credits < fare)
+	if(QDELETED(payer))
 		return FALSE
 	var/list/accounts = crew_accounts(crew, payer)
 	if(!accounts)
@@ -195,8 +191,8 @@
 
 	var/datum/bank_account/source = payer
 	var/reason = "Такси «Комета» №[display["id"]]"
-	source.reserved_credits -= fare
-	source.add_log_to_history(-fare, reason)
+	if(!source.adjust_money(-fare, reason, from_reserved = TRUE))
+		return FALSE
 	payer = null
 
 	var/share = fare / length(accounts)

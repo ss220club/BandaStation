@@ -54,7 +54,7 @@
 			budgets += list(list(
 				"id" = account.department_id,
 				"name" = account.account_holder,
-				"available" = max(0, account.account_balance - account.command_tablet_reserved),
+				"available" = max(0, account.account_balance),
 			))
 	var/list/catalog = supply.shuttle_offers()
 	var/list/offers = list()

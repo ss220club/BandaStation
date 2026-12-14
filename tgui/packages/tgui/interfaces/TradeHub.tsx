@@ -68,6 +68,8 @@ type Data = {
     remaining: number;
     goods: string | null;
     price: number | null;
+    agreed_price: number;
+    direct?: BooleanLike;
     stock: number;
   }[];
   offers: {
@@ -170,7 +172,7 @@ export function TradeHub() {
   const submitTrade: SubmitTrade = (action, id, button, quote) => {
     lastAction.current = {
       action,
-      id: quote && 'order_id' in quote ? quote.order_id : id,
+      id: quote && 'order_id' in quote ? `${quote.order_id}:${id}` : id,
       button,
       focused: document.activeElement === button,
     };
@@ -206,7 +208,9 @@ export function TradeHub() {
     (tab === 'buy'
       ? receipt.action === 'buy' &&
         (filtered.some((offer) => offer.id === receipt.id) ||
-          department_orders.some((order) => order.id === receipt.id))
+          department_orders.some(
+            (order) => `${order.id}:${order.pack}` === receipt.id,
+          ))
       : (activeView === 'requests' &&
           receipt.action === 'accept' &&
           sortedRequests.some((request) => request.id === receipt.id)) ||
@@ -386,8 +390,9 @@ export function TradeHub() {
                       {catalogOnly ? (
                         <>
                           <strong>Оплата из бюджета карго по заявке. </strong>
-                          Оформите её в командном планшете. После утверждения
-                          капитаном она появится в «Согласованных закупках».
+                          Оформите её в приложении «Заказы и закупки» на КПК или
+                          на командном планшете. После одобрения товар сможет
+                          забрать любой грузчик в «Согласованных закупках».
                         </>
                       ) : (
                         <>
@@ -917,11 +922,11 @@ function DepartmentOrders({
         headings={['Заявка', 'Остаток', 'Цена за ящик', 'Действие']}
       >
         {orders.map((order) => (
-          <tbody key={order.id}>
+          <tbody key={`${order.id}:${order.pack}`}>
             <tr>
               <th scope="row">
                 №{order.groupId ?? order.id} · {order.title}
-                <small>{order.goods}</small>
+                {order.goods !== order.title && <small>{order.goods}</small>}
                 <small>{order.department}</small>
                 {!!order.destination && (
                   <small>
@@ -932,26 +937,31 @@ function DepartmentOrders({
               </th>
               <td data-label="Остаток">{order.remaining} ящ.</td>
               <td data-label="Цена за ящик">
-                {order.price != null && (
-                  <strong className="TradeHub__number">
-                    {formatMoney(order.price)} кр.
-                  </strong>
+                <strong className="TradeHub__number">
+                  {formatMoney(order.agreed_price)} кр.
+                </strong>
+                {order.price != null && order.price !== order.agreed_price && (
+                  <small>Цена узла · {formatMoney(order.price)} кр.</small>
                 )}
               </td>
               <td>
                 <TradeAction
                   action="buy"
                   id={order.pack}
-                  name={order.title}
+                  name={order.goods || order.title}
                   label="Купить по заявке"
                   sharedReason={null}
                   reason={
                     reason ||
                     (order.price == null
                       ? 'Товар недоступен.'
-                      : order.stock <= 0
-                        ? 'Распродано.'
-                        : null)
+                      : order.direct && order.price !== order.agreed_price
+                        ? 'Цена узла изменилась. Оформите новую заявку.'
+                        : order.price > order.agreed_price
+                          ? 'Цена узла выше согласованной.'
+                          : order.stock <= 0
+                            ? 'Распродано.'
+                            : null)
                   }
                   submitTrade={(action, id, button) =>
                     submitTrade(action, id, button, {
@@ -963,9 +973,10 @@ function DepartmentOrders({
                 />
               </td>
             </tr>
-            {receipt?.action === 'buy' && receipt.id === order.id && (
-              <ReceiptRow receipt={receipt} columns={4} />
-            )}
+            {receipt?.action === 'buy' &&
+              receipt.id === `${order.id}:${order.pack}` && (
+                <ReceiptRow receipt={receipt} columns={4} />
+              )}
           </tbody>
         ))}
       </TradeTable>

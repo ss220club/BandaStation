@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Box,
   Button,
@@ -13,9 +13,10 @@ import {
   cargoSupplier,
   needsNewQuote,
   type Order,
+  personalAccount,
   wholeNumber,
 } from './data';
-import { Credits, crewOption, EntrySelect } from './Fields';
+import { buttonState, Credits, EntrySelect, ReasonField } from './Fields';
 
 export function OrderLine({
   order,
@@ -30,15 +31,15 @@ export function OrderLine({
   const [pickupId, setPickupId] = useState('');
   const pickups = order.pickups ?? [];
   const pickup =
-    pickups.length === 1
+    pickups.length === 1 && !pickupId
       ? pickups[0]
       : pickups.find((entry) => entry.id === pickupId);
-  const editable = !data.adjunct;
+  const editable = !data.adjunct || !!order.isRequester;
   const offer = editable && order.canPropose;
   const approvable = editable && order.canApprove;
   const cancelable = editable && order.canCancel;
   const dispatchable = editable && order.canDispatch;
-  const receivable = editable && order.canReceive;
+  const receivable = order.canReceive;
   const canAccept = editable && order.canAccept;
   const canDecline = editable && order.canDecline;
   const canFulfill = editable && order.canFulfill;
@@ -47,6 +48,12 @@ export function OrderLine({
     ? (pickup?.remaining ?? 0)
     : order.purchased - order.delivered;
   const acceptable = order.delivered - order.received;
+  const receiver =
+    order.departmentId === personalAccount
+      ? 'Заявитель'
+      : order.recipientName
+        ? 'Получатель или распорядитель счёта'
+        : 'Распорядитель счёта';
   const count =
     enteredCount ??
     (cargoOrder && !order.stationStock ? '1' : String(Math.max(1, acceptable)));
@@ -54,6 +61,13 @@ export function OrderLine({
   const available = data.budgets?.find(
     (budget) => budget.id === order.departmentId,
   )?.available;
+  const reasonLabel = canDecline
+    ? 'Причина отказа'
+    : approvable && cancelable
+      ? 'Причина пересмотра или отмены'
+      : approvable
+        ? 'Причина пересмотра'
+        : 'Причина отмены';
   const insufficient =
     available != null && order.total != null && order.total > available;
 
@@ -99,45 +113,142 @@ export function OrderLine({
                 </Box>
               </Stack.Item>
             </Stack>
+            {!!order.collectors?.length && (
+              <Box mt={0.75}>
+                <Box color="label">Получили на узле</Box>
+                {order.collectors.map(({ name, count }, index) => (
+                  <Box key={index}>
+                    {name} · {count} шт.
+                  </Box>
+                ))}
+              </Box>
+            )}
+            {order.purchased > order.delivered && (
+              <Box mt={0.75}>
+                Когда груз на месте выдачи, квартирмейстер или капитан отмечает
+                доставку на командном планшете.
+              </Box>
+            )}
+            {acceptable > 0 && (
+              <Box mt={0.75}>
+                К выдаче · {acceptable} шт. {receiver} подтверждает получение
+                после передачи груза.
+              </Box>
+            )}
+            {!!dispatchable && (pickups.length > 1 || !!pickupId) && (
+              <EntrySelect
+                options={pickups.map((entry) => ({
+                  id: entry.id,
+                  name: `${entry.collector} · ${entry.remaining} шт. · ${entry.pack} · ${entry.hub}`,
+                }))}
+                value={pickupId}
+                onChange={(id) => {
+                  setPickupId(id);
+                  setCount(undefined);
+                }}
+                placeholder="Выберите партию для доставки"
+              />
+            )}
+            {!!(dispatchable || receivable) && (
+              <Box mt={1}>
+                <Box inline mr={1} color="label">
+                  Количество, шт.
+                </Box>
+                <Input
+                  width={6}
+                  aria-label="Количество, шт."
+                  value={count}
+                  onChange={setCount}
+                />
+                {!!dispatchable && (
+                  <Button
+                    className={
+                      receivable ? undefined : 'CommandTablet__primary'
+                    }
+                    icon="truck"
+                    ml={1}
+                    disabled={!quantity || quantity > deliverable}
+                    onClick={() =>
+                      act('dispatch_order', {
+                        id: order.id,
+                        count: quantity,
+                        pickup: pickup?.id,
+                        expectedRevision: pickup?.revision,
+                      })
+                    }
+                  >
+                    Отметить доставку
+                  </Button>
+                )}
+                {!!receivable && (
+                  <Button
+                    className="CommandTablet__primary"
+                    icon="box-open"
+                    ml={1}
+                    disabled={!quantity || quantity > acceptable}
+                    onClick={() =>
+                      act('receive_order', {
+                        id: order.id,
+                        count: quantity,
+                        expectedReceived: order.received,
+                      })
+                    }
+                  >
+                    Подтвердить получение
+                  </Button>
+                )}
+              </Box>
+            )}
           </Section>
         </Stack.Item>
       )}
       {pickups.length > 0 && (
         <Stack.Item>
-          <Section title="Забрать с выходной площадки узла">
+          <Section title="Ожидают доставки">
             <LabeledList>
               {pickups.map((entry) => (
                 <LabeledList.Item key={entry.id} label={entry.hub}>
-                  {entry.pack} · {entry.remaining} шт.
+                  {entry.collector} · {entry.pack} · {entry.remaining} шт.
                 </LabeledList.Item>
               ))}
             </LabeledList>
           </Section>
         </Stack.Item>
       )}
-      {!!order.hub && (
+      {!!order.hub && !order.requestedPack && (
         <Stack.Item>
-          <Section title="Предложение снабжения">
+          <Section
+            title={
+              order.purchased === order.count
+                ? 'Состав закупки'
+                : 'Предложение снабжения'
+            }
+          >
             <LabeledList>
               <LabeledList.Item label="Торговый узел">
                 {order.hub}
               </LabeledList.Item>
-              {!!order.pack && (
-                <LabeledList.Item label="Позиция">
-                  {order.pack}
+              {order.offerItems?.map((item, index) => (
+                <LabeledList.Item key={item.id} label={`Позиция ${index + 1}`}>
+                  {item.pack} · {item.count} шт.
+                  {item.unitPrice != null && (
+                    <>
+                      {' × '}
+                      <Credits value={item.unitPrice} />
+                    </>
+                  )}
+                  {item.remaining < item.count &&
+                    (item.remaining
+                      ? ` · осталось купить ${item.remaining} шт.`
+                      : ' · закуплено')}
                 </LabeledList.Item>
-              )}
-              {order.unitPrice != null && (
-                <LabeledList.Item label="Цена за единицу">
-                  <Credits value={order.unitPrice} />
-                </LabeledList.Item>
-              )}
-              {order.total != null && (
-                <LabeledList.Item label="Лимит закупки">
+              ))}
+              {order.total != null && order.total > 0 && (
+                <LabeledList.Item label="К оплате за остаток">
                   <Credits value={order.total} />
                 </LabeledList.Item>
               )}
-              {!!order.expires && (
+              {!!order.expires && order.purchased < order.count && (
                 <LabeledList.Item label="Действует до">
                   {order.expires}
                 </LabeledList.Item>
@@ -151,21 +262,10 @@ export function OrderLine({
           </Section>
         </Stack.Item>
       )}
-      {!!order.pickupAssignment && (
-        <Stack.Item>
-          <PickupAssignees
-            key={order.pickupAssignment.offerRevision}
-            id={order.id}
-            assignment={order.pickupAssignment}
-          />
-        </Stack.Item>
-      )}
       {!!(
         offer ||
         approvable ||
         cancelable ||
-        dispatchable ||
-        receivable ||
         canAccept ||
         canDecline ||
         canFulfill
@@ -179,10 +279,10 @@ export function OrderLine({
                   ? 'Ответ исполнителя'
                   : canFulfill
                     ? 'Подготовка к выдаче'
-                    : receivable || dispatchable
-                      ? 'Передача груза'
-                      : approvable || offer
-                        ? 'Согласование'
+                    : approvable || offer
+                      ? 'Согласование'
+                      : order.requestedPack
+                        ? `Отмена позиции · ${order.title}`
                         : 'Отмена заявки'
             }
           >
@@ -228,7 +328,13 @@ export function OrderLine({
                 icon="check"
                 disabled={insufficient}
                 confirmContent="Утвердить и зарезервировать"
-                onClick={() => act('approve_order', { id: order.id })}
+                key={order.offerRevision}
+                onClick={() =>
+                  act('approve_order', {
+                    id: order.id,
+                    offerRevision: order.offerRevision,
+                  })
+                }
               >
                 Утвердить предложение
               </Button.Confirm>
@@ -238,82 +344,19 @@ export function OrderLine({
                 На счёте недостаточно свободных средств для резерва.
               </Box>
             )}
-            {!!dispatchable && pickups.length > 1 && (
-              <EntrySelect
-                options={pickups.map((entry) => ({
-                  id: entry.id,
-                  name: `${entry.hub} · ${entry.pack} · ${entry.remaining} шт.`,
-                }))}
-                value={pickupId}
-                onChange={setPickupId}
-                placeholder="Выберите партию для доставки"
-              />
-            )}
-            {!!(dispatchable || receivable) && (
-              <Box mt={1}>
-                <Box inline mr={1} color="label">
-                  Количество, шт.
-                </Box>
-                <Input width={6} value={count} onChange={setCount} />
-                {!!dispatchable && (
-                  <Button
-                    className={
-                      receivable ? undefined : 'CommandTablet__primary'
-                    }
-                    icon="truck"
-                    ml={1}
-                    disabled={!quantity || quantity > deliverable}
-                    onClick={() =>
-                      act('dispatch_order', {
-                        id: order.id,
-                        count: quantity,
-                        pickup: pickup?.id,
-                        expectedRevision: pickup?.revision,
-                      })
-                    }
-                  >
-                    Отметить доставку
-                  </Button>
-                )}
-                {!!receivable && (
-                  <Button
-                    className="CommandTablet__primary"
-                    icon="box-open"
-                    ml={1}
-                    disabled={!quantity || quantity > acceptable}
-                    onClick={() =>
-                      act('receive_order', {
-                        id: order.id,
-                        count: quantity,
-                        expectedReceived: order.received,
-                      })
-                    }
-                  >
-                    Подтвердить получение
-                  </Button>
-                )}
-              </Box>
-            )}
             {!!(cancelable || approvable || canDecline) && (
-              <Box mt={1}>
-                <Input
-                  width={20}
-                  maxWidth="100%"
-                  maxLength={400}
-                  value={comment}
-                  onChange={setComment}
-                  placeholder={
-                    canDecline
-                      ? 'Причина отказа'
-                      : 'Причина пересмотра или отмены'
-                  }
-                />
+              <ReasonField
+                label={reasonLabel}
+                placeholder="Укажите причину"
+                value={comment}
+                onChange={setComment}
+                maxLength={400}
+              >
                 {!!canDecline && (
                   <Button.Confirm
                     icon="xmark"
-                    ml={1}
                     color="bad"
-                    disabled={!comment.trim()}
+                    {...buttonState(!comment.trim())}
                     confirmContent="Подтвердить отказ"
                     onClick={() =>
                       act('decline_order', {
@@ -328,11 +371,11 @@ export function OrderLine({
                 {!!approvable && (
                   <Button
                     icon="rotate-left"
-                    ml={1}
-                    disabled={!comment.trim()}
+                    {...buttonState(!comment.trim())}
                     onClick={() =>
                       act('return_order', {
                         id: order.id,
+                        offerRevision: order.offerRevision,
                         comment: comment.trim(),
                       })
                     }
@@ -343,9 +386,8 @@ export function OrderLine({
                 {!!cancelable && (
                   <Button.Confirm
                     icon="xmark"
-                    ml={1}
                     color="bad"
-                    disabled={!comment.trim()}
+                    {...buttonState(!comment.trim())}
                     confirmContent="Подтвердить отмену"
                     onClick={() =>
                       act('cancel_order', {
@@ -354,89 +396,18 @@ export function OrderLine({
                       })
                     }
                   >
-                    {cargoOrder && !order.stationStock
+                    {cargoOrder &&
+                    !order.stationStock &&
+                    (!order.requestedPack || !!order.purchased)
                       ? 'Отменить остаток'
                       : 'Отменить позицию'}
                   </Button.Confirm>
                 )}
-              </Box>
+              </ReasonField>
             )}
           </Section>
         </Stack.Item>
       )}
     </Stack>
-  );
-}
-
-function PickupAssignees({
-  id,
-  assignment,
-}: {
-  id: string;
-  assignment: NonNullable<Order['pickupAssignment']>;
-}) {
-  const { act, data } = useBackend<CommandData>();
-  const { assignees, offerRevision } = assignment;
-  const [target, setTarget] = useState('');
-  const candidates = useMemo(
-    () =>
-      data.crew
-        .filter(
-          (member) =>
-            member.canPickup &&
-            !assignees.some((entry) => entry.id === member.id),
-        )
-        .map(crewOption),
-    [data.crew, assignees],
-  );
-
-  return (
-    <Section title="Приёмка на узле">
-      {assignees.length > 0 && (
-        <Stack wrap="wrap" mb={1}>
-          {assignees.map((member) => (
-            <Stack.Item key={member.id}>
-              <Button
-                icon="xmark"
-                tooltip={`Отозвать назначение: ${member.name}`}
-                onClick={() =>
-                  act('revoke_pickup', { id, target: member.id, offerRevision })
-                }
-              >
-                {member.name}
-              </Button>
-            </Stack.Item>
-          ))}
-        </Stack>
-      )}
-      {candidates.length > 0 && (
-        <Stack wrap="wrap" align="center">
-          <Stack.Item grow>
-            <EntrySelect
-              options={candidates}
-              value={target}
-              onChange={setTarget}
-              placeholder="Выберите грузчика"
-              search
-            />
-          </Stack.Item>
-          <Stack.Item>
-            <Button
-              icon="user-plus"
-              disabled={!candidates.some((member) => member.id === target)}
-              onClick={() => {
-                act('assign_pickup', { id, target, offerRevision });
-                setTarget('');
-              }}
-            >
-              Назначить на приёмку
-            </Button>
-          </Stack.Item>
-        </Stack>
-      )}
-      {!assignees.length && !candidates.length && (
-        <Box color="label">Нет доступных грузчиков.</Box>
-      )}
-    </Section>
   );
 }

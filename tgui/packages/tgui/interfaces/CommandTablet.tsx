@@ -36,9 +36,15 @@ export function CommandTablet() {
   const { data } = useBackend<CommandData>();
   if (data.pda) {
     return (
-      <NtosWindow title="Поручения NanoTrasen" width={520} height={540}>
+      <NtosWindow
+        title={
+          data.viewPage === 'tasks' ? 'Поручения и награды' : 'Заказы и закупки'
+        }
+        width={520}
+        height={540}
+      >
         <NtosWindow.Content fitted>
-          <TabletContent />
+          <TabletContent key={data.viewPage} />
         </NtosWindow.Content>
       </NtosWindow>
     );
@@ -72,8 +78,8 @@ function TabletContent() {
 
 function Workspace() {
   const { act, data } = useBackend<CommandData>();
-  const [view, setView] = useState<View>({ page: 'finance' });
   const employee = !!data.pda;
+  const [view, setView] = useState<View>({ page: 'finance' });
   const readOnly = !!data.adjunct;
   const pendingOrders = useMemo(
     () => groupOrders(data.orders ?? []).filter(orderGroupActionLabel).length,
@@ -88,27 +94,20 @@ function Workspace() {
       ).length ?? 0,
     [data.tasks],
   );
-  const personalOrders =
-    employee &&
-    (!!data.orders?.length ||
-      !!data.requestDepartments?.length ||
-      !!data.cargoLogistics);
   const page = employee
-    ? personalOrders && view.page === 'orders'
-      ? 'orders'
-      : 'tasks'
+    ? data.viewPage === 'tasks'
+      ? 'tasks'
+      : 'orders'
     : view.page === 'access' && !data.canAdmin
       ? 'finance'
       : view.page;
-  const visiblePages: Page[] = employee
-    ? ['tasks', 'orders']
-    : (Object.keys(pages) as Page[]).filter(
-        (key) => key !== 'access' || data.canAdmin,
-      );
+  const visiblePages = (Object.keys(pages) as Page[]).filter(
+    (key) => key !== 'access' || data.canAdmin,
+  );
   const serverPage = page === 'finance' && view.payment ? 'payment' : page;
   const loadingPage =
     !employee && data.viewPage && data.viewPage !== serverPage;
-  const historyReference = page === 'history' ? view.reference : undefined;
+  const { reference } = view;
   const requestedView = useRef<{ page?: string; reference?: string }>({
     page: data.viewPage,
   });
@@ -116,14 +115,14 @@ function Workspace() {
     if (
       employee ||
       (requestedView.current.page === serverPage &&
-        requestedView.current.reference === historyReference)
+        requestedView.current.reference === reference)
     ) {
       return;
     }
-    const next = { page: serverPage, reference: historyReference };
+    const next = { page: serverPage, reference };
     requestedView.current = next;
     act('set_view', next);
-  }, [act, employee, serverPage, historyReference]);
+  }, [act, employee, serverPage, reference]);
 
   return (
     <div className="CommandTablet">
@@ -138,7 +137,7 @@ function Workspace() {
         </strong>
         {readOnly && (
           <span className="CommandTablet__readOnly">
-            <Icon name="eye" /> Только просмотр
+            <Icon name="eye" /> Бюджеты доступны для просмотра
           </span>
         )}
         {!!data.deviceId && (
@@ -170,7 +169,7 @@ function Workspace() {
           {data.notice}
         </div>
       )}
-      {(!employee || personalOrders) && (
+      {!employee && (
         <nav className="CommandTablet__nav" aria-label="Разделы планшета">
           {visiblePages.map((key) => {
             const count =
@@ -179,12 +178,6 @@ function Workspace() {
                 : key === 'tasks'
                   ? pendingTasks
                   : 0;
-            const label =
-              employee && key === 'orders'
-                ? data.cargoLogistics
-                  ? 'Снабжение'
-                  : 'Мои заявки'
-                : pages[key].label;
             return (
               <button
                 type="button"
@@ -193,7 +186,7 @@ function Workspace() {
                 onClick={() => setView({ page: key })}
               >
                 <Icon name={pages[key].icon} />
-                <span>{label}</span>
+                <span>{pages[key].label}</span>
                 {count > 0 && (
                   <span
                     className="CommandTablet__count"

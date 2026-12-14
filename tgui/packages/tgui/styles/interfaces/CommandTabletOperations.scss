@@ -87,7 +87,7 @@
 
   .CommandTabletOps__orderRow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 18rem) auto;
     gap: 0.35rem 1rem;
     align-items: center;
     width: 100%;
@@ -115,6 +115,8 @@
 
   .CommandTabletOps__orderMeta {
     display: block;
+    font-size: var(--tablet-small);
+    margin-top: 0.2rem;
     color: var(--tablet-muted);
   }
 
@@ -124,6 +126,64 @@
     align-items: center;
     gap: 0.35rem;
     margin-bottom: 0.35rem;
+
+    &[data-catalog='true'] {
+      padding: 0.5rem 0.65rem;
+      background: var(--tablet-surface);
+    }
+  }
+
+  .CommandTabletOps__catalogCost {
+    grid-column: 1 / -1;
+  }
+
+  .CommandTabletOps__catalog {
+    --tab-background-selected: var(--tablet-raised);
+    --tab-color-selected: var(--tablet-accent);
+    overflow-wrap: anywhere;
+
+    > .Section__rest {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .Tabs.Tabs--vertical {
+      margin: 0;
+      padding: 0;
+    }
+
+    .Tab { padding-block: 0.4rem; }
+    .Tab__text { min-width: 0; }
+  }
+
+  .CommandTabletOps__product {
+    padding: 0.35rem;
+    border-bottom: var(--border-thickness-tiny) solid var(--tablet-line);
+  }
+
+  .CommandTabletOps__productInfo.Button {
+    --button-color-transparent: var(--color-text);
+    padding: 0.25rem;
+    white-space: normal;
+    line-height: 1.4;
+
+    .Button__content {
+      display: grid;
+      grid-template-columns: 2.7rem minmax(0, 1fr) auto;
+      gap: 0.5rem;
+      align-items: center;
+      text-align: left;
+    }
+  }
+
+  .CommandTabletOps__productContents {
+    padding: 0.5rem 0.75rem 0.25rem;
+    background: var(--tablet-surface);
+    font-variant-numeric: tabular-nums;
+
+    .Stack + .Stack {
+      border-top: var(--border-thickness-tiny) solid var(--tablet-line);
+    }
   }
 
   .CommandTabletOps__editLine {
@@ -140,17 +200,25 @@
     &:disabled { color: var(--tablet-muted); cursor: default; }
   }
 
+  .CommandTabletOps__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
   .CommandTabletOps__lineList {
-    margin-top: 0.75rem;
-    max-height: 17rem;
+    max-height: 22rem;
+    scroll-padding-top: 2.75rem;
     overflow-y: auto;
+    font-variant-numeric: tabular-nums;
   }
 
   .CommandTabletOps__lineRow {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    align-items: baseline;
+    gap: 0.25rem 0.8rem;
     width: 100%;
     padding: 0.45rem 0.65rem;
     border: 0;
@@ -158,8 +226,39 @@
     background: transparent;
     color: var(--color-text);
     font: inherit;
-    text-align: left;
+    text-align: right;
     overflow-wrap: anywhere;
+
+    > :first-child { text-align: left; }
+  }
+
+  .CommandTabletOps__lineList[data-prices='true'] .CommandTabletOps__lineRow {
+    grid-template-columns: minmax(0, 1fr) 6rem minmax(12rem, 27%);
+  }
+
+  .CommandTabletOps__columns {
+    position: sticky;
+    top: 0;
+    background: var(--tablet-surface);
+    color: var(--tablet-muted);
+    font-size: var(--tablet-small);
+  }
+
+  .CommandTabletOps__total {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-top: 0.75rem;
+    color: var(--tablet-muted);
+    font-size: var(--tablet-small);
+
+    strong {
+      margin-left: auto;
+      color: var(--color-text);
+      font-size: 1.333rem;
+      text-align: right;
+    }
   }
 
   button.CommandTabletOps__lineRow {
@@ -167,6 +266,58 @@
     &:hover, &[aria-pressed='true'] { background: var(--tablet-raised); }
     &[aria-pressed='true'] { box-shadow: inset 0.2rem 0 var(--tablet-accent); }
     &:focus-visible { outline: 0.15rem solid var(--tablet-accent); outline-offset: -0.15rem; }
+  }
+
+  .CommandTabletOps__hubList {
+    max-height: 17rem;
+    overflow-y: auto;
+    background: var(--tablet-surface);
+
+    .Button {
+      --button-background-default: var(--tablet-surface);
+      --adjust-color: 0;
+      display: block;
+      margin: 0;
+      border-radius: 0;
+      border-bottom: var(--border-thickness-tiny) solid var(--tablet-line);
+      padding: 0.3rem 0.6rem;
+      white-space: normal;
+      text-align: left;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .Button--selected {
+      --button-color: var(--tablet-accent);
+      --button-background-selected: color-mix(in srgb, var(--tablet-surface) 86%, var(--tablet-accent));
+      --adjust-hover: 0;
+      box-shadow: inset 0.2rem 0 var(--tablet-accent);
+    }
+
+    .Button:focus-visible {
+      outline: 0.15rem solid var(--tablet-accent);
+      outline-offset: -0.15rem;
+    }
+  }
+
+  .CommandTabletOps__hubList .CommandTabletOps__hubLine {
+    padding-block: 0.5rem;
+  }
+
+  .CommandTabletOps__hubColumns,
+  .CommandTabletOps__hubOffer .Button__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8.5rem 7.5rem;
+    align-items: center;
+    column-gap: 0.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    > :first-child { text-align: left; }
+  }
+
+  .CommandTabletOps__hubColumns {
+    padding-inline: 0.6rem;
   }
 
   .CommandTabletOps__pickup {
@@ -180,12 +331,16 @@
 
   .CommandTabletOps__route {
     display: grid;
-    grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
-    gap: 1rem;
-    align-items: center;
-    padding: 0.65rem 0.8rem;
-    background: var(--tablet-raised);
-    overflow-wrap: anywhere;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+    margin: 0 0 1rem;
+
+    dt {
+      color: var(--tablet-muted);
+      font-size: var(--tablet-small);
+    }
+
+    dd { margin: 0; }
   }
 
   @media (max-width: 46rem) {
@@ -204,6 +359,19 @@
 
     .CommandTabletOps__orderInfo {
       grid-column: 1 / -1;
+    }
+
+    .CommandTabletOps__orderMeta {
+      margin-top: 0;
+    }
+
+    .CommandTabletOps__lineList[data-prices='true'] .CommandTabletOps__lineRow {
+      grid-template-columns: minmax(0, 1fr) 5rem 11.5rem;
+    }
+
+    .CommandTabletOps__route {
+      gap: 0.35rem 1rem;
+      margin-bottom: 0.65rem;
     }
   }
 }

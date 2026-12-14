@@ -122,7 +122,7 @@ export function Finance(props: {
           ) : (
             <Box color="label">Для вашей роли нет доступных счетов.</Box>
           )}
-          {canPay && (
+          {(canPay || !!data.requestDepartments?.length) && (
             <Stack mt={1} wrap="wrap">
               <Stack.Item>
                 <Button
@@ -133,17 +133,19 @@ export function Finance(props: {
                   Новая заявка
                 </Button>
               </Stack.Item>
-              <Stack.Item>
-                <Button
-                  icon="right-left"
-                  onClick={() => setPayment('transfer')}
-                >
-                  Перевод
-                </Button>
-                <Button icon="award" onClick={() => setPayment('bonus')}>
-                  Премия
-                </Button>
-              </Stack.Item>
+              {canPay && (
+                <Stack.Item>
+                  <Button
+                    icon="right-left"
+                    onClick={() => setPayment('transfer')}
+                  >
+                    Перевод
+                  </Button>
+                  <Button icon="award" onClick={() => setPayment('bonus')}>
+                    Премия
+                  </Button>
+                </Stack.Item>
+              )}
             </Stack>
           )}
         </Section>

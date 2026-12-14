@@ -61,6 +61,9 @@
 ///from /datum/bank_account/pay_debt(), after a portion or all the debt has been paid.
 #define COMSIG_BANK_ACCOUNT_DEBT_PAID "bank_account_debt_paid"
 
+/// From /datum/bank_account when its balance or reserved credits change: ()
+#define COMSIG_BANK_ACCOUNT_FUNDS_CHANGED "bank_account_funds_changed"
+
 ///from /datum/component/on_hit_effect/send_signal(): (user, target, hit_zone)
 #define COMSIG_ON_HIT_EFFECT "comsig_on_hit_effect"
 

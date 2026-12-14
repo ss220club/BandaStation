@@ -72,12 +72,12 @@
 			"debt" = account.account_debt,
 			"history" = account.transaction_history,
 			"ledger" = account.command_tablet_history,
-			"reserved" = account.command_tablet_reserved,
+			"reserved" = account.reserved_credits,
 		)
 		account.account_debt = 0
 		account.transaction_history = account.transaction_history?.Copy()
 		account.command_tablet_history = list()
-		account.command_tablet_reserved = 0
+		account.reserved_credits = 0
 	core = allocate(/obj/machinery/trade_hub_core/industrial/trade_hub_test)
 	core.hub_id = "unit_test_[REF(src)]"
 	input_pad = allocate(/obj/machinery/trade_hub_pad/input, get_step(run_loc_floor_bottom_left, NORTH))
@@ -101,7 +101,7 @@
 		account.account_debt = snapshot["debt"]
 		account.transaction_history = snapshot["history"]
 		account.command_tablet_history = snapshot["ledger"]
-		account.command_tablet_reserved = snapshot["reserved"]
+		account.reserved_credits = snapshot["reserved"]
 	account_snapshots = null
 	SSshuttle.order_number = original_order_number
 	SSshuttle.shuttle_purchase_requirements_met = original_purchase_requirements
@@ -240,11 +240,11 @@
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, price - 1, "A rejected unaffordable purchase changed the balance.")
 	TEST_ASSERT_EQUAL(core.stock[pack_type], 3, "A rejected unaffordable purchase consumed stock.")
 	cargo_account.account_balance = price
-	TEST_ASSERT(cargo_account.command_tablet_reserve(1), "The fixture could not reserve one credit.")
+	TEST_ASSERT(cargo_account.reserve_credits(1), "The fixture could not reserve one credit.")
 	TEST_ASSERT(!core.buy("[pack_type]"), "An ordinary order bypassed a department reserve.")
-	TEST_ASSERT_EQUAL(cargo_account.account_balance, price, "A rejected order spent reserved credits.")
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, price - 1, "A rejected order spent reserved credits.")
 	TEST_ASSERT_EQUAL(core.stock[pack_type], 3, "A rejected order consumed stock.")
-	TEST_ASSERT(cargo_account.command_tablet_release(1), "The fixture could not release the reserved credit.")
+	TEST_ASSERT(cargo_account.release_credits(1), "The fixture could not release the reserved credit.")
 	var/turf/output_tile = get_turf(output_pad)
 	output_pad.forceMove(unpowered_tile)
 	output_pad.power_change()

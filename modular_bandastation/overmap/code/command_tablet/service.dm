@@ -1,4 +1,5 @@
 #define COMMAND_TABLET_CAPTAIN "captain"
+#define COMMAND_TABLET_PERSONAL "personal"
 #define COMMAND_TABLET_ADJUTANT "adjunct"
 #define COMMAND_TABLET_JUSTICE "justice"
 #define COMMAND_TABLET_REPRESENTATIVE "representative"
@@ -214,7 +215,6 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					assignments -= record_ref
 		assignments[target_ref] = role
 	record_event(revoke ? "Доступ отозван" : "Роль назначена", role_names[role], actor.name, target.name)
-	refresh_tablets()
 	return TRUE
 
 /datum/command_tablet_service/proc/record_event(event, reason, actor, target, reference)
@@ -226,15 +226,33 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 		"to" = target,
 		"reference" = reference,
 	))
+	refresh_tablets()
 
-/datum/command_tablet_service/proc/refresh_tablets()
+/// Notify potential viewers on any page with counters. The session rechecks visibility when building the update.
+/datum/command_tablet_service/proc/refresh_tablets(page, datum/command_tablet_order/order, datum/command_tablet_task/task)
 	for(var/serial in tablets)
 		var/datum/weakref/entry = tablets[serial]
 		var/obj/item/command_tablet/tablet = entry.resolve()
-		if(tablet)
-			SStgui.update_uis(tablet)
+		if(!length(tablet?.open_uis) || tablet.refresh_timer)
+			continue
+		var/datum/command_tablet_session/session = tablet.session
+		if(page && session.view_page != page)
+			continue
+		var/role = session.signed_role
+		if((order || task) && role != COMMAND_TABLET_CAPTAIN && role != COMMAND_TABLET_ADJUTANT)
+			var/datum/record/crew/member = session.record_ref?.resolve()
+			if(!member)
+				continue
+			if(task && !task.can_manage(member, role) && !task.is_assignee(member, role))
+				continue
+			// A review event can precede forwarding the order to its supplier within the same tick.
+			if(order && role != order.supplier_role && !can_manage_order_budget(role, order.department_id))
+				var/member_id = REF(member)
+				if(member_id != order.requester_ref && member_id != order.recipient_ref)
+					continue
+		tablet.queue_refresh()
 
-/datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE)
+/datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE, program_name)
 	var/datum/mind/mind = record_mind(record)
 	var/mob/living/current = mind?.current
 	if(!current)
@@ -247,12 +265,12 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					continue
 				current.playsound_local(get_turf(tablet), 'sound/machines/beep/twobeep_high.ogg', 50, FALSE, pressure_affected = FALSE)
 				break
-	else
+	else if(program_name)
+		// Mark the app without broadcasting order contents or task text to nearby players.
 		for(var/obj/item/modular_computer/pda/pda in current.contents)
-			var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name("command_tasks")
-			if(program?.alert_able && pda.get_ntnet_status())
-				pda.alert_call(program, message)
-				return
+			var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name(program_name)
+			if(program && program != pda.active_program && pda.get_ntnet_status())
+				program.alert_pending = TRUE
 	to_chat(current, span_notice("Командный планшет: [message]"))
 
 /datum/command_tablet_service/proc/new_id()

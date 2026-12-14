@@ -5,9 +5,9 @@
 /datum/bank_account
 	///Name listed on the account, reflected on the ID card.
 	var/account_holder = "Rusty Venture"
-	///How many credits are currently held in the bank account.
+	/// Credits available to spend, including for machines that read the balance directly.
 	var/account_balance = 0
-	/// Personal funds held outside the spendable balance until a booking is settled or cancelled.
+	/// Credits held for pending purchases, rewards and rides until settlement or cancellation.
 	var/reserved_credits = 0
 	///How many mining points (shaft miner credits) is held in the bank account, used for mining vendors.
 	var/mining_points = 0
@@ -127,6 +127,8 @@
 				SSeconomy.bank_accounts_by_job[account_job.type] -= src
 		if(NAMEOF(src, account_balance))
 			add_log_to_history(var_value - old_balance, "Nanotrasen: Moderator Action")
+			if(. && old_balance != account_balance)
+				SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
 
 /**
  * Sets the bank_account to behave as though a CRAB-17 event is happening.
@@ -149,14 +151,35 @@
 		//overwrite the slots event.
 		card_holder.add_mood_event(SLOTS_MOOD_CATEGORY, /datum/mood_event/slots/all_gone)
 
-/**
- * Returns TRUE if a bank account has more than or equal to the amount, amt.
- * Otherwise returns false.
- * Arguments:
- * * amount - the quantity of credits that will be reconciled with the account balance.
- */
-/datum/bank_account/proc/has_money(amount)
+/// Holds still belong to the account until a payment is posted.
+/datum/bank_account/proc/total_balance()
+	return account_balance + reserved_credits
+
+/// Ordinary payments use only the spendable balance. Holds are always in whole credits.
+/datum/bank_account/proc/has_money(amount, from_reserved = FALSE)
+	if(from_reserved)
+		return IS_FINITE(amount) && amount > 0 && ISINTEGER(amount) && reserved_credits >= amount
 	return account_balance >= amount
+
+/// Move credits out of circulation without recording a payment.
+/datum/bank_account/proc/reserve_credits(amount)
+	SHOULD_CALL_PARENT(TRUE)
+	if(!IS_FINITE(amount) || amount <= 0 || !ISINTEGER(amount) || !has_money(amount))
+		return FALSE
+	account_balance -= amount
+	reserved_credits += amount
+	SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
+	return TRUE
+
+/// Releasing a hold is not income and must not trigger debt collection.
+/datum/bank_account/proc/release_credits(amount)
+	SHOULD_CALL_PARENT(TRUE)
+	if(!has_money(amount, from_reserved = TRUE))
+		return FALSE
+	reserved_credits -= amount
+	account_balance += amount
+	SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
+	return TRUE
 
 /**
  * Adjusts the balance of a bank_account as well as sanitizes the numerical input.
@@ -168,14 +191,19 @@
  * * source - the source of funds, as displayed in the department ledger
  * * recipient - the recipient, as displayed in the department ledger
  * * id - the shared operation identifier in the department ledger
+ * * from_reserved - debit an existing hold directly, without making it spendable first
  */
-/datum/bank_account/proc/adjust_money(amount, reason, operation_type, actor, source, recipient, id)
-	if((amount < 0 && has_money(-amount)) || amount > 0)
+/datum/bank_account/proc/adjust_money(amount, reason, operation_type, actor, source, recipient, id, from_reserved = FALSE)
+	SHOULD_CALL_PARENT(TRUE)
+	if((amount < 0 && has_money(-amount, from_reserved)) || (amount > 0 && !from_reserved))
 		var/debt_collected = 0
 		if(account_debt > 0 && amount > 0)
 			// A fractional credit (e.g. half a taxi fare) cannot cover a larger rounded deduction.
 			debt_collected = min(ceil(amount * DEBT_COLLECTION_COEFF), account_debt, amount)
-		account_balance += amount - debt_collected
+		if(from_reserved)
+			reserved_credits += amount
+		else
+			account_balance += amount - debt_collected
 		var/datum/bank_account/department/department = astype(src)
 		if(department)
 			var/list/entry = department.command_tablet_record(amount - debt_collected, reason, operation_type, actor, source, recipient, id)
@@ -185,6 +213,7 @@
 			add_log_to_history(amount, reason)
 		if(debt_collected)
 			pay_debt(debt_collected, FALSE)
+		SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
 		return TRUE
 	return FALSE
 
@@ -210,9 +239,10 @@
  * * operation_type - the category to show in the department ledger
  * * actor - the officer named in the department ledger
  * * id - the shared operation identifier in the department ledger
+ * * from_reserved - debit an existing hold directly, without making it spendable first
  */
-/datum/bank_account/proc/transfer_money(datum/bank_account/from, amount, transfer_reason, operation_type, actor, id)
-	if(QDELETED(from) || !IS_FINITE(amount) || amount < 0 || !from.has_money(amount))
+/datum/bank_account/proc/transfer_money(datum/bank_account/from, amount, transfer_reason, operation_type, actor, id, from_reserved = FALSE)
+	if(QDELETED(from) || !IS_FINITE(amount) || amount < 0 || !from.has_money(amount, from_reserved))
 		return FALSE
 	if(!amount)
 		return TRUE
@@ -228,7 +258,7 @@
 		if(id && operation_type && !IS_DEPARTMENTAL_ACCOUNT(src))
 			reason_to = "[operation_type] №[id]. Отправитель — [from.account_holder]. [transfer_reason]"
 	operation_type ||= "transfer"
-	if(!from.adjust_money(-amount, reason_from, operation_type, actor, from.account_holder, account_holder, id))
+	if(!from.adjust_money(-amount, reason_from, operation_type, actor, from.account_holder, account_holder, id, from_reserved))
 		return FALSE
 	adjust_money(amount, reason_to, operation_type, actor, from.account_holder, account_holder, id)
 	SSblackbox.record_feedback("amount", "credits_transferred", amount)
@@ -363,8 +393,6 @@
 	account_holder = "Guild Credit Agency"
 	var/department_id = "REPLACE_ME"
 	add_to_accounts = FALSE
-	/// Credits held for approved department purchases, included in the balance but unavailable to other debits.
-	var/command_tablet_reserved = 0
 	/// Uncapped ledger of this round's department operations.
 	var/list/command_tablet_history = list()
 
@@ -375,32 +403,6 @@
 	SSeconomy.departmental_accounts += src
 	command_tablet_record(budget, "Стартовое начисление", "opening", source = "Нанотрейзен", recipient = account_holder)
 
-/datum/bank_account/department/has_money(amount)
-	return account_balance - command_tablet_reserved >= amount
-
-/// Hold credits without altering the balance.
-/datum/bank_account/department/proc/command_tablet_reserve(amount)
-	if(!IS_FINITE(amount) || amount <= 0 || amount != round(amount) || !has_money(amount))
-		return FALSE
-	command_tablet_reserved += amount
-	return TRUE
-
-/// Make unused reserved credits available again.
-/datum/bank_account/department/proc/command_tablet_release(amount)
-	if(!IS_FINITE(amount) || amount <= 0 || amount != round(amount) || amount > command_tablet_reserved)
-		return FALSE
-	command_tablet_reserved -= amount
-	return TRUE
-
-/// Settle a purchase using its reserved credits instead of the available balance.
-/datum/bank_account/department/proc/command_tablet_charge_reserved(amount, reason)
-	if(account_balance < amount || !command_tablet_release(amount))
-		return FALSE
-	if(adjust_money(-amount, reason, "purchase", source = account_holder))
-		return TRUE
-	command_tablet_reserved += amount
-	return FALSE
-
 /// Append an operation to this department's round ledger and return the new entry.
 /datum/bank_account/department/proc/command_tablet_record(amount, reason, operation_type, actor, source, recipient, id)
 	var/list/entry = list(
@@ -408,7 +410,7 @@
 		"type" = operation_type || (amount < 0 ? "expense" : "income"),
 		"amount" = amount,
 		"reason" = reason || (amount < 0 ? "Списание" : "Поступление"),
-		"balance" = account_balance,
+		"balance" = total_balance(),
 		"account" = department_id,
 		"id" = id,
 		"actor" = actor,
@@ -424,17 +426,17 @@
 	if(. && var_name == NAMEOF(src, account_balance) && old_balance != account_balance)
 		command_tablet_record(account_balance - old_balance, "Изменение баланса администратором", "admin")
 
-/datum/bank_account/department/adjust_money(amount, reason, operation_type, actor, source, recipient, id)
+/datum/bank_account/department/adjust_money(amount, reason, operation_type, actor, source, recipient, id, from_reserved = FALSE)
 	. = ..()
 	if(!.)
 		return
 
-	SSblackbox.record_feedback("amount", "[department_id]_balance", account_balance, world.time) //Provides the cargo balance alongside a timestamp for comparison afterwards.
+	SSblackbox.record_feedback("amount", "[department_id]_balance", total_balance(), world.time) //Provides the cargo balance alongside a timestamp for comparison afterwards.
 	if(department_id != ACCOUNT_CAR)
 		return
 
 	// If we're under (or equal) 3 crates woth of money (600?) in the cargo department, we unlock the scrapheap, which gives us a buncha money. Useful in an emergency?
-	if(account_balance >= CARGO_CRATE_VALUE * 3)
+	if(total_balance() >= CARGO_CRATE_VALUE * 3)
 		return
 	// We only allow people to actually buy the shuttle once the round gets going - otherwise you'd just be able to do it roundstart (Not really intended)
 	var/minimum_allowed_purchase_time = (CONFIG_GET(number/shuttle_refuel_delay) * 0.6)

@@ -26,6 +26,8 @@
     flex-wrap: wrap;
     gap: 0.3rem;
     margin-bottom: 0.9rem;
+
+    .Button { margin: 0; }
   }
 
   &__task,
@@ -63,7 +65,7 @@
   }
 
   &__task {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 13rem) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto;
   }
 
   &__assignment {
@@ -75,7 +77,24 @@
     display: block;
     margin-top: 0.2rem;
     color: var(--tablet-muted);
-    font-size: 0.96em;
+    font-size: var(--tablet-small);
+  }
+
+  &__reward {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__detail .LabeledList__cell {
+    padding-block: 0.15rem;
+  }
+
+  &__report {
+    padding: 0.85rem;
+    margin-bottom: 0.75rem;
+    background: var(--tablet-surface);
+    font-variant-numeric: tabular-nums;
   }
 
   &__device {
@@ -95,6 +114,7 @@
 
     dt {
       color: var(--tablet-muted);
+      font-size: var(--tablet-small);
     }
 
     dd {
@@ -119,6 +139,8 @@
 
   &__history .Table__row > .Table__cell {
     padding-inline: 0.6rem;
+
+    &:first-child { white-space: nowrap; }
   }
 
   &__history .candystripe > td {
@@ -165,7 +187,7 @@
 
     &__history .Table__row {
       display: grid;
-      grid-template-columns: 4.75rem minmax(0, 1fr);
+      grid-template-columns: 5.5rem minmax(0, 1fr);
       align-items: baseline;
     }
 
@@ -214,7 +236,7 @@
     }
   }
 
-  @media (max-width: 28em) {
+  @media (max-width: 29em) {
     &__task,
     &__assignment {
       grid-template-columns: minmax(0, 1fr) 1rem;

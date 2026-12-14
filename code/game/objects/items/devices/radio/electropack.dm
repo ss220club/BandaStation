@@ -77,8 +77,8 @@
 		L.Paralyze(100)
 
 	if(master)
-		if(isassembly(master))
-			var/obj/item/assembly/master_as_assembly = master
+		var/obj/item/assembly/master_as_assembly = master
+		if(istype(master_as_assembly))
 			master_as_assembly.pulsed()
 		master.receive_signal()
 
