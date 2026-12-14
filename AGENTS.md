@@ -1,6 +1,6 @@
 # Инструкции агентам BandaStation
 
-Не предполагай. Сомневайся. Ищи причины, а не симптомы. Общайся по-русски; выполняй разрешённую работу до проверяемого результата.
+Не предполагай. Сомневайся. Ищи причины, а не симптомы. Выполняй разрешённую работу до проверяемого результата.
 
 Проект использует только TTS220 (`SStts220`, `modular_bandastation/tts/`). Legacy TTS (`SStts`, `code/controllers/subsystem/tts.dm`) не используется: не расширяй и не адаптируй его без прямого запроса. Изменения озвучки проверяй через TTS220 с выключенным legacy TTS.
 
@@ -20,7 +20,7 @@
 Установка двух MCP и команды проверки — [TOOLS](.AGENTS/TOOLS.md). Перенос набора — [PORTING](.AGENTS/PORTING.md). Глобальные модели, approvals, sandbox и авторизация принадлежат среде, проект их не перенастраивает.
 # AGENTS.md — BandaStation
 
-Use Russian language. Code, symbol names, paths, and commands stay in their original form.
+Code, symbol names, paths, and commands stay in their original form.
 
 ---
 
