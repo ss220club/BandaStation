@@ -25,7 +25,6 @@
 /area/shuttle/overmap_ship/trurl/armory)
 "ab" = (
 /obj/machinery/computer/overmap_dock_controller/medium{
-	dir = 2;
 	dock_name = "Трурль — причал M-1";
 	site_id = "trurl_m1";
 	name = "Контроллер причала M Трурля"
@@ -480,9 +479,7 @@
 /turf/open/floor/carpet/green,
 /area/shuttle/overmap_ship/trurl/srt)
 "bd" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
+/obj/effect/turf_decal/stripes/line,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible/layer4,
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
 	dir = 8;
@@ -565,7 +562,9 @@
 /obj/structure/overmap_autocannon_barrel/capital/muzzle{
 	dir = 4
 	},
-/obj/structure/fans/tiny,
+/obj/machinery/atmos_shield_gen/active{
+	dir = 1
+	},
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/trurl/ferry)
 "bn" = (
@@ -747,8 +746,7 @@
 	pixel_y = 6
 	},
 /obj/item/storage/pill_bottle/mutadone{
-	pixel_x = 9;
-	pixel_y = 0
+	pixel_x = 9
 	},
 /obj/item/storage/pill_bottle/stimulant{
 	pixel_x = 11;
@@ -1388,10 +1386,6 @@
 /obj/machinery/duct,
 /turf/open/floor/iron/dark/textured_half,
 /area/shuttle/overmap_ship/trurl/hallway)
-"dl" = (
-/obj/structure/fans/tiny,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/trurl/ferry)
 "dm" = (
 /obj/effect/turf_decal/siding/wood/end{
 	dir = 1
@@ -1817,9 +1811,7 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/trurl/maintance)
 "ex" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
+/obj/effect/turf_decal/stripes/line,
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
 	dir = 8;
 	pipe_color = "#00FFFF";
@@ -2472,10 +2464,7 @@
 	pixel_y = -3;
 	req_access = list("cent_captain")
 	},
-/obj/structure/window/reinforced/spawner/directional/south{
-	pixel_x = 0;
-	pixel_y = 0
-	},
+/obj/structure/window/reinforced/spawner/directional/south,
 /obj/item/toy/figure/dsquad{
 	pixel_x = 14;
 	pixel_y = 5;
@@ -3014,7 +3003,6 @@
 	shuttle_id = "overmap_trurl";
 	ship_class = "capital";
 	can_land = 0;
-	dir = 1;
 	spawn_sector_x = 1100;
 	spawn_sector_y = 100
 	},
@@ -3172,7 +3160,6 @@
 	},
 /obj/structure/light_fake/small/directional/east,
 /obj/item/toy/figure/qm{
-	pixel_x = 0;
 	pixel_y = -6;
 	name = "Уолтер";
 	desc = "Он найдет вас и доставит вам Депешу.";
@@ -4231,8 +4218,7 @@
 	pixel_y = -4
 	},
 /obj/item/bodybag/bluespace{
-	pixel_x = -9;
-	pixel_y = 0
+	pixel_x = -9
 	},
 /obj/item/bodybag/bluespace{
 	pixel_x = -9;
@@ -4406,8 +4392,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/item/reagent_containers/syringe/lethal/execution{
-	pixel_x = 5;
-	pixel_y = 0
+	pixel_x = 5
 	},
 /obj/item/reagent_containers/syringe/bioterror{
 	pixel_x = 8;
@@ -4627,7 +4612,6 @@
 /obj/effect/turf_decal/siding/wood/end,
 /obj/structure/transmitter/centcom{
 	display_name = "Центральное Командование";
-	pixel_x = 0;
 	pixel_y = 6
 	},
 /turf/open/floor/wood,
@@ -4670,8 +4654,7 @@
 	pixel_y = 9
 	},
 /obj/item/storage/toolbox/mechanical{
-	pixel_x = 6;
-	pixel_y = 0
+	pixel_x = 6
 	},
 /obj/item/extinguisher/mini{
 	pixel_x = -9;
@@ -5461,8 +5444,7 @@
 	},
 /obj/structure/table/reinforced,
 /obj/item/storage/medkit/toxin{
-	pixel_x = -5;
-	pixel_y = 0
+	pixel_x = -5
 	},
 /obj/item/storage/medkit/brute{
 	pixel_y = 4;
@@ -5477,8 +5459,7 @@
 	pixel_y = 12
 	},
 /obj/item/storage/medkit/toxin{
-	pixel_x = 10;
-	pixel_y = 0
+	pixel_x = 10
 	},
 /obj/item/storage/medkit/brute{
 	pixel_y = 4;
@@ -6115,8 +6096,7 @@
 	pixel_y = -6
 	},
 /obj/item/storage/belt/utility/full/powertools{
-	pixel_x = -7;
-	pixel_y = 0
+	pixel_x = -7
 	},
 /turf/open/floor/iron/smooth_large,
 /area/shuttle/overmap_ship/trurl/armory)
@@ -6672,8 +6652,7 @@
 	pixel_y = 6
 	},
 /obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = 11;
-	pixel_y = 0
+	pixel_x = 11
 	},
 /obj/item/tank/internals/emergency_oxygen/double{
 	pixel_x = 11;
@@ -6684,8 +6663,7 @@
 	pixel_y = -6
 	},
 /obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = -1;
-	pixel_y = 0
+	pixel_x = -1
 	},
 /obj/item/tank/internals/emergency_oxygen/double{
 	pixel_x = -1;
@@ -6744,8 +6722,7 @@
 "ta" = (
 /obj/structure/table/reinforced,
 /obj/item/bodybag/environmental/nanotrasen{
-	pixel_x = -8;
-	pixel_y = 0
+	pixel_x = -8
 	},
 /obj/item/bodybag/environmental/nanotrasen{
 	pixel_y = 8;
@@ -8495,19 +8472,15 @@
 	},
 /obj/structure/table/reinforced,
 /obj/item/storage/medkit/tactical/premium{
-	pixel_y = -1;
-	pixel_x = 0
+	pixel_y = -1
 	},
 /obj/item/storage/medkit/tactical{
-	pixel_y = 7;
-	pixel_x = 0
+	pixel_y = 7
 	},
 /obj/item/storage/medkit/tactical{
-	pixel_y = 11;
-	pixel_x = 0
+	pixel_y = 11
 	},
 /obj/item/storage/medkit/tactical{
-	pixel_x = 0;
 	pixel_y = 15
 	},
 /turf/open/floor/iron/smooth_large,
@@ -9203,12 +9176,10 @@
 	pixel_y = 3
 	},
 /obj/item/storage/lockbox/loyalty{
-	pixel_x = -7;
-	pixel_y = 0
+	pixel_x = -7
 	},
 /obj/item/storage/lockbox/loyalty{
-	pixel_x = 8;
-	pixel_y = 0
+	pixel_x = 8
 	},
 /turf/open/floor/iron/smooth,
 /area/shuttle/overmap_ship/trurl/armory)
@@ -9266,6 +9237,12 @@
 	dir = 8
 	},
 /area/shuttle/overmap_ship/trurl/hallway)
+"AU" = (
+/obj/structure/overmap_autocannon_barrel/capital/muzzle{
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/trurl/ferry)
 "AV" = (
 /obj/structure/cable/layer1,
 /obj/machinery/atmospherics/components/unary/ship_engine_heater/layer4,
@@ -10322,11 +10299,9 @@
 	},
 /obj/structure/table/reinforced,
 /obj/item/storage/medkit/advanced{
-	pixel_y = 0;
 	pixel_x = -6
 	},
 /obj/item/storage/medkit/advanced{
-	pixel_y = 0;
 	pixel_x = 8
 	},
 /obj/item/storage/medkit/regular{
@@ -12857,9 +12832,7 @@
 /turf/open/floor/carpet/black,
 /area/shuttle/overmap_ship/trurl/courtroom)
 "Lt" = (
-/obj/machinery/atmospherics/pipe/multiz/dark/visible/layer4{
-	dir = 2
-	},
+/obj/machinery/atmospherics/pipe/multiz/dark/visible/layer4,
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/trurl/reactor)
 "Lu" = (
@@ -12942,9 +12915,7 @@
 	},
 /area/shuttle/overmap_ship/trurl/hallway)
 "LB" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
+/obj/effect/turf_decal/stripes/line,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible,
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
@@ -14305,6 +14276,13 @@
 	},
 /turf/open/floor/engine/airless,
 /area/shuttle/overmap_ship/trurl/exterior)
+"PJ" = (
+/obj/structure/overmap_autocannon_barrel/capital/muzzle{
+	dir = 4
+	},
+/obj/machinery/atmos_shield_gen/active,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/trurl/ferry)
 "PM" = (
 /obj/effect/turf_decal/stripes/end{
 	dir = 1
@@ -15952,21 +15930,16 @@
 	pixel_y = 14
 	},
 /obj/machinery/recharger{
-	pixel_x = -9;
-	pixel_y = 0
+	pixel_x = -9
 	},
 /obj/machinery/recharger{
-	pixel_x = 9;
-	pixel_y = 0
+	pixel_x = 9
 	},
 /obj/effect/turf_decal/stripes/line{
 	dir = 1
 	},
 /obj/effect/turf_decal/stripes/line,
-/obj/machinery/recharger{
-	pixel_x = 0;
-	pixel_y = 0
-	},
+/obj/machinery/recharger,
 /turf/open/floor/iron/smooth_large,
 /area/shuttle/overmap_ship/trurl/armory)
 "Vl" = (
@@ -16776,9 +16749,7 @@
 /turf/open/floor/iron/smooth,
 /area/shuttle/overmap_ship/trurl/armory)
 "Xz" = (
-/obj/machinery/atmospherics/pipe/multiz/dark/hidden/layer4{
-	dir = 2
-	},
+/obj/machinery/atmospherics/pipe/multiz/dark/hidden/layer4,
 /turf/closed/indestructible/riveted,
 /area/shuttle/overmap_ship/trurl/engine)
 "XA" = (
@@ -17389,10 +17360,7 @@
 /turf/open/floor/wood/large,
 /area/shuttle/overmap_ship/trurl/cabin)
 "YY" = (
-/obj/machinery/deepfryer{
-	pixel_x = 0;
-	pixel_y = 0
-	},
+/obj/machinery/deepfryer,
 /turf/open/floor/iron,
 /area/shuttle/overmap_ship/trurl/bar)
 "Za" = (
@@ -55922,18 +55890,18 @@ fq
 fq
 cF
 cF
-bm
-dl
-bm
-dl
+PJ
+FS
+AU
+FS
 bm
 cF
 iN
 cF
-bm
-dl
-bm
-dl
+PJ
+FS
+AU
+FS
 bm
 cF
 Eb

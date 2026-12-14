@@ -147,13 +147,13 @@
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
 "at" = (
-/obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/light/directional/south,
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
 	dir = 4
 	},
 /obj/structure/sign/warning/vacuum/directional/south,
+/obj/structure/cable,
 /turf/open/floor/iron/dark/textured,
 /area/shuttle/overmap_ship/nt_patrol/eva)
 "au" = (
@@ -305,6 +305,7 @@
 	req_one_access = list()
 	},
 /obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/plasticflaps/kitchen,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
 "aS" = (
@@ -606,7 +607,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/purple/visible,
 /obj/machinery/airalarm/directional/south,
 /obj/structure/cable,
-/obj/effect/mapping_helpers/airalarm/tlv_ignore_cold,
+/obj/effect/mapping_helpers/airalarm/tlv_no_checks,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
 "bE" = (
@@ -816,12 +817,13 @@
 /obj/machinery/button/door{
 	id = "spaceproto_raven_escape_cockpit_windows";
 	name = "Cockpit Window Blast Doors";
-	pixel_x = -7;
+	pixel_x = 5;
 	req_one_access = list("command","explorer")
 	},
 /obj/structure/table/reinforced,
 /obj/item/assembly/signaler/anomaly/bluespace{
-	pixel_y = 7
+	pixel_y = 6;
+	pixel_x = -6
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
@@ -849,6 +851,7 @@
 	},
 /obj/machinery/door/firedoor,
 /obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/plasticflaps/kitchen,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/nt_patrol/engineering/reactor)
 "cj" = (
@@ -955,10 +958,10 @@
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/armory)
 "cx" = (
-/obj/structure/cable,
 /obj/machinery/power/apc/auto_name/directional/north,
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /obj/effect/turf_decal/stripes/box,
+/obj/structure/cable,
 /turf/open/floor/iron/dark/textured,
 /area/shuttle/overmap_ship/nt_patrol/eva)
 "cy" = (
@@ -1179,7 +1182,6 @@
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
 "dg" = (
-/obj/structure/cable,
 /obj/effect/mapping_helpers/airlock/autoname,
 /obj/machinery/door/airlock/highsecurity{
 	dir = 4;
@@ -1194,6 +1196,8 @@
 /obj/effect/turf_decal/stripes/box,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/plasticflaps/kitchen,
+/obj/structure/cable,
 /turf/open/floor/iron/dark/textured,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
 "dh" = (
@@ -1550,6 +1554,13 @@
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/nt_patrol/passage)
+"Kr" = (
+/obj/structure/cable/layer1,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/nt_patrol/engineering)
 "Mb" = (
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/overmap_ship/nt_patrol/eva)
@@ -1560,12 +1571,6 @@
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
-"NZ" = (
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/nt_patrol/passage)
 "On" = (
 /obj/effect/turf_decal/stripes/line,
 /turf/open/floor/iron/dark,
@@ -1758,7 +1763,7 @@ jy
 "}
 (4,1,1) = {"
 aY
-yT
+cl
 yT
 yT
 yT
@@ -1774,7 +1779,7 @@ dC
 bg
 tJ
 cX
-aH
+Kr
 bB
 ah
 ae
@@ -1810,7 +1815,7 @@ ss
 "}
 (6,1,1) = {"
 aY
-cl
+yT
 cg
 SU
 yT
@@ -1922,7 +1927,7 @@ bF
 ai
 yT
 cT
-NZ
+bX
 vF
 bW
 Vn
@@ -2018,7 +2023,7 @@ ss
 "}
 (14,1,1) = {"
 aY
-yT
+cl
 yT
 yT
 al
