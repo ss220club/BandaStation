@@ -143,12 +143,12 @@
 	return null
 
 /// Terrain and obstructions shared by remote insertion and physical capsules.
-/proc/overmap_drop_turf(turf/tile, atom/movable/ignore_pod, exclude_mobs = FALSE)
+/proc/overmap_drop_turf(turf/tile, atom/movable/ignore_pod, exclude_mobs = FALSE, ignore_area_teleport = FALSE)
 	if(QDELETED(tile) || !isopenturf(tile) || isspaceturf(tile) || isopenspaceturf(tile) || islava(tile) || ischasm(tile) \
 		|| tile.is_transition_turf() || HAS_TRAIT(tile, TRAIT_NO_TELEPORT) || HAS_TRAIT(tile, TRAIT_AI_AVOID_TURF))
 		return FALSE
 	var/area/deck = get_area(tile)
-	return deck && !istype(deck, /area/shuttle) && !(deck.area_flags & (NOTELEPORT | LOCAL_TELEPORT)) \
+	return deck && !istype(deck, /area/shuttle) && (ignore_area_teleport || !(deck.area_flags & (NOTELEPORT | LOCAL_TELEPORT))) \
 		&& !(locate(/obj/effect/pod_landingzone/relay_payload) in tile) \
 		&& !(locate(/obj/effect/pod_landingzone/tanya_payload) in tile) \
 		&& !tile.is_blocked_turf(exclude_mobs = exclude_mobs, ignore_atoms = ignore_pod ? list(ignore_pod) : null)

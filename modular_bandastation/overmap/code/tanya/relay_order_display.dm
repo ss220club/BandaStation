@@ -139,6 +139,8 @@
 		refresh_timer = null
 	var/list/active_viewers = list()
 	if(!QDELETED(relay))
+		var/datum/action/innate/tanya_droid_speech/speech = locate() in relay.operator?.actions
+		speech?.build_all_button_icons(UPDATE_BUTTON_STATUS)
 		var/list/camera_turfs = relay.camera_view()
 		if(length(camera_turfs))
 			active_viewers += relay.operator

@@ -339,3 +339,282 @@
 	unit.say(":f Private", ignore_spam = TRUE)
 	unit.say(":а Private", ignore_spam = TRUE)
 	TEST_ASSERT_EQUAL(heard_count, 1, "Both private prefixes must stay silent with no relay link.")
+
+/// The public CentCom frequency must reach both bodies through their real internal radios.
+/datum/unit_test/tanya_relay_radio
+	var/list/received = list()
+	var/local_heard = 0
+
+/datum/unit_test/tanya_relay_radio/proc/on_hear(datum/source, list/hearing_args)
+	SIGNAL_HANDLER
+	if(hearing_args[HEARING_RADIO_FREQ] == FREQ_CENTCOM)
+		received += "[REF(source)]:[hearing_args[HEARING_RAW_MESSAGE]]"
+	else
+		local_heard++
+
+/datum/unit_test/tanya_relay_radio/Run()
+	var/turf/home = run_loc_floor_bottom_left
+	var/obj/machinery/tanya_relay/relay = allocate(/obj/machinery/tanya_relay, home)
+	var/obj/item/tanya_chassis/chassis = allocate(/obj/item/tanya_chassis, relay)
+	TEST_ASSERT(relay.launch(chassis, get_step(home, NORTH)), "The radio fixture must deploy a droid.")
+	var/mob/living/basic/tanya_droid/unit = relay.droids[1]
+	allocated += unit
+	var/mob/living/carbon/human/centcom = allocate(/mob/living/carbon/human/consistent, get_step(home, EAST))
+	var/obj/item/radio/headset/headset_cent/headset = allocate(/obj/item/radio/headset/headset_cent)
+	TEST_ASSERT(centcom.equip_to_slot_if_possible(headset, ITEM_SLOT_EAR_RIGHT), "The human needs a real CentCom headset.")
+	TEST_ASSERT(headset.can_receive(FREQ_CENTCOM, RADIO_NO_Z_LEVEL_RESTRICTION), "The standard CentCom headset must accept its protected frequency.")
+	for(var/mob/living/participant as anything in list(relay.operator, unit, centcom))
+		participant.mock_client = allocate(/datum/client_interface)
+		RegisterSignal(participant, COMSIG_MOVABLE_HEAR, PROC_REF(on_hear))
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human/consistent, get_step(unit, EAST))
+	bystander.mock_client = allocate(/datum/client_interface)
+	RegisterSignal(bystander, COMSIG_MOVABLE_HEAR, PROC_REF(on_hear))
+	for(var/mob/living/speaker as anything in list(relay.operator, unit, centcom))
+		var/message = "Centcom transmission"
+		var/local_before = local_heard
+		speaker.say(":н [message]", ignore_spam = TRUE)
+		var/deadline = world.time + 2 SECONDS
+		UNTIL(length(received) >= 3 || world.time >= deadline)
+		for(var/mob/living/recipient as anything in list(relay.operator, unit, centcom))
+			if(!("[REF(recipient)]:[message]" in received))
+				TEST_FAIL("[speaker.type] did not reach [recipient.type] on the real CentCom frequency: [json_encode(received)].")
+		if(speaker != centcom)
+			TEST_ASSERT_EQUAL(local_heard, local_before, "Internal radio transmissions must not produce local speech or local TTS.")
+		received.Cut()
+
+/// Supply a connected-client inventory without needing real BYOND clients in this test.
+/obj/machinery/tanya_relay/centcom/test_normandy_receiver/network
+	var/list/mob/spectators = list()
+
+/obj/machinery/tanya_relay/centcom/test_normandy_receiver/network/network_recipients()
+	return list(operator) + droids + spectators
+
+/obj/machinery/tanya_relay/centcom/test_normandy_receiver/network/Destroy()
+	spectators.Cut()
+	return ..()
+
+/// An online private transmission must never enter a nearby human's local speech or TTS.
+/datum/unit_test/tanya_relay_network_privacy
+	var/heard_count = 0
+	var/private_tts_count = 0
+	var/previous_tts220
+	var/previous_legacy_tts
+	var/mob/living/bystander
+
+/datum/unit_test/tanya_relay_network_privacy/proc/on_hear()
+	SIGNAL_HANDLER
+	heard_count++
+
+/datum/unit_test/tanya_relay_network_privacy/proc/on_tts(datum/source, listeners, message, atom/location, is_local)
+	SIGNAL_HANDLER
+	TEST_ASSERT(!is_local, "Network TTS must never be positioned as local speech.")
+	TEST_ASSERT(islist(listeners) && !(bystander in listeners), "The bystander must not receive private TTS.")
+	TEST_ASSERT_EQUAL(length(listeners), 2, "Only the operator and its connected droid may receive network audio.")
+	private_tts_count++
+
+/datum/unit_test/tanya_relay_network_privacy/Destroy()
+	SStts220.is_enabled = previous_tts220
+	SStts.tts_enabled = previous_legacy_tts
+	bystander = null
+	return ..()
+
+/datum/unit_test/tanya_relay_network_privacy/Run()
+	previous_tts220 = SStts220.is_enabled
+	previous_legacy_tts = SStts.tts_enabled
+	SStts220.is_enabled = TRUE
+	SStts.tts_enabled = FALSE
+	var/turf/home = run_loc_floor_bottom_left
+	var/obj/machinery/tanya_relay/centcom/test_normandy_receiver/network/relay = allocate(/obj/machinery/tanya_relay/centcom/test_normandy_receiver/network, home)
+	var/obj/item/tanya_chassis/chassis = allocate(/obj/item/tanya_chassis, relay)
+	TEST_ASSERT(relay.launch(chassis, get_step(home, NORTH)), "The privacy fixture must deploy a connected droid.")
+	var/mob/living/basic/tanya_droid/unit = relay.droids[1]
+	allocated += unit
+	bystander = allocate(/mob/living/carbon/human/consistent, get_step(unit, EAST))
+	bystander.mock_client = allocate(/datum/client_interface)
+	relay.spectators += bystander
+	RegisterSignal(bystander, COMSIG_MOVABLE_HEAR, PROC_REF(on_hear))
+	unit.say("Audible", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(heard_count, 1, "The ordinary living bystander must hear normal speech.")
+	for(var/mob/living/speaker as anything in list(relay.operator, unit))
+		// The modular signal define is included after the unit-test files.
+		RegisterSignal(speaker, "atom_tts_cast", PROC_REF(on_tts))
+		for(var/prefix in list(":f", ":а", ":F", ":А", ";:а"))
+			speaker.say("[prefix] Private", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(heard_count, 1, "No private prefix may reach nearby local hearing.")
+	TEST_ASSERT_EQUAL(private_tts_count, 10, "Each online transmission must request only private TTS220 playback.")
+
+/// The native HUD uses the real camera cache without requiring a connected client in the fixture.
+/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/speech/camera_view()
+	return camera_eye?.visible_tiles || list()
+
+/// Camera markers need a real client; this fixture exercises speech and native action availability.
+/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/speech/update_order_displays()
+	return
+
+/// Remote text is spoken by every selected body and cannot carry over to another selection.
+/datum/unit_test/tanya_relay_remote_speech
+	var/list/heard_speakers = list()
+	var/list/heard_messages = list()
+	var/list/radio_frequencies = list()
+
+/datum/unit_test/tanya_relay_remote_speech/proc/on_hear(datum/source, list/hearing_args)
+	SIGNAL_HANDLER
+	heard_speakers += hearing_args[HEARING_SPEAKER]
+	heard_messages += hearing_args[HEARING_RAW_MESSAGE]
+	if(hearing_args[HEARING_RADIO_FREQ])
+		radio_frequencies += hearing_args[HEARING_RADIO_FREQ]
+
+/datum/unit_test/tanya_relay_remote_speech/Run()
+	var/turf/home = run_loc_floor_bottom_left
+	var/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/speech/relay = allocate(/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/speech, home)
+	var/datum/action/innate/tanya_droid_speech/speech = locate() in relay.operator.actions
+	TEST_ASSERT_NOTNULL(speech, "Tanya must receive a separate native HUD action.")
+	TEST_ASSERT(!speech.IsAvailable(), "The action must start unavailable without a camera selection.")
+	var/icon/speech_icon = icon(speech.button_icon, speech.button_icon_state)
+	TEST_ASSERT_EQUAL(speech_icon.Width(), 32, "The chosen artwork must fit the native 32-pixel action button.")
+	TEST_ASSERT_EQUAL(speech_icon.Height(), 32, "The native action icon must be square.")
+	fcopy(speech_icon, "data/tanya_droid_speech-preview.png")
+	for(var/direction in list(NORTH, NORTHEAST))
+		var/obj/item/tanya_chassis/chassis = allocate(/obj/item/tanya_chassis, relay)
+		TEST_ASSERT(relay.launch(chassis, get_step(home, direction)), "Both speech bodies must deploy.")
+	var/mob/living/basic/tanya_droid/first = relay.droids[1]
+	var/mob/living/basic/tanya_droid/second = relay.droids[2]
+	allocated += list(first, second)
+	relay.set_camera(first)
+	relay.select_unit(first)
+	relay.select_unit(second, additive = TRUE)
+	relay.camera_eye.visible_tiles = relay.network_camera_coverage(list(home.x, home.y, home.x + 3, home.y + 3), home.z)
+	TEST_ASSERT(speech.IsAvailable(), "The native action must become available for the visible selected group.")
+	var/list/mob/living/basic/tanya_droid/targets = relay.selected_units.Copy()
+	var/mob/living/carbon/human/listener = allocate(/mob/living/carbon/human/consistent, get_step(home, EAST))
+	listener.mock_client = allocate(/datum/client_interface)
+	RegisterSignal(listener, COMSIG_MOVABLE_HEAR, PROC_REF(on_hear))
+	TEST_ASSERT(relay.speak_through_units(relay.operator, targets, "Remote speech"), "Tanya must speak through the selected group.")
+	TEST_ASSERT_EQUAL(length(heard_speakers), 2, "The nearby listener must hear one utterance from each selected droid.")
+	TEST_ASSERT((first in heard_speakers) && (second in heard_speakers), "The speakers must be the droids, not Tanya.")
+	relay.select_unit(first)
+	TEST_ASSERT(!relay.speak_through_units(relay.operator, targets, "Stale selection"), "Changing the selection while entering text must cancel the old group.")
+	TEST_ASSERT(!relay.speak_through_units(listener, list(first), "Unauthorized"), "Only Tanya's operator may relay speech.")
+	TEST_ASSERT_EQUAL(length(heard_speakers), 2, "Rejected submissions must remain silent.")
+	TEST_ASSERT(relay.speak_through_units(relay.operator, list(first), ":н Literal speech"), "A single selected droid must also be able to speak.")
+	TEST_ASSERT_EQUAL(length(heard_speakers), 3, "The single-body message must be local speech.")
+	TEST_ASSERT_EQUAL(heard_messages[3], ":н Literal speech", "Input must remain a literal utterance instead of selecting a radio channel.")
+	TEST_ASSERT_EQUAL(length(radio_frequencies), 0, "The speech button must not transmit its input to the radio.")
+	relay.clear_camera()
+	TEST_ASSERT(!speech.IsAvailable(), "The native action must become unavailable after closing the camera.")
+	TEST_ASSERT(!relay.speak_through_units(relay.operator, list(first), "No camera"), "Closing the camera must disable remote speech.")
+
+/// Accept display in a clientless fixture, matching the existing tts_listener speech tests.
+/mob/living/basic/tanya_operator/test_camera_listener/show_message(msg, type, alt_msg, alt_type, avoid_highlighting = FALSE)
+	return TRUE
+
+/// Remote hearing must use the active feed, not the operator's physical distance from a speaker.
+/datum/unit_test/tanya_relay_camera_hearing
+	var/list/heard = list()
+	var/list/tts_local = list()
+	var/previous_tts220
+	var/previous_legacy_tts
+
+/datum/unit_test/tanya_relay_camera_hearing/proc/on_hear(datum/source, list/hearing_args)
+	SIGNAL_HANDLER
+	heard += hearing_args[HEARING_RAW_MESSAGE]
+
+/datum/unit_test/tanya_relay_camera_hearing/proc/on_tts(datum/source, listeners, message, atom/location, is_local)
+	SIGNAL_HANDLER
+	tts_local += is_local
+
+/datum/unit_test/tanya_relay_camera_hearing/Destroy()
+	SStts220.is_enabled = previous_tts220
+	SStts.tts_enabled = previous_legacy_tts
+	return ..()
+
+/datum/unit_test/tanya_relay_camera_hearing/Run()
+	previous_tts220 = SStts220.is_enabled
+	SStts220.is_enabled = TRUE
+	previous_legacy_tts = SStts.tts_enabled
+	SStts.tts_enabled = FALSE
+	var/turf/feed = run_loc_floor_top_right
+	var/turf/home = locate(feed.x + MESSAGE_RANGE + EAVESDROP_RANGE + 2, feed.y, feed.z)
+	TEST_ASSERT_NOTNULL(home, "The fixture needs an off-camera tile for the physical relay.")
+	var/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/speech/relay = allocate(/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/speech, home)
+	QDEL_NULL(relay.operator)
+	relay.operator = allocate(/mob/living/basic/tanya_operator/test_camera_listener, relay, relay)
+	relay.operator.mock_client = allocate(/datum/client_interface)
+	RegisterSignal(relay.operator, COMSIG_MOVABLE_HEAR, PROC_REF(on_hear))
+	var/mob/living/basic/tanya_droid/unit = allocate(/mob/living/basic/tanya_droid, feed)
+	unit.tanya_ref = WEAKREF(relay)
+	relay.droids += unit
+	relay.set_camera(unit)
+	var/mob/living/carbon/human/speaker = allocate(/mob/living/carbon/human/consistent, get_step(feed, WEST))
+	// The modular signal define is included after unit-test files.
+	RegisterSignal(speaker, "atom_tts_cast", PROC_REF(on_tts))
+	speaker.say("Drone camera speech", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(length(heard), 1, "A real say near the drone must reach the distant operator.")
+	TEST_ASSERT_EQUAL(heard[1], "Drone camera speech", "Camera speech must not be muffled by the operator's physical distance.")
+	TEST_ASSERT_EQUAL(length(tts_local), 1, "Remote speech must request TTS220 playback for Tanya.")
+	TEST_ASSERT_EQUAL(tts_local[1], FALSE, "Camera audio must be private playback, not positioned at the distant body.")
+	relay.camera_eye.Hear(speaker, speaker.get_selected_language(), "Radio", FREQ_CENTCOM, null, null, list(), list(), MESSAGE_RANGE)
+	TEST_ASSERT_EQUAL(length(heard), 1, "The camera must not retransmit nearby radio traffic.")
+	speaker.forceMove(get_step(get_step(feed, WEST), WEST))
+	relay.operator.eavesdrop_range = 0
+	relay.camera_eye.Hear(speaker, speaker.get_selected_language(), "Distant whisper", null, null, null, list(), list(WHISPER_MODE = TRUE), WHISPER_RANGE)
+	TEST_ASSERT_EQUAL(length(heard), 1, "A whisper outside camera hearing range must remain private.")
+	relay.operator.eavesdrop_range = initial(relay.operator.eavesdrop_range)
+	relay.camera_eye.Hear(speaker, speaker.get_selected_language(), "Whisper", null, null, null, list(), list(WHISPER_MODE = TRUE), WHISPER_RANGE)
+	TEST_ASSERT_EQUAL(length(heard), 2, "A nearby whisper can be overheard through the feed.")
+	unit.forceMove(relay)
+	speaker.say("Disconnected drone", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(length(heard), 2, "A stowed drone must not keep supplying camera audio.")
+	var/obj/item/tanya_normandy_camera/source = allocate(/obj/item/tanya_normandy_camera, feed)
+	TEST_ASSERT(source.pair_receiver(relay), "The portable feed must be paired to this relay.")
+	source.active = TRUE
+	TEST_ASSERT(relay.set_normandy_camera(source), "The active Normandy feed must be selectable.")
+	speaker.say("Normandy speech", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(length(heard), 3, "Portable camera coverage must also carry real speech.")
+	TEST_ASSERT_EQUAL(heard[3], "Normandy speech", "The portable feed must preserve the utterance.")
+	source.active = FALSE
+	speaker.say("Disabled feed", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(length(heard), 3, "A disabled portable camera must stop transmitting speech immediately.")
+	source.active = TRUE
+	relay.forceMove(feed)
+	speaker.say("No duplicate", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(length(heard), 4, "Speech audible to the physical body must not be delivered a second time by the camera.")
+	relay.forceMove(home)
+	relay.clear_camera()
+	speaker.say("Camera closed", ignore_spam = TRUE)
+	TEST_ASSERT_EQUAL(length(heard), 4, "Closing the camera must end remote hearing.")
+
+/// CentCom doors authorize Tanya's own drones, without expanding an ordinary relay's permissions.
+/datum/unit_test/tanya_relay_centcom_access/Run()
+	var/turf/home = run_loc_floor_bottom_left
+	var/obj/machinery/tanya_relay/relay = allocate(/obj/machinery/tanya_relay, home)
+	var/obj/machinery/tanya_relay/centcom/tanya = allocate(/obj/machinery/tanya_relay/centcom, get_step(home, NORTH))
+	var/mob/living/basic/tanya_droid/unit = allocate(/mob/living/basic/tanya_droid, get_step(home, EAST))
+	var/obj/machinery/door/airlock/door = allocate(/obj/machinery/door/airlock, get_step(home, NORTHEAST))
+	door.req_access = list(ACCESS_CENT_GENERAL, ACCESS_CENT_OFFICER)
+	TEST_ASSERT(!door.allowed(unit), "An unlinked drone must not gain CentCom access.")
+	unit.tanya_ref = WEAKREF(relay)
+	TEST_ASSERT(!door.allowed(unit), "Station relay drones must remain unauthorized on CentCom.")
+	unit.tanya_ref = WEAKREF(tanya)
+	TEST_ASSERT(door.allowed(unit), "A CentCom relay drone must pass the real airlock access check.")
+	unit.tanya_ref = null
+	TEST_ASSERT(!door.allowed(unit), "Clearing the owning relay must revoke the extra access.")
+
+/// Holding admin rights in a living body must not grant membership in a private squad channel.
+/datum/unit_test/tanya_relay_network_admin_privacy
+	var/datum/client_interface/living_admin
+
+/datum/unit_test/tanya_relay_network_admin_privacy/Destroy()
+	GLOB.admins -= living_admin
+	living_admin = null
+	return ..()
+
+/datum/unit_test/tanya_relay_network_admin_privacy/Run()
+	var/turf/home = run_loc_floor_bottom_left
+	var/obj/machinery/tanya_relay/relay = allocate(/obj/machinery/tanya_relay, home)
+	var/mob/living/carbon/human/avatar = allocate(/mob/living/carbon/human/consistent, get_step(home, EAST))
+	living_admin = allocate(/datum/client_interface)
+	living_admin.mob = avatar
+	avatar.mock_client = living_admin
+	GLOB.admins += living_admin
+	TEST_ASSERT(!(avatar in relay.network_recipients()), "A living administrator outside the squad must not receive its network messages.")

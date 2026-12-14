@@ -103,9 +103,14 @@
 	var/obj/machinery/tanya_relay/relay = unit?.tanya_ref?.resolve()
 	return relay?.launch_drop_pod(unit, destination)
 
+/// Only Tanya's Central Command relay can land physical capsules in the protected CentCom areas.
+/obj/machinery/tanya_relay/proc/pod_landing_turf(turf/tile, atom/movable/ignore_pod, exclude_mobs = FALSE)
+	var/centcom_drop = istype(src, /obj/machinery/tanya_relay/centcom) && istype(get_area(tile), /area/centcom/central_command_areas)
+	return overmap_drop_turf(tile, ignore_pod, exclude_mobs, ignore_area_teleport = centcom_drop)
+
 /// Put one prepared droid into a native capsule and reserve its landing tile.
 /obj/machinery/tanya_relay/proc/launch_drop_pod(mob/living/basic/tanya_droid/unit, turf/destination, direct_drop = FALSE)
-	if(QDELETED(unit) || unit.stat == DEAD || unit.in_transit || !overmap_drop_turf(destination))
+	if(QDELETED(unit) || unit.stat == DEAD || unit.in_transit || !(direct_drop ? pod_landing_turf(destination) : overmap_drop_turf(destination)))
 		return FALSE
 	var/atom/source_location = unit.loc
 	var/turf/origin = get_turf(unit)
@@ -159,8 +164,10 @@
 	if(!broken && !opened)
 		var/mob/living/basic/tanya_droid/unit = locate() in contents
 		var/datum/overmap/site/space/site = unit?.site_ref?.resolve()
+		var/obj/machinery/tanya_relay/relay = unit?.tanya_ref?.resolve()
 		var/valid_destination = direct_drop || site?.get_territory()?.contains(destination)
-		if(!destination || get_turf(src) != destination || !valid_destination || !overmap_drop_turf(destination, src, exclude_mobs = TRUE))
+		var/clear_destination = direct_drop ? relay?.pod_landing_turf(destination, src, exclude_mobs = TRUE) : overmap_drop_turf(destination, src, exclude_mobs = TRUE)
+		if(!destination || get_turf(src) != destination || !valid_destination || !clear_destination)
 			qdel(src)
 			return
 		delivering = TRUE

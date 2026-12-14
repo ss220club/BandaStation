@@ -63,6 +63,27 @@
 	// The private fog masks geometry outside the relay's camera network.
 	user.set_sight(SEE_TURFS | SEE_OBJS | SEE_MOBS)
 
+/// Relay only speech audible in the active, authorized camera view, using its distance for whispers.
+/mob/eye/camera/remote/tanya/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range = 0)
+	. = ..()
+	var/obj/machinery/tanya_relay/relay = origin_ref?.resolve()
+	var/mob/living/user = user_ref?.resolve()
+	if(!speaker || radio_freq || !relay?.can_operate(user) || relay.camera_eye != src || user.remote_control != src \
+		|| (user.client && user.client.eye != src) || !relay.deployment_camera_sees(get_turf(speaker)))
+		return FALSE
+	// The operator's body already receives speech around the relay through the normal pipeline.
+	var/hearing_range = message_range + (message_mods[WHISPER_MODE] ? MESSAGE_RANGE - WHISPER_RANGE : 0)
+	if(user in get_hearers_in_view(hearing_range, speaker))
+		return FALSE
+	if(message_range != INFINITY)
+		var/outside_dist = get_dist(speaker, src) - message_range
+		if(outside_dist > user.eavesdrop_range)
+			return FALSE
+		if(outside_dist > 0)
+			raw_message = stars(raw_message)
+	// The physical operator can be on another deck; camera audio is private, unpositioned playback.
+	return user.Hear(speaker, message_language, raw_message, null, null, null, spans, message_mods, message_range = INFINITY)
+
 /mob/eye/camera/remote/tanya/relaymove(mob/living/user, direction)
 	var/obj/machinery/tanya_relay/relay = origin_ref?.resolve()
 	if(!relay?.can_operate(user) || relay.camera_eye != src || user.client?.eye != src || !COOLDOWN_FINISHED(src, pan_cooldown))

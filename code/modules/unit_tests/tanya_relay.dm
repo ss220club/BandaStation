@@ -307,8 +307,11 @@
 /datum/unit_test/tanya_camera_deployment
 	var/turf/landing_pad
 	var/original_pad_type
+	var/area/original_pad_area
 
 /datum/unit_test/tanya_camera_deployment/Destroy()
+	if(landing_pad && original_pad_area)
+		landing_pad.change_area(get_area(landing_pad), original_pad_area)
 	. = ..()
 	if(landing_pad)
 		landing_pad.ChangeTurf(original_pad_type, flags = CHANGETURF_NO_AREA_CHANGE)
@@ -321,6 +324,7 @@
 	original_pad_type = landing.type
 	landing = landing.ChangeTurf(/turf/open/floor/iron, flags = CHANGETURF_NO_AREA_CHANGE)
 	landing_pad = landing
+	original_pad_area = get_area(landing)
 	TEST_ASSERT(is_safe_turf(landing, no_teleport = TRUE) && overmap_drop_turf(landing), "The landing tile must meet both methods' safety checks.")
 	var/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment/relay = allocate(/obj/machinery/tanya_relay/centcom/test_normandy_receiver/deployment, home)
 	var/obj/item/tanya_normandy_camera/source = allocate(/obj/item/tanya_normandy_camera, origin)
@@ -330,11 +334,27 @@
 	TEST_ASSERT(!relay.camera_sees(landing), "This fixture must use portable coverage alone, without station cameras.")
 	TEST_ASSERT(relay.deployment_camera_sees(landing), "The portable camera must authorize its visible landing tile.")
 	for(var/feed in list("portable", "droid"))
-		for(var/method in list("portal", "pod"))
+		for(var/method in list("portal", "pod", "centcom_pod"))
+			if(method == "centcom_pod")
+				var/area/centcom/central_command_areas/ferry/centcom = GLOB.areas_by_type[/area/centcom/central_command_areas/ferry]
+				TEST_ASSERT(centcom?.area_flags & NOTELEPORT, "The regression needs the real teleport-protected CentCom area.")
+				landing.change_area(original_pad_area, centcom)
+				TEST_ASSERT(!relay.camera_deployment_turf(landing), "CentCom must still reject portal deployment.")
+				TEST_ASSERT(!overmap_drop_turf(landing), "Ordinary overmap deployment must retain teleport restrictions.")
+				var/obj/machinery/tanya_relay/ordinary = allocate(/obj/machinery/tanya_relay, home)
+				TEST_ASSERT(!ordinary.pod_landing_turf(landing), "Other relays must not inherit Tanya's CentCom exception.")
+				var/area/restricted = allocate(/area)
+				restricted.area_flags = NOTELEPORT
+				landing.change_area(centcom, restricted)
+				TEST_ASSERT(!relay.camera_deployment_turf(landing, station_pod = TRUE), "Tanya must still reject protected areas outside CentCom.")
+				landing.change_area(restricted, centcom)
+				var/obj/structure/closet/blocker = allocate(/obj/structure/closet, landing)
+				TEST_ASSERT(!relay.camera_deployment_turf(landing, station_pod = TRUE), "The CentCom exception must still reject obstructed tiles.")
+				qdel(blocker)
 			var/obj/item/tanya_chassis/stock = allocate(/obj/item/tanya_chassis, relay)
 			var/datum/weakref/prepared = WEAKREF(stock)
 			relay.prepared_chassis += prepared
-			TEST_ASSERT(relay.arm_camera_deployment(method), "The [feed] feed must allow arming [method].")
+			TEST_ASSERT(relay.arm_camera_deployment(method == "centcom_pod" ? "pod" : method), "The [feed] feed must allow arming [method].")
 			var/droid_count = length(relay.droids)
 			relay.handle_tactical_click(landing, list(BUTTON = LEFT_CLICK))
 			var/deadline = world.time + 2 SECONDS
@@ -342,13 +362,14 @@
 			TEST_ASSERT(length(relay.droids) > droid_count, "The [feed] feed must dispatch a droid via [method].")
 			var/mob/living/basic/tanya_droid/unit = relay.droids[droid_count + 1]
 			allocated += unit
-			if(method == "pod")
+			if(method != "portal")
 				TEST_ASSERT(unit.in_transit, "The selected capsule must take the native delivery path.")
 				deadline = world.time + 12 SECONDS
 				UNTIL(!unit.in_transit || world.time >= deadline)
 			TEST_ASSERT_EQUAL(unit.loc, landing, "The droid must arrive at the visible tile via [method] from the [feed] feed.")
 			TEST_ASSERT(relay.reaches(unit), "Central Command must retain control of the dispatched body.")
 			qdel(unit)
+			landing.change_area(get_area(landing), original_pad_area)
 		if(feed == "portable")
 			TEST_ASSERT(source.attack_self(carrier), "Switch off the portable camera so the next launches depend on the droid.")
 			carrier.forceMove(get_step(origin, NORTH))

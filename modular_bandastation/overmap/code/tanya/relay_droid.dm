@@ -10,6 +10,8 @@
 	unsuitable_heat_damage = 0
 	/// Physical home and command interface.
 	var/datum/weakref/tanya_ref
+	/// The operator keeps CentCom communications while watching a remote camera.
+	var/obj/item/radio/internal_radio
 
 /mob/living/basic/tanya_operator/add_tts_component()
 	AddComponent(/datum/component/tts_component, /datum/tts_seed/silero/katarina)
@@ -19,15 +21,22 @@
 	if(QDELETED(relay))
 		return INITIALIZE_HINT_QDEL
 	tanya_ref = WEAKREF(relay)
+	internal_radio = new /obj/item/radio/headset/headset_cent(src)
 	ADD_TRAIT(src, TRAIT_IMMOBILIZED, INNATE_TRAIT)
 	RegisterSignal(src, COMSIG_MOB_CLICKON, PROC_REF(capture_click))
 	RegisterSignal(src, COMSIG_MOB_LOGOUT, PROC_REF(end_camera))
 	GRANT_ACTION(/datum/action/innate/tanya_open)
 	GRANT_ACTION(/datum/action/innate/tanya_hivemind)
 	GRANT_ACTION(/datum/action/innate/tanya_cameras)
+	GRANT_ACTION(/datum/action/innate/tanya_droid_speech)
 	ADD_TRAIT(src, TRAIT_SILICON_ACCESS, INNATE_TRAIT)
 	ADD_TRAIT(src, TRAIT_MEDICAL_HUD, INNATE_TRAIT)
 	ADD_TRAIT(src, TRAIT_SECURITY_HUD, INNATE_TRAIT)
+
+/mob/living/basic/tanya_operator/Destroy()
+	QDEL_NULL(internal_radio)
+	tanya_ref = null
+	return ..()
 
 /mob/living/basic/tanya_operator/Login()
 	. = ..()
@@ -166,7 +175,10 @@
 	return (!item || item == pickup_target || is_holding(item) || (item in modules) || istype(item, /obj/item/tanya_beacon)) && ..()
 
 /mob/living/basic/tanya_droid/get_access()
-	return ..() | SSid_access.accesses_by_region[REGION_ALL_STATION]
+	. = ..() | SSid_access.accesses_by_region[REGION_ALL_STATION]
+	var/obj/machinery/tanya_relay/relay = tanya_ref?.resolve()
+	if(istype(relay, /obj/machinery/tanya_relay/centcom))
+		. |= SSid_access.accesses_by_region[REGION_CENTCOM]
 
 /mob/living/basic/tanya_droid/put_in_hand_check(obj/item/item)
 	return can_hold_items(item) && ..()

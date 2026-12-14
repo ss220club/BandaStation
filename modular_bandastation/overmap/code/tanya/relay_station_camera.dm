@@ -66,7 +66,7 @@
 /obj/machinery/tanya_relay/proc/camera_deployment_turf(turf/tile, station_pod = FALSE)
 	return istype(src, /obj/machinery/tanya_relay/centcom) && deployment_camera_sees(tile) \
 		&& !(locate(/obj/effect/pod_landingzone/tanya_payload) in tile) \
-		&& (station_pod ? overmap_drop_turf(tile) : is_safe_turf(tile, no_teleport = TRUE))
+		&& (station_pod ? pod_landing_turf(tile) : is_safe_turf(tile, no_teleport = TRUE))
 
 /mob/living/basic/tanya_operator/can_interact_with(atom/target, treat_mob_as_adjacent)
 	var/obj/machinery/tanya_relay/relay = tanya_ref?.resolve()
