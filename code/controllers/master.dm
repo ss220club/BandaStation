@@ -653,6 +653,7 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 	iteration = 1
 	var/error_level = 0
 	var/sleep_delta = 1
+	var/expected_wake_time
 	var/list/subsystems_to_check
 
 	//setup the stack overflow detector
@@ -664,6 +665,8 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 		var/newdrift = ((REALTIMEOFDAY - init_timeofday) - (world.time - init_time)) / world.tick_lag
 		tickdrift = max(0, MC_AVERAGE_FAST(tickdrift, newdrift))
 		var/starting_tick_usage = TICK_USAGE
+		var/woke_late = !isnull(expected_wake_time) && world.time > expected_wake_time
+		expected_wake_time = null
 
 		if(newdrift - olddrift >= CONFIG_GET(number/drift_dump_threshold))
 			AttemptProfileDump(CONFIG_GET(number/drift_profile_delay))
@@ -676,18 +679,17 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 			sleep(1 SECONDS)
 			continue
 
-		//Anti-tick-contention heuristics:
+		// Anti-tick-contention heuristics.
 		if (init_stage == INITSTAGE_MAX)
-			//if there are multiple sleeping procs running before us hogging the cpu, we have to run later.
-			// (because sleeps are processed in the order received, longer sleeps are more likely to run first)
-			if (starting_tick_usage > TICK_LIMIT_MC) //if there isn't enough time to bother doing anything this tick, sleep a bit.
-				sleep_delta *= 2
+			// Retry a missed pass on the next tick. Doubling the delay can repeatedly hit the same busy ticks.
+			if (starting_tick_usage > TICK_LIMIT_MC)
 				current_ticklimit = TICK_LIMIT_RUNNING * 0.5
-				sleep(world.tick_lag * (processing * sleep_delta))
+				expected_wake_time = world.time + world.tick_lag
+				sleep(world.tick_lag)
 				continue
 
-			//Byond resumed us late. assume it might have to do the same next tick
-			if (last_run + CEILING(world.tick_lag * (processing * sleep_delta), world.tick_lag) < world.time)
+			// Only count lateness of the last sleep. Intentional retries do not advance last_run.
+			if (woke_late)
 				sleep_delta += 1
 
 			sleep_delta = MC_AVERAGE_FAST(sleep_delta, 1) //decay sleep_delta
@@ -794,7 +796,9 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 				current_ticklimit -= (TICK_LIMIT_RUNNING * 0.25) //reserve the tail 1/4 of the next tick for the mc if we plan on running next tick
 
 		check_and_perform_fast_update()
-		sleep(world.tick_lag * (processing * sleep_delta))
+		var/sleep_duration = world.tick_lag * (processing * sleep_delta)
+		expected_wake_time = world.time + CEILING(sleep_duration, world.tick_lag)
+		sleep(sleep_duration)
 
 // This is what decides if something should run.
 /datum/controller/master/proc/CheckQueue(list/subsystemstocheck)
