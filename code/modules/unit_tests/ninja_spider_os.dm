@@ -29,6 +29,11 @@
 	TEST_ASSERT(locate(/obj/item/mod/module/spider_clan/smoke) in suit.modules, "The selected program did not install.")
 	TEST_ASSERT(!(locate(/obj/item/mod/module/spider_clan/shuriken) in suit.modules), "A rejected program was installed.")
 	TEST_ASSERT(suit.ui_act("set_skin", list("skin" = "ninja_classic_blue_new_f"), ui), "Could not apply a valid suit appearance.")
+	TEST_ASSERT(suit.ui_act("set_skin", list("skin" = "ninja_classic_purple_new_f"), ui), "Could not switch the suit to purple.")
+	TEST_ASSERT_EQUAL(operative.wear_mask.icon_state, "ninja_mask_classic_purple", "The mask did not follow the suit color.")
+	var/mutable_appearance/sheath = operative.overlays_standing[BELT_LAYER]
+	TEST_ASSERT_EQUAL(sheath?.icon_state, "ninja_sheath-energy_katana_purple", "The sheathed katana did not change color on the wearer.")
+	TEST_ASSERT(icon_exists(sheath.icon, sheath.icon_state), "The recolored sheath has no worn sprite.")
 	TEST_ASSERT(suit.ui_act("choose_program", list("name" = "Клонирование"), ui), "The dojo could not register an operative for cloning.")
 	TEST_ASSERT_NOTNULL(contract.clone_record, "The purchased cloning program did not record the operative.")
 	TEST_ASSERT(length(contract.clone_record.dna.mutation_index) && !(null in contract.clone_record.dna.mutation_index), "An uninitialized genetic profile was recorded.")

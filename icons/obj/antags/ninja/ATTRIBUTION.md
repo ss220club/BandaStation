@@ -4,6 +4,8 @@ The equipment sprites are adapted from [SS220 Paradise](https://github.com/ss220
 
 The MOD inventory and worn sheets use the ninja states from `icons/obj/ninjaobjects.dmi` and `icons/mob/clothing/{back,feet,hands,head,mask,neck,suit}.dmi`. The hood, mask and scarf layers were assembled for the local MOD slots. The katana uses the original inventory, back and left/right in-hand states.
 
+The purple equipment, HUD, action backgrounds and 12 additional outfit previews are local palette variants of the SS220 sprites. The visor and mask use the clan colors. The matching katana hilts are recolors of this project's original `ninja_sheath-full` states.
+
 The cyborg chassis and maintenance panel overlays come from `icons/mob/robots.dmi` and `icons/mob/tallrobot.dmi`. Their eye and panel states use the local cyborg renderer's names.
 
 The visor energy and focus indicators use states from Paradise's `icons/mob/screen_64x64.dmi` and `icons/mob/screen_gen.dmi`. The four katana cursors come from `icons/misc/mouse_pointers/ninja_cursor_*.dmi`. The headset and gas mask icons in `accessories.dmi` use `icons/obj/ninjaobjects.dmi`. The visor modes in `mod_worn.dmi` combine the donor's hood, scarf and mask sprites.

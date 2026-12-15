@@ -56,6 +56,8 @@
 				smoke_type = /obj/effect/particle_effect/fluid/smoke/bad/spider_clan/red
 			if("blue")
 				smoke_type = /obj/effect/particle_effect/fluid/smoke/bad/spider_clan/blue
+			if("purple")
+				smoke_type = /obj/effect/particle_effect/fluid/smoke/bad/spider_clan/purple
 	playsound(location, 'sound/effects/smoke.ogg', 50, TRUE)
 	if(brief)
 		// A single puff marks the split without hiding the decoys for most of their lifetime.
@@ -74,6 +76,9 @@
 
 /obj/effect/particle_effect/fluid/smoke/bad/spider_clan/blue
 	color = COLOR_BLUE
+
+/obj/effect/particle_effect/fluid/smoke/bad/spider_clan/purple
+	color = COLOR_VIOLET
 
 /obj/item/mod/module/spider_clan/blink
 	name = "Экстренная телепортация"

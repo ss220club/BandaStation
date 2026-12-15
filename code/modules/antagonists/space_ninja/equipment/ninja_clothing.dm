@@ -10,7 +10,7 @@
 	name = "ninja mask"
 	desc = "A close-fitting nano-enhanced mask that acts both as an air filter and a post-modern fashion statement."
 	icon = 'icons/obj/antags/ninja/accessories.dmi'
-	icon_state = "ninja_mask_new_nightvision"
+	icon_state = "ninja_mask_new_green"
 	worn_icon = 'icons/obj/antags/ninja/mod_worn.dmi'
 	inhand_icon_state = "sechailer"
 	strip_delay = 12 SECONDS
@@ -91,7 +91,13 @@
 	var/mode = istype(visor) ? visor.display_mode() : "nightvision"
 	var/obj/item/clothing/mask/gas/ninja/mask = wearer.wear_mask
 	if(istype(mask))
-		mask.icon_state = "ninja_mask_[parts[2]]_[mode]"
+		var/mask_color = clan_color
+		switch(mode)
+			if("thermals")
+				mask_color = "red"
+			if("flashprotection")
+				mask_color = "blue"
+		mask.icon_state = "ninja_mask_[parts[2]]_[mask_color]"
 	if(helmet)
 		helmet.part_item.worn_icon_state = helmet.sealed && mode != "nightvision" ? "ninja_[parts[2]]_[parts[4]]_[mode]" : null
 	wearer.update_clothing(ITEM_SLOT_HEAD | ITEM_SLOT_MASK | ITEM_SLOT_EYES)

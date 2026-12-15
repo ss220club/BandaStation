@@ -189,6 +189,8 @@
 /// The actual unarmed signal starts one interruptible action and stops it when satiated.
 /datum/unit_test/porphyria_bite_action/Run()
 	var/mob/living/carbon/human/holder = allocate(/mob/living/carbon/human/consistent/slow, run_loc_floor_bottom_left)
+	// The mood speed bonus can cancel the dummy's 0.1 action delay before the second bite.
+	holder.add_or_update_variable_actionspeed_modifier(/datum/actionspeed_modifier/base, multiplicative_slowdown = 1)
 	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human/consistent, get_step(run_loc_floor_bottom_left, EAST))
 	// Prevent ordinary regeneration from obscuring the exact small drain during the wait.
 	victim.set_blood_volume(BLOOD_VOLUME_NORMAL + 15)

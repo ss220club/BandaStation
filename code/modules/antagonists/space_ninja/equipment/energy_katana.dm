@@ -211,6 +211,8 @@
 	worn_icon_state = icon_state
 	update_appearance()
 	update_slot_icon()
+	if(istype(loc, /obj/item/storage/belt/sheath/ninja))
+		loc.update_appearance(UPDATE_ICON_STATE)
 
 /obj/item/energy_katana/spider_clan/pickup(mob/living/user)
 	. = ..()

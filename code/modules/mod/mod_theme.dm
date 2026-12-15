@@ -1701,7 +1701,7 @@
 	var/list/scarf = deep_copy_list_alt(hood)
 	scarf[/obj/item/clothing/head/mod][UNSEALED_INVISIBILITY] &= ~HIDEHAIR
 	for(var/design in list("classic", "new"))
-		for(var/colour in list("green", "red", "blue"))
+		for(var/colour in list("green", "red", "blue", "purple"))
 			for(var/headwear in list("hood", "classic", "new"))
 				for(var/cut in list("m", "f"))
 					variants["ninja_[design]_[colour]_[headwear]_[cut]"] = headwear == "hood" ? hood : scarf

@@ -32,7 +32,12 @@ const skinOptions = [
   { title: 'Крой', options: { classic: 'Классический', new: 'Современный' } },
   {
     title: 'Цвет',
-    options: { green: 'Зелёный', red: 'Красный', blue: 'Синий' },
+    options: {
+      green: 'Зелёный',
+      red: 'Красный',
+      blue: 'Синий',
+      purple: 'Фиолетовый',
+    },
   },
   {
     title: 'Голова',
