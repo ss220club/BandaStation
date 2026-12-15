@@ -3,6 +3,13 @@
 #include "code/_globalvars/lists.dm"
 
 #include "code/clothing/items.dm"
+#include "code/clothing/tajaran_eyewear.dm"
+#include "code/clothing/tajaran_eyewear_crafting.dm"
+#include "code/clothing/tajaran_eyewear_loadout.dm"
+
+#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)
+#include "code/clothing/tajaran_eyewear_tests.dm"
+#endif
 
 #include "code/human/species/skills.dm"
 #include "code/human/species_type/moth.dm"

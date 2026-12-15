@@ -1,0 +1,42 @@
+name: Generate PR Diff Coverage Report
+
+on:
+  workflow_call:
+
+jobs:
+  coverage_report:
+    name: Generate report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout required files
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            code
+            modular_bandastation
+            tools/ci/220_code_coverage
+            tgstation.dme
+
+      - name: Download coverage data
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-info
+          path: data
+
+      - name: Generate PR diff coverage report
+        run: |
+          PYTHONPATH=tools/ci/220_code_coverage python3 -m report \
+            --lcov data/coverage.info \
+            --base-ref HEAD^1 \
+            --commit-sha "${{ github.event.pull_request.head.sha }}" \
+            --output-md data/coverage_report.md
+          cat data/coverage_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload PR coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-coverage-report
+          path: data/coverage_report.md
+          retention-days: 3

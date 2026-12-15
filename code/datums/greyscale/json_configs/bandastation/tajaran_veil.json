@@ -1,0 +1,16 @@
+{
+	"tajblind": [
+		{
+			"type": "icon_state",
+			"icon_state": "tajblind_base",
+			"blend_mode": "overlay",
+			"color_ids": ["#696572"]
+		},
+		{
+			"type": "icon_state",
+			"icon_state": "tajblind_tint",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
+	]
+}
