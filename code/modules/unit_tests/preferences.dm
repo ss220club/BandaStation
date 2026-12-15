@@ -30,6 +30,37 @@
 	TEST_ASSERT_NULL(preferences.parent, "The preferences must release their disposed mock client")
 	TEST_ASSERT(!QDELETED(preferences), "The mock client must leave separately owned preferences for their owner to dispose")
 
+/// The saved choice belongs to the character slot and cannot override species-specific blood.
+/datum/unit_test/character_blood_type
+	parent_type = /datum/unit_test/sierra_background_fixture
+
+/datum/unit_test/character_blood_type/Run()
+	var/datum/preferences/preferences = make_preferences()
+	var/datum/preference/choiced/species/species = GLOB.preference_entries[/datum/preference/choiced/species]
+	var/datum/preference/choiced/blood_type/blood_type = GLOB.preference_entries[/datum/preference/choiced/blood_type]
+	TEST_ASSERT(preferences.update_preference(species, SPECIES_HUMAN), "Could not select a human.")
+	TEST_ASSERT(preferences.update_preference(blood_type, "AB+"), "A human could not choose AB+.")
+	TEST_ASSERT(!preferences.update_preference(blood_type, /datum/blood_type/universal::name), "Accepted universal blood from the UI.")
+	TEST_ASSERT(preferences.save_character(), "Could not save the selected blood type.")
+	preferences.switch_to_slot(2)
+	TEST_ASSERT_EQUAL(preferences.read_preference(blood_type.type), blood_type.create_default_value(), "A new slot inherited the previous blood type.")
+	preferences.switch_to_slot(1)
+
+	var/mob/living/carbon/human/character = allocate(/mob/living/carbon/human/consistent)
+	preferences.safe_transfer_prefs_to(character)
+	TEST_ASSERT_EQUAL(character.get_bloodtype(), get_blood_type(/datum/blood_type/human/ab_plus), "The saved character did not receive AB+.")
+
+	TEST_ASSERT(preferences.update_preference(species, SPECIES_LIZARD), "Could not select a lizard.")
+	TEST_ASSERT(!preferences.update_preference(blood_type, "B-"), "A lizard could change its blood type.")
+	preferences.safe_transfer_prefs_to(character)
+	TEST_ASSERT_EQUAL(character.get_bloodtype(), get_blood_type(/datum/blood_type/lizard), "The saved choice replaced lizard blood.")
+
+	TEST_ASSERT(preferences.update_preference(species, SPECIES_PLASMAMAN), "Could not select a plasmaman.")
+	TEST_ASSERT(!blood_type.is_accessible(preferences), "A bloodless species was offered a blood type.")
+	TEST_ASSERT(preferences.update_preference(species, SPECIES_FELINE), "Could not select a felinid.")
+	TEST_ASSERT(blood_type.is_accessible(preferences), "A compatible non-human species could not choose a blood type.")
+	TEST_ASSERT_EQUAL(preferences.read_preference(blood_type.type), "AB+", "Changing species lost the saved choice.")
+
 /// Requires all preferences to have a valid, unique savefile_identifier.
 /datum/unit_test/preferences_valid_savefile_key
 
