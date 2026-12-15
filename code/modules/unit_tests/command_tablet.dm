@@ -76,12 +76,17 @@
 		allocated += identity
 	return member
 
-/// Observe notices to a real manifest record even though the test mob has no client.
-/datum/command_tablet_service/purchase_test
+/// Track addressed notices separately from chat deliveries to a test mob without a client.
+/datum/command_tablet_service/notification_test
 	var/list/notices = list()
+	var/list/deliveries = list()
 
-/datum/command_tablet_service/purchase_test/notify_member(datum/record/crew/record, message, tablet_alert = FALSE, program_name)
+/datum/command_tablet_service/notification_test/notify_member(datum/record/crew/record, message, tablet_alert = FALSE, program_name)
 	notices += list(list("recipient" = REF(record), "message" = message, "program" = program_name))
+	return ..()
+
+/datum/command_tablet_service/notification_test/show_notification(mob/living/current, obj/item/device, sender, message)
+	deliveries += list(REF(device))
 	return ..()
 
 /// A retry must not consume the next box, even when another technician collects it.
@@ -97,7 +102,7 @@
 	original_overmap = SSmapping.current_map.overmap
 	SSmapping.current_map.overmap = list("station_id" = "command-tablet-test")
 	original_service = GLOB.command_tablets
-	var/datum/command_tablet_service/purchase_test/service = allocate(/datum/command_tablet_service/purchase_test)
+	var/datum/command_tablet_service/notification_test/service = allocate(/datum/command_tablet_service/notification_test)
 	GLOB.command_tablets = service
 
 	var/mob/living/carbon/human/consistent/operator = allocate(/mob/living/carbon/human/consistent)
@@ -694,7 +699,7 @@
 
 /// A proposed limit on someone else's budget only applies by explicit consent and covers all request lines together.
 /datum/unit_test/trade_hub/command_tablet_limit/Run()
-	var/datum/command_tablet_service/purchase_test/service = allocate(/datum/command_tablet_service/purchase_test)
+	var/datum/command_tablet_service/notification_test/service = allocate(/datum/command_tablet_service/notification_test)
 	var/datum/record/crew/member = allocate(/datum/record/crew)
 	var/datum/record/crew/head = allocate(/datum/record/crew)
 	service.assignments[REF(head)] = ACCOUNT_ENG
@@ -1017,12 +1022,17 @@
 	starting_programs = list(/datum/computer_file/program/messenger, /datum/computer_file/program/command_tasks, /datum/computer_file/program/command_tasks/orders)
 	/// Public ringtone text, separate from the private message to the crew member.
 	var/list/rings = list()
+	/// Simulate loss of coverage without disabling the map's relays.
+	var/offline = FALSE
+
+/obj/item/modular_computer/pda/command_tablet_test/get_ntnet_status()
+	return offline ? NTNET_NO_SIGNAL : ..()
 
 /obj/item/modular_computer/pda/command_tablet_test/ring(ringtone, list/balloon_alertees)
 	rings += ringtone
 
 /datum/unit_test/command_tablet_order_alert/Run()
-	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
+	var/datum/command_tablet_service/notification_test/service = allocate(/datum/command_tablet_service/notification_test)
 	var/mob/living/carbon/human/consistent/command_tablet_alert_listener/cargo = allocate(/mob/living/carbon/human/consistent/command_tablet_alert_listener)
 	var/datum/mind/mind = allocate(/datum/mind)
 	mind.current = cargo
@@ -1038,6 +1048,11 @@
 
 	var/obj/machinery/ntnet_relay/relay = allocate(/obj/machinery/ntnet_relay)
 	relay.set_is_operational(TRUE)
+	service.notify_role(ACCOUNT_CAR, "An incoming order", tablet_alert = TRUE)
+	service.notify_member(member, "An assignment", program_name = "command_tasks")
+	service.notify_member(member, "A transfer")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 0, "Neither alerts nor silent notices can reach a recipient without a device.")
+
 	var/obj/item/storage/backpack/bag = allocate(/obj/item/storage/backpack)
 	TEST_ASSERT(cargo.equip_to_slot_if_possible(bag, ITEM_SLOT_BACK), "The quartermaster must be wearing the backpack.")
 	var/obj/item/command_tablet/tablet = allocate(/obj/item/command_tablet)
@@ -1050,16 +1065,42 @@
 	TEST_ASSERT_EQUAL(cargo.order_alerts, 1, "One order should play one local sound even with two lines, two tablets and no active session.")
 	service.notify_role(ACCOUNT_CAR, "The applicant has been informed.")
 	TEST_ASSERT_EQUAL(cargo.order_alerts, 1, "An informational notice must not play the order alert.")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 2, "Both the order and the silent notice must reach chat exactly once.")
+	service.deliveries.Cut()
+	service.assignments -= REF(member)
+	service.notify_member(member, "An assignment", program_name = "command_tasks")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 0, "Carrying a command tablet without access must not enable chat notifications.")
+	service.assignments[REF(member)] = "adjunct"
+	service.notify_member(member, "An assignment", program_name = "command_tasks")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 1, "An adjutant can read a personal assignment on a command tablet.")
+	service.deliveries.Cut()
+	service.assignments[REF(member)] = ACCOUNT_CAR
 	tablet.set_frozen(TRUE)
 	other_tablet.set_frozen(TRUE)
 	request = list("title" = "Repair parts", "count" = 1, "destination" = "Engineering")
 	TEST_ASSERT_NULL(service.create_order(head, ACCOUNT_ENG, request), "Cargo should still receive requests when the devices are frozen.")
 	TEST_ASSERT_EQUAL(cargo.order_alerts, 1, "Frozen tablets must not play an order alert.")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 0, "Frozen tablets cannot deliver order text.")
 
 	var/obj/item/modular_computer/pda/command_tablet_test/pda = allocate(/obj/item/modular_computer/pda/command_tablet_test, cargo)
 	var/datum/computer_file/program/command_tasks/orders/orders = pda.find_file_by_name("command_orders")
 	var/datum/computer_file/program/command_tasks/tasks = pda.find_file_by_name("command_tasks")
 	pda.update_ringtone("Chirp")
+	pda.offline = TRUE
+	service.notify_member(member, "Offline assignment", program_name = "command_tasks")
+	pda.offline = FALSE
+	pda.update_integrity(pda.integrity_failure * pda.max_integrity)
+	service.notify_member(member, "Damaged PDA", program_name = "command_tasks")
+	pda.update_integrity(pda.max_integrity)
+	pda.internal_cell.change(-pda.internal_cell.charge)
+	service.notify_member(member, "Unpowered assignment", program_name = "command_tasks")
+	TEST_ASSERT(!length(service.deliveries) && !tasks.alert_pending, "An offline, broken or depleted PDA cannot receive text or mark the app.")
+	pda.give_power(pda.internal_cell.max_charge())
+	service.notify_member(member, "A transfer")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 1, "Silent notices must reach a working PDA.")
+	TEST_ASSERT_EQUAL(length(pda.rings), 0, "An informational notice should not ring the PDA.")
+	service.deliveries.Cut()
+
 	var/list/reply = list()
 	request = list("title" = "Capacitors", "count" = 1, "supplier" = ACCOUNT_SCI, "destination" = "Cargo")
 	TEST_ASSERT_NULL(service.create_order(member, ACCOUNT_CAR, request, reply), "Cargo can request parts from Science.")
@@ -1075,11 +1116,15 @@
 	TEST_ASSERT_NULL(service.create_task(head, captain_role, list("title" = "Inventory", "target" = REF(member))), "The captain may assign a personal task.")
 	TEST_ASSERT(tasks.alert_pending, "Muted assignments must still mark the tasks app.")
 	TEST_ASSERT_EQUAL(length(pda.rings), 1, "A muted task must not ring.")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 2, "Both the order and the muted assignment must reach chat.")
+	TEST_ASSERT_EQUAL(service.deliveries[2], REF(pda), "A muted PDA still displays the message.")
 	tasks.alert_silenced = FALSE
 	var/datum/computer_file/program/messenger/messenger = locate() in pda.stored_files
 	messenger.alert_silenced = TRUE
 	TEST_ASSERT_NULL(service.create_task(head, captain_role, list("title" = "Review budget", "role" = ACCOUNT_CAR)), "The captain may assign a task to the Cargo role.")
 	TEST_ASSERT_EQUAL(length(pda.rings), 1, "Command alerts must respect the PDA's silent ringtone setting.")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 3, "The silent ringtone must not suppress a role notification.")
+	service.deliveries.Cut()
 	messenger.alert_silenced = FALSE
 	tablet.set_frozen(FALSE)
 	var/obj/item/modular_computer/pda/command_tablet_test/spare = allocate(/obj/item/modular_computer/pda/command_tablet_test, cargo)
@@ -1088,6 +1133,7 @@
 	TEST_ASSERT_NULL(service.create_order(head, ACCOUNT_ENG, list("title" = "Cable", "count" = 1, "destination" = "Engineering")), "A new order should reach the supplier.")
 	TEST_ASSERT_EQUAL(length(pda.rings) + length(spare.rings), 3, "The supplier should get one PDA ring for the incoming order.")
 	TEST_ASSERT_EQUAL(cargo.order_alerts, 1, "The command tablet must not echo the PDA ring.")
+	TEST_ASSERT_EQUAL(length(service.deliveries), 2, "Multiple devices must not duplicate either message in chat.")
 
 /datum/unit_test/command_tablet_task_assignees/Run()
 	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
