@@ -18,17 +18,9 @@
 
 /// Split the server's plain page text into short utterances, preferably at a sentence or word boundary.
 /obj/item/book/proc/page_reading_phrases(list/page)
-	var/static/regex/block_markup = regex(@"^[ \t]*(?:#{1,6}|[-*+]|\d+[.)])[ \t]+", "gm")
-	var/static/regex/emphasis = regex(@"(\*{1,3}|_{1,3})(\S(?:[^\n]*?\S)?)\1", "g")
-	// shortcut: inline Markdown links support one level of parentheses in the URL, revisit if the book editor adds richer links.
-	var/static/regex/inline_links = regex(@{"(?<!\\)!?\[([^\[\]\r\n]*)\]\([ \t]*(?:<[^<>\r\n]*>|(?:[^\s()<>]|\([^\s()<>]*\))*)(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'))?[ \t]*\)"}, "g")
-	var/static/regex/html_breaks = regex(@"</?(?:br|p|div|li|tr|td|th|h[1-6])(?:\s+[^<>]*?)?\s*/?>", "gi")
-	var/static/regex/html_tags = regex(@"</?[a-z][a-z0-9-]*(?:\s+[^<>]*?)?\s*/?>", "gi")
-	var/body = inline_links.Replace(page["text"], "$1")
-	body = html_breaks.Replace(body, " ")
-	body = html_tags.Replace(body, "")
-	body = block_markup.Replace(body, "")
-	body = emphasis.Replace(body, "$2")
+	var/body = page["text"]
+	for(var/regex/pattern as anything in reading_replacements)
+		body = pattern.Replace(body, reading_replacements[pattern])
 	var/text = htmlrendertext("[body] [page["caption"]]")
 	var/list/phrases = list()
 	while(length(text))

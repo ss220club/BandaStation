@@ -340,6 +340,7 @@
 	icon_state = "penlight"
 	inhand_icon_state = ""
 	worn_icon_state = "pen"
+	slot_flags = ITEM_SLOT_BELT|ITEM_SLOT_EARS
 	w_class = WEIGHT_CLASS_TINY
 	light_range = 2
 	light_power = 0.8
@@ -347,6 +348,9 @@
 	has_closed_handle = FALSE
 	COOLDOWN_DECLARE(holosign_cooldown)
 	custom_materials = list(/datum/material/iron = HALF_SHEET_MATERIAL_AMOUNT, /datum/material/glass = SMALL_MATERIAL_AMOUNT * 0.5)
+
+/obj/item/flashlight/pen/get_worn_icon_state_by_slot()
+	return alist(ITEM_SLOT_EAR_LEFT = "pen_left")
 
 /obj/item/flashlight/pen/ranged_interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
 	if(!COOLDOWN_FINISHED(src, holosign_cooldown))

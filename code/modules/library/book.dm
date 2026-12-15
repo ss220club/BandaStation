@@ -42,6 +42,15 @@
 	var/aloud_revision
 	var/list/aloud_phrases
 	var/aloud_timer
+	/// Ordered markup substitutions for reading aloud. Keep link labels and spaces between HTML blocks.
+	var/static/list/reading_replacements = list(
+		// shortcut: inline Markdown links support one level of parentheses in the URL, revisit if the book editor adds richer links.
+		new /regex(@{"(?<!\\)!?\[([^\[\]\r\n]*)\]\([ \t]*(?:<[^<>\r\n]*>|(?:[^\s()<>]|\([^\s()<>]*\))*)(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'))?[ \t]*\)"}, "g") = "$1",
+		new /regex(@"</?(?:br|p|div|li|tr|td|th|h[1-6])(?:\s+[^<>]*?)?\s*/?>", "gi") = " ",
+		new /regex(@"</?[a-z][a-z0-9-]*(?:\s+[^<>]*?)?\s*/?>", "gi") = "",
+		new /regex(@"^[ \t]*(?:#{1,6}|[-*+]|\d+[.)])[ \t]+", "gm") = "",
+		new /regex(@"(\*{1,3}|_{1,3})(\S(?:[^\n]*?\S)?)\1", "g") = "$2",
+	)
 	COOLDOWN_DECLARE(page_sound_cooldown)
 
 /obj/item/book/Initialize(mapload)

@@ -19,9 +19,12 @@ Each one-ear headset keeps its original state. The new state for the artwork's
 native ear is an exact copy; the opposite-ear state reflects its pixels
 horizontally and exchanges east/west profiles. All original pixels, states,
 animation frames, delays, palettes and other PNG metadata are preserved.
-No external artwork was imported. Only states used by single-slot headsets
-receive variants. Protected headsets, bilateral ear protection and headphones
-keep their original states unchanged.
+No external artwork was imported. Protected headsets, bilateral ear protection
+and headphones keep their original states unchanged.
+
+Pens and penlights use the original `pen` state from `icons/mob/clothing/ears.dmi`
+for the right ear. The `pen_left` state mirrors that /tg/station artwork
+horizontally and swaps the east and west profiles.
 
 The original and derived artwork is licensed under
 [Creative Commons Attribution-ShareAlike 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/),

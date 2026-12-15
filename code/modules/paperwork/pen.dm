@@ -57,6 +57,9 @@
 	create_transform_component()
 	RegisterSignal(src, COMSIG_TRANSFORMING_ON_TRANSFORM, PROC_REF(on_transform))
 
+/obj/item/pen/get_worn_icon_state_by_slot()
+	return alist(ITEM_SLOT_EAR_LEFT = "pen_left")
+
 /obj/item/pen/grind_results()
 	return list(/datum/reagent/iron = 2, /datum/reagent/iodine = 1)
 
