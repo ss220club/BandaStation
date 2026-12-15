@@ -1,0 +1,4 @@
+author: "Fullonibus"
+delete-after: True
+changes:
+  - server: "GitHub автоматически отмечает активные тестмержи на PR. Для включения нужны PostTestMergeComment в TGS и переменная Actions TGS_GITHUB_USER."
