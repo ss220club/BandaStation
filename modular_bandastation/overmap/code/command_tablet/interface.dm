@@ -39,7 +39,9 @@
 /obj/item/command_tablet/ui_interact(mob/user, datum/tgui/ui)
 	ui ||= SStgui.get_open_ui(user, src)
 	if(ui)
-		SStgui.try_update_ui(user, src, ui)
+		ui = SStgui.try_update_ui(user, src, ui)
+		if(ui?.initialized && ui.status >= UI_UPDATE)
+			ui.set_autoupdate(FALSE)
 		return
 	ui = new(user, src, "CommandTablet", "Командный планшет")
 	ui.set_autoupdate(FALSE)
@@ -62,6 +64,9 @@
 
 /obj/item/command_tablet/proc/refresh_ui()
 	refresh_timer = null
+	// A forced update can miss a loading or disabled window. Retry on TGUI ticks until it receives data.
+	for(var/datum/tgui/ui in open_uis)
+		ui.set_autoupdate(TRUE)
 	SStgui.update_uis(src)
 
 /obj/item/command_tablet/ui_data(mob/user)
@@ -103,6 +108,7 @@
 	filename = "command_tasks"
 	filedesc = "Поручения и награды"
 	extended_desc = "Личные поручения, открытые задания за награду и отчёты о выполнении."
+	program_open_overlay = "bountyboard"
 	program_flags = PROGRAM_REQUIRES_NTNET
 	alert_able = TRUE
 	program_icon = FA_ICON_CLIPBOARD_LIST
@@ -116,6 +122,7 @@
 	filename = "command_orders"
 	filedesc = "Заказы и закупки"
 	extended_desc = "Каталог товаров, заказы через снабжение и заявки отделам."
+	program_open_overlay = "request"
 	program_icon = FA_ICON_CART_SHOPPING
 	pda_page = "orders"
 
@@ -371,7 +378,7 @@
 					error = service.create_task(member, role, params)
 			if("transfer", "bonus")
 				error = service.transfer(member, role, params, action == "bonus")
-			if("approve_hub_order", "propose_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order")
+			if("approve_hub_order", "change_order_hub", "propose_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order")
 				error = service.act_order(action, member, role, params, user)
 			else
 				error = "Неизвестное действие."
@@ -554,7 +561,9 @@
 		var/manages_task = task.can_manage(member, role)
 		var/is_assignee = task.is_assignee(member, role)
 		var/can_claim = volunteer && task.reward && can_claim_reward(task, member, budget_role)
-		if(!manages_task && !is_assignee && !oversees_tasks && !can_claim)
+		// Authors can follow their own postings on a PDA even after a volunteer takes them.
+		var/own_posting = show_tasks && !role && task.reward && task.author_ref == REF(member)
+		if(!manages_task && !is_assignee && !oversees_tasks && !can_claim && !own_posting)
 			continue
 		var/is_open = !(task.status in list("closed", "canceled"))
 		var/can_report = is_open && is_assignee && role != COMMAND_TABLET_ADJUTANT
@@ -566,6 +575,8 @@
 		if(task.reward)
 			can_report = can_report && task.status == "working"
 			can_close = can_close && can_spend(role, task.reward_account)
+			if(own_posting && task.status == "working" && length(task.comment))
+				status = "rework"
 			if(!full_access)
 				visible_history = task.worker_history
 		if(task.unit_limit)
@@ -574,7 +585,7 @@
 				visible_history = participant?.history
 			// A head sees the review queue while other employees can still submit their own deliveries.
 			var/available = task.available_units()
-			if(task.units_pending && (full_access || participant?.report || !available))
+			if(task.units_pending && (full_access || own_posting || participant?.report || !available))
 				status = "review"
 			can_claim = can_claim && !participant?.report
 			can_report = can_claim && available > 0
@@ -606,9 +617,10 @@
 			row["reward"] = task.reward
 			row["rewardAccount"] = SSeconomy.department_accounts[task.reward_account]
 			row["revision"] = task.unit_limit ? length(visible_history) : length(task.history)
+			row["ownPosting"] = own_posting
 			row["canClaim"] = !!can_claim
 			row["canRelease"] = task.status == "working" && (can_report || can_close)
-			if(!length(task.assignees))
+			if(!own_posting && !length(task.assignees))
 				row["target"] = "Любой сотрудник"
 		if(task.unit_limit)
 			row["unitLimit"] = task.unit_limit
@@ -616,6 +628,21 @@
 			row["unitsPending"] = task.units_pending
 		if(page && task_id != detail_id)
 			row["summary"] = TRUE
+			continue
+		row["description"] = task.description
+		// The author's PDA shows progress only. Reports and review actions stay on the command tablet.
+		if(own_posting)
+			if(task.unit_limit)
+				var/list/contributors = list()
+				for(var/worker_id in task.contributors)
+					var/datum/command_tablet_contributor/contributor = task.contributors[worker_id]
+					contributors += list(list(
+						"name" = contributor.name,
+						"paid" = contributor.units_paid,
+						"pending" = contributor.report?["count"] || 0,
+						"rejected" = contributor.history[length(contributor.history)]["type"] == "rejected",
+					))
+				row["contributors"] = contributors
 			continue
 		if(task.unit_limit)
 			var/list/reports = list()
@@ -631,7 +658,6 @@
 		for(var/assignee_id in task.assignees)
 			assignee_data += list(list("id" = assignee_id, "name" = task.assignees[assignee_id]))
 		row += list(
-			"description" = task.description,
 			"assignees" = assignee_data,
 			"comment" = task.comment,
 			"history" = include_history ? visible_history : null,
@@ -742,10 +768,12 @@
 			if(participant)
 				row["minPrice"] = order.min_price
 				row["maxPrice"] = order.max_price
-			if(is_cargo && (order.can_approve_hub() || (order.status == "department_review" && manages_budget)))
+			if(is_cargo && (order.can_approve_hub() || order.can_change_hub() || (order.status == "department_review" && manages_budget)))
 				hubs ||= SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core)
 				var/list/options = list()
 				for(var/obj/machinery/trade_hub_core/source as anything in hubs)
+					if(source == hub)
+						continue
 					var/price = available_order_price(order, source)
 					if(price)
 						options += list(list("id" = REF(source), "name" = source.name, "price" = price, "stock" = source.stock[order.requested_pack]))

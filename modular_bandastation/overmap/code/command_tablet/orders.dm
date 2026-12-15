@@ -327,6 +327,10 @@
 /datum/command_tablet_order/proc/can_approve_hub()
 	return requested_pack && (status == "submitted" || status == "offer_expired")
 
+/// Cargo can redirect an outstanding catalogue line even if its original hub disappeared.
+/datum/command_tablet_order/proc/can_change_hub()
+	return requested_pack && status == "approved" && expires > world.time && purchased < count
+
 /// Only outstanding boxes under a live approval are available at the terminal.
 /datum/command_tablet_order/proc/has_approved_pickup()
 	return supplier_role == ACCOUNT_CAR && status == "approved" && expires > world.time && purchased < count && hub_ref?.resolve()
@@ -415,6 +419,10 @@
 			if(!is_cargo || !order.can_approve_hub())
 				return "Закупка по каталогу недоступна."
 			return approve_hub_order(order, member, params["selections"])
+		if("change_order_hub")
+			if(!is_cargo || !order.can_change_hub())
+				return "Смена узла для этой позиции недоступна."
+			return change_order_hub(order, member, params)
 		if("propose_order")
 			if(!is_cargo)
 				return "Согласование недоступно."
@@ -499,6 +507,40 @@
 		return price
 	return null
 
+/// Bind only unpurchased packages to the new quote. Existing pickups retain their original revision.
+/datum/command_tablet_order/proc/set_catalog_hub(obj/machinery/trade_hub_core/hub, price)
+	var/remaining = count - purchased
+	hub_ref = WEAKREF(hub)
+	offer_items = list()
+	offer_items[requested_pack] = list("id" = "[requested_pack]", "pack" = title, "count" = remaining, "remaining" = remaining, "unitPrice" = price)
+	offer_total = remaining * price
+	offer_revision++
+	reserved = offer_total
+
+/// Keep the current deadline and adjust only this line's share of the existing hold.
+/datum/command_tablet_service/proc/change_order_hub(datum/command_tablet_order/order, datum/record/crew/member, list/params)
+	var/remaining = order.count - order.purchased
+	if(params["offerRevision"] != order.offer_revision || params["remaining"] != remaining)
+		return "Узел или остаток заявки изменился. Проверьте позицию."
+	var/obj/machinery/trade_hub_core/hub = find_trade_hub(params["hub"])
+	var/obj/machinery/trade_hub_core/previous = order.hub_ref?.resolve()
+	if(hub && hub == previous)
+		return "Выберите другой торговый узел."
+	var/price = available_order_price(order, hub)
+	if(!price || price != params["unitPrice"])
+		return "Цена или наличие товара изменились. Проверьте узел."
+	var/datum/bank_account/account = order.funding_account()
+	if(!account)
+		return "Счёт заказчика недоступен."
+	var/difference = remaining * price - order.reserved
+	if(difference > 0 && !account.reserve_credits(difference))
+		return "Недостаточно средств. Для смены узла нужно дополнительно зарезервировать [difference] кр."
+	if(difference < 0 && !account.release_credits(-difference))
+		return "Не удалось уменьшить резерв заявки."
+	order.set_catalog_hub(hub, price)
+	order.append_event("Изменён узел закупки", member.name, "[previous?.name || "Прежний узел недоступен"] → [hub.name] · [remaining] × [price] кр. · резерв [order.reserved] кр.")
+	return null
+
 /** Match selections in request order and check all sources before placing a single hold. */
 /datum/command_tablet_service/proc/approve_hub_order(datum/command_tablet_order/order, datum/record/crew/member, list/selections)
 	if(!islist(selections))
@@ -539,12 +581,7 @@
 		var/obj/machinery/trade_hub_core/hub = pending[line]["hub"]
 		var/price = pending[line]["price"]
 		var/remaining = line.count - line.purchased
-		line.hub_ref = WEAKREF(hub)
-		line.offer_items = list()
-		line.offer_items[line.requested_pack] = list("id" = "[line.requested_pack]", "pack" = line.title, "count" = remaining, "remaining" = remaining, "unitPrice" = price)
-		line.offer_total = remaining * price
-		line.offer_revision++
-		line.reserved = line.offer_total
+		line.set_catalog_hub(hub, price)
 		line.status = "approved"
 		line.expires = world.time + COMMAND_TABLET_HUB_RESERVE_TIME
 		line.expiry_timer = addtimer(CALLBACK(line, TYPE_PROC_REF(/datum/command_tablet_order, expire)), COMMAND_TABLET_HUB_RESERVE_TIME, TIMER_STOPPABLE)

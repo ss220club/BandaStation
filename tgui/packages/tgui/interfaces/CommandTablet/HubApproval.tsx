@@ -53,9 +53,9 @@ export function HubApproval(props: {
   items: Order[];
   activeId: string;
   onSelect: (id: string) => void;
-  review: boolean;
+  mode: 'review' | 'approve' | 'change';
 }) {
-  const { items, activeId, onSelect, review } = props;
+  const { items, activeId, onSelect, mode } = props;
   const { act } = useBackend();
   const { lines, common, cheapest, cheapestTotal } = useMemo(
     () => prepareOffers(items),
@@ -99,7 +99,9 @@ export function HubApproval(props: {
       unitPrice: selected?.price,
       offerRevision: item.offerRevision,
     }));
-    if (review) {
+    if (mode === 'change') {
+      act('change_order_hub', { ...selections[0], remaining: active.count });
+    } else if (mode === 'review') {
       act('review_order', { id, approve: true, selections });
     } else {
       act('approve_hub_order', { id, selections });
@@ -200,7 +202,9 @@ export function HubApproval(props: {
           >
             {!active.options.length && (
               <Box color="average" p={1}>
-                Нет предложений в пределах цены заявки.
+                {mode === 'change'
+                  ? 'На других узлах нет предложений в пределах цены заявки.'
+                  : 'Нет предложений в пределах цены заявки.'}
               </Box>
             )}
             {active.options.map((hub) => {
@@ -246,7 +250,7 @@ export function HubApproval(props: {
           {multiple
             ? `Позиций с нехваткой товара — ${shortages}.`
             : `В наличии ${active.selected?.stock} из ${active.count} шт.`}{' '}
-          Придётся дождаться пополнения запасов.
+          После частичной закупки можно сменить узел для остатка.
         </Box>
       )}
       <Stack align="center" wrap="wrap" gc={3} mt={2}>
@@ -257,13 +261,13 @@ export function HubApproval(props: {
             disabled={!complete}
             onClick={approve}
           >
-            Одобрить закупку
+            {mode === 'change' ? 'Подтвердить смену узла' : 'Одобрить закупку'}
           </Button>
         </Stack.Item>
         {complete && (
           <Stack.Item>
             <Box as="span" color="label" mr={1}>
-              В резерв
+              {mode === 'change' ? 'Новый резерв' : 'В резерв'}
             </Box>
             <strong>
               <Credits value={total} />

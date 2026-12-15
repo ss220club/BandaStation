@@ -85,6 +85,32 @@ export function buttonState(disabled = false) {
   return { role: 'button', disabled, 'aria-disabled': disabled };
 }
 
+// The parent keeps the collapsed sections while a detail card replaces the list.
+export function StatusGroups<T>(props: {
+  groups: { title: string; items: T[] }[];
+  collapsed: Record<string, boolean>;
+  onChange: (collapsed: Record<string, boolean>) => void;
+  children: (item: T) => ReactNode;
+}) {
+  const { groups, collapsed, onChange, children } = props;
+  return groups.map(({ title, items }) => (
+    <Box key={title} mb={1}>
+      {title && (
+        <Button
+          {...buttonState()}
+          fluid
+          aria-expanded={!collapsed[title]}
+          icon={collapsed[title] ? 'chevron-right' : 'chevron-down'}
+          onClick={() => onChange({ ...collapsed, [title]: !collapsed[title] })}
+        >
+          <b>{title}</b> · {items.length}
+        </Button>
+      )}
+      {!collapsed[title] && items.map(children)}
+    </Box>
+  ));
+}
+
 export function ReasonField(props: {
   label: string;
   placeholder: string;

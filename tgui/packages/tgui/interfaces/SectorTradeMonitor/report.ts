@@ -1,8 +1,12 @@
 import type { BooleanLike } from 'tgui-core/react';
 
-export type TradeRequest = {
+type TradeProduct = {
   id: string;
   name: string;
+  preview: { icon: string; icon_state: string } | null;
+};
+
+export type TradeRequest = TradeProduct & {
   status: 'open' | 'restocking' | 'renewing';
   quantity: number | null;
   unit_reward?: number;
@@ -11,9 +15,7 @@ export type TradeRequest = {
   rate_seconds_left?: number;
 };
 
-export type TradeOffer = {
-  id: string;
-  name: string;
+export type TradeOffer = TradeProduct & {
   group: string;
   stock: number;
   price: number;

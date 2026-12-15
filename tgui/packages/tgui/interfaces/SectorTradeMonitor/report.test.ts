@@ -8,7 +8,7 @@ it('ranks payouts across hubs within each unit and restores catalogue order', ()
     output_problem: null,
     offers: [],
   };
-  const open = { status: 'open', quantity: null } as const;
+  const open = { status: 'open', quantity: null, preview: null } as const;
   const hubs: TradeHub[] = [
     {
       ...hub,

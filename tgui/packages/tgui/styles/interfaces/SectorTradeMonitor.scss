@@ -172,7 +172,10 @@
       border-bottom: var(--border-thickness-tiny) solid var(--tablet-line);
     }
 
-    th[scope='row'] { font-weight: normal; }
+    th[scope='row'] {
+      padding-block: 0.35rem;
+      font-weight: normal;
+    }
     td:last-child:not([colspan]) { font-weight: bold; }
 
     small {
@@ -201,6 +204,25 @@
     span {
       color: var(--tablet-muted);
       font-weight: normal;
+    }
+  }
+
+  &__product {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  &__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+
+    img {
+      max-width: 100%;
+      max-height: 100%;
     }
   }
 

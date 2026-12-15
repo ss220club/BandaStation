@@ -1,5 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react';
-import { Icon } from 'tgui-core/components';
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
+import { DmIcon, Icon } from 'tgui-core/components';
 import { formatMoney } from 'tgui-core/format';
 import { decodeHtmlEntities } from 'tgui-core/string';
 import { useBackend } from '../backend';
@@ -44,6 +44,30 @@ function Source({ hub, problem }: { hub: TradeHub; problem: string | null }) {
   );
 }
 
+function ProductCell({
+  item,
+  children,
+}: {
+  item: TradeOffer | TradeRequest;
+  children: ReactNode;
+}) {
+  const fallback = <Icon name="box" color="label" size={1.5} />;
+  return (
+    <th scope="row">
+      <div className="SectorTradeMonitor__product">
+        <span className="SectorTradeMonitor__preview" aria-hidden="true">
+          {item.preview ? (
+            <DmIcon {...item.preview} fallback={fallback} />
+          ) : (
+            fallback
+          )}
+        </span>
+        <div>{children}</div>
+      </div>
+    </th>
+  );
+}
+
 function OfferRow({
   offer,
   hub,
@@ -64,7 +88,7 @@ function OfferRow({
             : undefined
         }
       >
-        <th scope="row">
+        <ProductCell item={offer}>
           <button
             type="button"
             className="SectorTradeMonitor__packToggle"
@@ -81,7 +105,7 @@ function OfferRow({
           </button>
           <small>{offer.group}</small>
           {showHub && <Source hub={hub} problem={hub.output_problem} />}
-        </th>
+        </ProductCell>
         <td>{offer.stock === 0 ? 'Нет в наличии' : offer.stock}</td>
         <td>{formatMoney(offer.price)} кр.</td>
       </tr>
@@ -128,13 +152,13 @@ function RequestRow({
   const unavailable = hub.input_problem || expired || request.status !== 'open';
   return (
     <tr className={unavailable ? 'SectorTradeMonitor__unavailable' : undefined}>
-      <th scope="row">
+      <ProductCell item={request}>
         {request.name}
         {!!request.high_demand && (
           <small className="SectorTradeMonitor__premium">Высокий спрос</small>
         )}
         {showHub && <Source hub={hub} problem={hub.input_problem} />}
-      </th>
+      </ProductCell>
       <td>{acceptance(request, !!hub.input_problem)}</td>
       <td>
         {rate == null ? (

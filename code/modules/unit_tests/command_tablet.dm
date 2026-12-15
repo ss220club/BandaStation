@@ -252,9 +252,11 @@
 	// Use both ends of the reputation scale so map hubs cannot change the expected range.
 	core.nt_reputation = 0
 	core.stock[pack_type] = 2
+	core.stock[public_type] = 1
 	hub_price = core.purchase_price(public_pack.get_cost(), core.nt_reputation)
 	var/obj/machinery/trade_hub_core/alternate = allocate(/obj/machinery/trade_hub_core/industrial/trade_hub_test)
 	alternate.hub_id = "other_[REF(src)]"
+	alternate.name = "Alternate supplier"
 	alternate.nt_reputation = 100
 	alternate.catalogue_initialized = TRUE
 	alternate.power_change()
@@ -336,6 +338,31 @@
 	TEST_ASSERT(!terminal.ui_data(worker)["receipt"]["success"], "A duplicate issuance must not charge the owner's card twice.")
 	TEST_ASSERT_EQUAL(worker_account.total_balance(), hub_price, "The buyer pays the hub price for one crate.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, cargo_before, "Direct orders carry no markup.")
+	var/list/partial = find_row(service.order_data(operator_record, captain_role), personal_order.id)
+	TEST_ASSERT(!partial["canApproveHub"] && find_row(partial["hubOptions"], REF(alternate)), "Cargo must be able to redirect a partial purchase without approving it twice.")
+	var/list/change = list("id" = personal_order.id, "hub" = REF(alternate), "unitPrice" = selection["price"], "offerRevision" = partial["offerRevision"], "remaining" = 2)
+	TEST_ASSERT_NOTNULL(service.act_order("change_order_hub", operator_record, captain_role, change), "A selection made before the first pickup is stale.")
+	change["remaining"] = 1
+	TEST_ASSERT_NOTNULL(service.act_order("change_order_hub", worker_record, null, change), "The buyer cannot redirect a purchase through the PDA.")
+	var/expiry = personal_order.expires
+	var/old_token = personal_order.purchase_token(public_type)
+	TEST_ASSERT_NULL(service.act_order("change_order_hub", operator_record, captain_role, change), "Cargo can switch the remaining crate to a stocked hub before expiry.")
+	TEST_ASSERT_EQUAL(worker_account.reserved_credits, selection["price"], "Only the new price of the remaining crate stays reserved.")
+	TEST_ASSERT_EQUAL(personal_order.expires, expiry, "A new source must not extend the agreed hold.")
+	var/list/redirected = find_row(command_tablet_purchase_data(worker, alternate), personal_order.id)
+	TEST_ASSERT(!length(command_tablet_purchase_data(worker, core)) && redirected?["remaining"] == 1, "Only the new hub can issue the outstanding crate.")
+	TEST_ASSERT_EQUAL(personal_order.pickups[personal_order.pickups[1]]["hub"], core.name, "Changing the source must preserve the original pickup.")
+	core.stock[public_type] = 1
+	change["hub"] = REF(core)
+	change["unitPrice"] = hub_price
+	TEST_ASSERT_NOTNULL(service.act_order("change_order_hub", operator_record, captain_role, change), "An older offer revision cannot redirect the order.")
+	change["offerRevision"] = personal_order.offer_revision
+	TEST_ASSERT(worker_account.adjust_money(-1), "The cheaper hub must release the price difference.")
+	TEST_ASSERT_NOTNULL(service.act_order("change_order_hub", operator_record, captain_role, change), "An unfunded price increase must fail.")
+	TEST_ASSERT(personal_order.hub_ref.resolve() == alternate && worker_account.reserved_credits == selection["price"], "A failed change must preserve the previous source and reserve.")
+	TEST_ASSERT(worker_account.adjust_money(1), "Restore the buyer's funds for the higher price.")
+	TEST_ASSERT_NULL(service.act_order("change_order_hub", operator_record, captain_role, change), "Only the price difference must be available to return to the original hub.")
+	TEST_ASSERT_NULL(command_tablet_get_purchase(worker, core, public_type, personal_order.id, old_token), "Returning to the first hub must not revive its old terminal token.")
 	deltimer(personal_order.expiry_timer)
 	personal_order.expire()
 	TEST_ASSERT_NOTNULL(service.act_order("approve_hub_order", operator_record, captain_role, approval, operator), "An expired selection cannot be replayed.")
@@ -686,6 +713,13 @@
 	TEST_ASSERT(first.hub_ref?.resolve() == core && second.hub_ref?.resolve() == alternate, "Each line must be issued at the hub selected by Cargo.")
 	TEST_ASSERT_NOTNULL(service.act_order("approve_hub_order", cargo, ACCOUNT_CAR, approval, operator), "Replaying an approval must fail even with enough funds.")
 	TEST_ASSERT_EQUAL(account.reserved_credits, total, "Only one reserve for the two catalogue prices may survive.")
+	var/list/pump_line = find_row(service.order_data(cargo, ACCOUNT_CAR), second.id)
+	var/list/replacement = find_row(pump_line["hubOptions"], REF(core))
+	TEST_ASSERT_NOTNULL(replacement, "The other stocked hub must remain selectable for the approved line.")
+	var/list/switch_pump = list("id" = second.id, "hub" = REF(core), "unitPrice" = replacement["price"], "offerRevision" = second.offer_revision, "remaining" = 1)
+	TEST_ASSERT_NULL(service.act_order("change_order_hub", cargo, ACCOUNT_CAR, switch_pump), "Cargo may change a single catalogue line in a group.")
+	TEST_ASSERT_EQUAL(account.reserved_credits, 2 * tool_price + replacement["price"], "Changing one line must retain the other line's reserve.")
+	TEST_ASSERT(first.offer_revision == 1 && first.hub_ref.resolve() == core && second.hub_ref.resolve() == core, "Changing the second line must not reissue the first one.")
 
 	request["department"] = ACCOUNT_CAR
 	cargo_account.account_balance = total
@@ -1197,7 +1231,7 @@
 	/// PDA sessions use the global service, so keep the live board separate from this test.
 	var/datum/command_tablet_service/original_service
 	/// Reward board shared by the test's tablet and PDA users.
-	var/datum/command_tablet_service/service
+	var/datum/command_tablet_service/notification_test/service
 	/// Department funding the test postings.
 	var/datum/bank_account/department/budget
 	/// Publisher with spending rights over the Engineering account.
@@ -1218,7 +1252,7 @@
 	original_overmap = SSmapping.current_map.overmap
 	original_service = GLOB.command_tablets
 	SSmapping.current_map.overmap = list("station_id" = "command-tablet-test")
-	service = allocate(/datum/command_tablet_service)
+	service = allocate(/datum/command_tablet_service/notification_test)
 	GLOB.command_tablets = service
 	var/list/members = list()
 	for(var/job_type in list(/datum/job/chief_engineer, /datum/job/station_engineer, /datum/job/doctor))
@@ -1262,13 +1296,35 @@
 	TEST_ASSERT_NOTNULL(task, "The publication receipt must identify the new task.")
 	var/list/open_task = find_row(service.task_data(doctor, null), task.id)
 	TEST_ASSERT(open_task?["canClaim"] && task.status == "open" && task.reward == 100, "An employee outside Engineering must see the open reward.")
+	var/list/posting = find_row(service.task_data(head, null), task.id)
+	TEST_ASSERT(posting?["ownPosting"] && !posting["canClaim"] && !posting["canClose"], "The author's PDA must show their own posting without claim or management rights.")
+	var/obj/item/modular_computer/pda/command_tablet_test/author_pda = allocate(/obj/item/modular_computer/pda/command_tablet_test, service.record_mind(head).current)
+	var/datum/computer_file/program/command_tasks/author_app = author_pda.find_file_by_name("command_tasks")
 	var/list/claim = list("id" = task.id, "status" = "claim", "revision" = length(task.history))
 	TEST_ASSERT_NOTNULL(service.update_task(head, null, claim), "The author cannot claim their own reward by PDA.")
 	TEST_ASSERT_NULL(service.update_task(engineer, null, claim), "The first volunteer can claim the task.")
+	TEST_ASSERT(length(service.notices) == 1 && service.notices[1]["recipient"] == REF(head) && service.notices[1]["program"] == "command_tasks", "Only the successful claim must notify the author's tasks app.")
+	TEST_ASSERT(author_app.alert_pending && length(author_pda.rings) == 1 && length(service.deliveries) == 1 && service.deliveries[1] == REF(author_pda), "The author must receive one PDA ring, message and app indicator.")
+	TEST_ASSERT(findtext(service.notices[1]["message"], engineer.name) && findtext(service.notices[1]["message"], task.title), "The claim notice must identify the worker and posting.")
+	posting = find_row(service.task_data(head, null), task.id)
+	TEST_ASSERT(posting?["ownPosting"] && posting["status"] == "working" && posting["target"] == engineer.name, "The author must see who took the posting and that work has started.")
+	TEST_ASSERT(!posting["canClaim"] && !posting["canReport"] && !posting["canRelease"] && !posting["canClose"], "Following a posting by PDA must be read-only.")
+	TEST_ASSERT_NULL(find_row(service.task_data(doctor, null), task.id), "An unrelated volunteer must not see a claimed posting.")
 	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, list("id" = task.id, "status" = "claim", "revision" = length(task.history))), "A second volunteer cannot take over an active task.")
-	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = task.id, "status" = "release", "revision" = length(task.history), "comment" = "Unavailable")), "A volunteer may release the task.")
+	author_app.alert_pending = FALSE
+	var/list/release = list("id" = task.id, "status" = "release", "revision" = length(task.history), "comment" = "Unavailable")
+	TEST_ASSERT_NULL(service.update_task(engineer, null, release), "A volunteer may release the task.")
+	TEST_ASSERT_NOTNULL(service.update_task(engineer, null, release), "The same release cannot be replayed.")
 	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, claim), "A stale claim cannot be replayed after release.")
+	TEST_ASSERT_EQUAL(length(service.notices), 2, "Only the successful claim and voluntary release must notify the author.")
+	var/list/release_notice = service.notices[2]
+	TEST_ASSERT(release_notice["recipient"] == REF(head) && release_notice["program"] == "command_tasks" && author_app.alert_pending, "The release must mark the author's tasks app.")
+	TEST_ASSERT(length(author_pda.rings) == 2 && length(service.deliveries) == 2 && service.deliveries[2] == REF(author_pda), "Reopening must ring and deliver to the author's PDA exactly once.")
+	TEST_ASSERT(findtext(release_notice["message"], "Прежний исполнитель — [engineer.name]") && findtext(release_notice["message"], task.title), "The release must identify the former worker and posting.")
+	TEST_ASSERT(findtext(release_notice["message"], "снова свободно") && findtext(release_notice["message"], "Причина отказа — «[release["comment"]]»"), "The author's reopening notice must include the volunteer's reason.")
 	TEST_ASSERT(task.status == "open" && budget.reserved_credits == 100, "Release must reopen the funded task.")
+	posting = find_row(service.task_data(head, null), task.id)
+	TEST_ASSERT(posting?["status"] == "open" && !length(posting["target"]) && !length(posting["history"]), "Release must clear the previous volunteer from the author's card.")
 
 	var/datum/mind/doctor_mind = service.record_mind(doctor)
 	var/mob/living/carbon/human/volunteer = doctor_mind.current
@@ -1291,12 +1347,25 @@
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "targets" = list(REF(engineer)), "revision" = length(task.history))), "Ordinary reassignment must not redirect a reward.")
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "status" = "closed", "revision" = length(task.history))), "Payment requires a report.")
 	var/list/report = list("id" = task.id, "status" = "review", "revision" = length(task.history), "comment" = "Inspected")
+	author_app.alert_pending = FALSE
+	service.notices.Cut()
+	service.deliveries.Cut()
+	author_pda.rings.Cut()
 	program.session.act("update_task", report, volunteer, null)
 	TEST_ASSERT_EQUAL(task.status, "review", "The volunteer can submit their report by PDA.")
+	TEST_ASSERT(length(service.notices) == 1 && service.notices[1]["recipient"] == REF(head) && author_app.alert_pending, "The author who still heads the department must receive exactly one review notice in the tasks app.")
+	TEST_ASSERT(length(author_pda.rings) == 1 && length(service.deliveries) == 1 && service.deliveries[1] == REF(author_pda), "The department alert must not duplicate the author's review message or ring.")
+	TEST_ASSERT(findtext(service.notices[1]["message"], doctor.name) && !findtext(service.notices[1]["message"], report["comment"]), "The review notice must identify the new volunteer without including private report text.")
+	posting = find_row(service.task_data(head, null), task.id)
+	TEST_ASSERT(posting?["status"] == "review" && posting["target"] == doctor.name, "The author must see the new volunteer and the pending review.")
+	TEST_ASSERT(!posting["comment"] && !posting["history"] && !posting["assignees"], "PDA progress must not include report text, private history or manifest references.")
 	var/list/payment = list("id" = task.id, "status" = "closed", "revision" = length(task.history))
+	TEST_ASSERT_NOTNULL(service.update_task(head, null, payment), "The author's PDA cannot approve a payment.")
 	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, payment), "A volunteer cannot accept their own report.")
 	TEST_ASSERT_NOTNULL(service.update_task(doctor, ACCOUNT_ENG, payment), "Even promotion to head must not allow the volunteer to approve their own reward.")
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "status" = "working", "revision" = length(task.history), "comment" = "Check storage too")), "The head can request more work.")
+	posting = find_row(service.task_data(head, null), task.id)
+	TEST_ASSERT(posting?["status"] == "rework" && posting["target"] == doctor.name && task.status == "working", "A return for revision must be distinct from an initial claim without changing the worker's actions.")
 	report["revision"] = length(task.history)
 	report["comment"] = "Storage checked"
 	TEST_ASSERT_NULL(service.update_task(doctor, null, report), "The same volunteer can submit a revised report.")
@@ -1306,15 +1375,92 @@
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, payment), "The head can accept the current report.")
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "Payment cannot be repeated.")
 	TEST_ASSERT(task.status == "closed" && budget.account_balance == 200 && !budget.reserved_credits, "Closing must settle the reserved reward once.")
+	posting = find_row(service.task_data(head, null), task.id)
+	TEST_ASSERT(posting?["status"] == "closed" && posting["target"] == doctor.name, "The author must still see the paid volunteer after completion.")
 	var/datum/bank_account/first_volunteer = service.member_account(engineer)
 	TEST_ASSERT(payee.account_balance == 100 && !first_volunteer.account_balance, "Only the volunteer who completed the work should be paid.")
 
 	request["requestId"] = "cancel"
 	TEST_ASSERT_NULL(service.create_task(head, ACCOUNT_ENG, request, reply), "Another task can be published with a new request ID.")
 	var/datum/command_tablet_task/canceled = service.tasks[reply["taskId"]]
+	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = canceled.id, "status" = "claim", "revision" = length(canceled.history))), "A volunteer may take the second posting.")
+	service.notices.Cut()
+	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = canceled.id, "status" = "release", "revision" = length(canceled.history), "comment" = "   ")), "A volunteer may leave the reason blank.")
+	TEST_ASSERT(length(service.notices) == 1 && findtext(service.notices[1]["message"], "снова свободно") && !findtext(service.notices[1]["message"], "Причина отказа"), "An empty reason must not leave a placeholder in the author's notice.")
+	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = canceled.id, "status" = "claim", "revision" = length(canceled.history))), "A posting released without a reason must be available again.")
+	service.notices.Cut()
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "release", "revision" = length(canceled.history), "comment" = "Reassign")), "A head can return a posting to the board.")
+	TEST_ASSERT(length(service.notices) == 1 && service.notices[1]["recipient"] == REF(engineer), "A forced return must notify the worker without reporting a voluntary withdrawal to the author.")
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "canceled", "revision" = length(canceled.history))), "Cancellation needs a reason.")
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "canceled", "revision" = length(canceled.history), "comment" = "No longer needed")), "The head may cancel a funded task.")
 	TEST_ASSERT(canceled.status == "canceled" && budget.account_balance == 200 && !budget.reserved_credits, "Cancellation must release the hold without charging the department.")
+	posting = find_row(service.task_data(head, null), canceled.id)
+	TEST_ASSERT(posting?["status"] == "canceled" && !length(posting["target"]), "A canceled posting without a worker must remain identifiable.")
+
+/// Capture live data instead of sending it to a browser. Status-only updates have no task data.
+/datum/tgui/command_tablet_test
+	var/list/received
+
+/datum/tgui/command_tablet_test/send_update(custom_data, force)
+	if(initialized && !closing && (force || status >= UI_UPDATE))
+		received = src_object.ui_data(user)
+
+/datum/tgui/command_tablet_test/get_payload(custom_data, with_data, with_static_data)
+	return list()
+
+/// A report submitted from another device should reach the head without reopening the tablet.
+/datum/unit_test/trade_hub/command_tablet_reward_refresh
+	parent_type = /datum/unit_test/trade_hub/command_tablet_reward
+
+/datum/unit_test/trade_hub/command_tablet_reward_refresh/Run()
+	if(!setup_rewards())
+		return
+	var/obj/machinery/ntnet_relay/relay = allocate(/obj/machinery/ntnet_relay)
+	relay.set_is_operational(TRUE)
+	var/mob/living/carbon/human/manager = service.record_mind(head).current
+	ADD_TRAIT(manager, TRAIT_PRESERVE_UI_WITHOUT_CLIENT, TRAIT_SOURCE_UNIT_TESTS)
+	var/obj/item/card/id/advanced/card = allocate(/obj/item/card/id/advanced)
+	card.registered_name = manager.real_name
+	card.set_account(service.member_account(head))
+	TEST_ASSERT(manager.put_in_active_hand(card), "The head needs a personal ID.")
+	var/obj/item/command_tablet/tablet = allocate(/obj/item/command_tablet, manager)
+	TEST_ASSERT_NULL(tablet.session.login(manager, tablet), "The head must be signed in to the tablet.")
+	var/list/reply = list()
+	TEST_ASSERT_NULL(service.create_task(head, ACCOUNT_ENG, list("title" = "Inspection", "account" = ACCOUNT_ENG, "reward" = 100, "requestId" = "refresh"), reply), "The head must publish a task.")
+	var/datum/command_tablet_task/task = service.tasks[reply["taskId"]]
+	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = task.id, "status" = "claim", "revision" = length(task.history))), "The volunteer must claim the reward.")
+	tablet.session.act("set_view", list("page" = "tasks", "reference" = task.id), manager, tablet)
+	var/datum/tgui/command_tablet_test/ui = allocate(__IMPLIED_TYPE__, manager, tablet, "CommandTablet")
+	ui.window = allocate(/datum/tgui_window/spacepod_unit_test)
+	ui.window.acquire_lock(ui)
+	ui.opened_at = world.time
+	ui.initialized = TRUE
+	ui.set_autoupdate(FALSE)
+	SStgui.on_open(ui)
+	tablet.ui_interact(manager, ui)
+	TEST_ASSERT_EQUAL(ui.received["tasks"][1]["status"], "working", "The head should initially see the active worker.")
+
+	for(var/scenario in list("ready", "disabled", "opening"))
+		ui.initialized = scenario != "opening"
+		ui.status = scenario == "disabled" ? UI_DISABLED : UI_INTERACTIVE
+		TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = task.id, "status" = "review", "revision" = length(task.history), "comment" = scenario)), "Report submission must succeed.")
+		TEST_ASSERT_EQUAL(task.status, "review", "The server must commit the report before refreshing the head.")
+		TEST_ASSERT_EQUAL(service.task_data(head, ACCOUNT_ENG, page = "tasks")[1]["status"], "review", "The list must agree with the detail view.")
+		TEST_ASSERT(tablet.refresh_timer, "A report on a different device must queue the head's tablet.")
+		deltimer(tablet.refresh_timer)
+		tablet.refresh_ui()
+		if(!ui.initialized)
+			ui.on_message("ping/reply", list(), list())
+		ui.process(1)
+		var/list/row = ui.received["tasks"][1]
+		TEST_ASSERT(row["status"] == "review" && row["canClose"] && row["comment"] == scenario, "The [scenario] window must show the current report after the next TGUI tick.")
+		TEST_ASSERT(!ui.autoupdate, "The tablet must stop polling after delivery.")
+		if(scenario != "opening")
+			TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "status" = "working", "revision" = length(task.history), "comment" = "Check once more")), "The head must be able to request another report.")
+			deltimer(tablet.refresh_timer)
+			tablet.refresh_ui()
+			TEST_ASSERT_EQUAL(ui.received["tasks"][1]["status"], "working", "The tablet must show the return to work.")
+	ui.close(can_be_suspended = FALSE)
 
 /// Several workers can share a quota without sharing reports or spending another task's reserve.
 /datum/unit_test/trade_hub/command_tablet_bulk_reward
@@ -1336,19 +1482,42 @@
 	var/datum/bank_account/doctor_account = service.member_account(doctor)
 	var/list/first = list("id" = id, "status" = "review", "count" = 3, "revision" = service.task_data(engineer, null)[1]["revision"], "comment" = "Workshop")
 	var/list/second = list("id" = id, "status" = "review", "count" = 2, "revision" = service.task_data(doctor, null)[1]["revision"])
+	// A successor needs the review alert, while the original author still follows their posting.
+	service.assignments -= REF(head)
+	service.assignments[REF(doctor)] = ACCOUNT_ENG
 	TEST_ASSERT_NULL(service.update_task(engineer, null, first), "An employee can report multiple units without taking the entire task.")
+	TEST_ASSERT_EQUAL(length(service.notices), 2, "The new department head and the author each need one delivery notice.")
+	var/list/by_recipient = list()
+	for(var/list/notice as anything in service.notices)
+		by_recipient[notice["recipient"]] = notice
+	var/list/author_notice = by_recipient[REF(head)]
+	TEST_ASSERT(author_notice?["program"] == "command_tasks" && findtext(author_notice["message"], engineer.name) && findtext(author_notice["message"], "3 шт."), "The original author must receive the worker and quantity in the PDA app.")
+	TEST_ASSERT(!findtext(author_notice["message"], "Прежний исполнитель"), "A contributor is not a former worker just because the quota is still open.")
+	TEST_ASSERT_NOTNULL(by_recipient[REF(doctor)], "The current head must still receive the review alert.")
+	service.assignments -= REF(doctor)
+	service.assignments[REF(head)] = ACCOUNT_ENG
+	var/list/posting = find_row(service.task_data(head, null), id)
+	var/list/progress = posting["contributors"]
+	TEST_ASSERT(posting["status"] == "review" && length(progress) == 1 && progress[1]["name"] == engineer.name && progress[1]["pending"] == 3, "The author must see a pending contributor even before the quota fills.")
+	TEST_ASSERT(!progress[1]["comment"] && !progress[1]["workerId"] && !progress[1]["id"], "Contributor progress must exclude private notes, manifest and report IDs.")
 	var/list/own = service.task_data(engineer, null)[1]
+	TEST_ASSERT_NULL(own["contributors"], "Workers must not receive the author's contributor list.")
 	TEST_ASSERT_NOTNULL(service.update_task(engineer, null, list("id" = id, "status" = "review", "count" = 1, "revision" = own["revision"])), "A second pending report by the same worker is not allowed.")
 	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, second), "Pending units must count against the quota.")
+	TEST_ASSERT_EQUAL(length(service.notices), 2, "Rejected and duplicate submissions must not trigger review notices.")
 	second["count"] = 1
 	TEST_ASSERT_NULL(service.update_task(doctor, null, second), "Another worker can still submit the last unit from their open PDA.")
 	var/list/private_reports = service.task_data(doctor, null)[1]["reports"]
 	TEST_ASSERT(length(private_reports) == 1 && private_reports[1]["workerId"] == REF(doctor), "A worker must see only their own report.")
+	posting = find_row(service.task_data(head, null), id)
+	TEST_ASSERT(posting?["ownPosting"] && posting["status"] == "review" && !posting["canReport"] && !length(posting["reports"]), "The author's PDA must show a fully pending quota without exposing submissions.")
 	var/list/board = service.task_data(head, ACCOUNT_ENG)[1]
 	TEST_ASSERT_EQUAL(length(board["reports"]), 2, "Both reports must be visible to the budget holder.")
 	var/list/payment = list("id" = id, "status" = "accept", "revision" = board["revision"], "reportId" = own["reports"][1]["id"], "count" = 2)
 	TEST_ASSERT_NOTNULL(service.update_task(engineer, null, payment), "A contributor cannot pay their own report.")
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, payment), "The head may accept fewer units than reported.")
+	progress = find_row(service.task_data(head, null), id)["contributors"]
+	TEST_ASSERT(length(progress) == 2 && progress[1]["paid"] == 2 && !progress[1]["pending"] && progress[2]["name"] == doctor.name && progress[2]["pending"] == 1, "The author's view must track partial payments and pending units separately per worker.")
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "A partial payment settles its report exactly once.")
 	payment["reportId"] = private_reports[1]["id"]
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "The head cannot accept more units than this worker reported.")
@@ -1362,6 +1531,8 @@
 	board = service.task_data(head, ACCOUNT_ENG)[1]
 	var/list/rejection = list("id" = id, "status" = "reject", "revision" = board["revision"], "reportId" = board["reports"][1]["id"], "comment" = "Damaged")
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, rejection), "The head can return an unsuitable batch without paying.")
+	progress = find_row(service.task_data(head, null), id)["contributors"]
+	TEST_ASSERT(progress[2]["rejected"] && progress[2]["paid"] == 1 && !progress[2]["pending"], "A rejected repeat delivery must leave earlier credit visible.")
 	second["revision"] = service.task_data(doctor, null)[1]["revision"]
 	TEST_ASSERT_NULL(service.update_task(doctor, null, second), "A rejected unit must be available again.")
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, rejection), "An earlier decision must not affect a replacement report.")
@@ -1380,6 +1551,8 @@
 	board = find_row(service.task_data(head, ACCOUNT_ENG), other.id)
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = other.id, "status" = "accept", "count" = 2, "revision" = board["revision"], "reportId" = board["reports"][1]["id"])), "The last batch can be paid in full.")
 	TEST_ASSERT(other.status == "closed" && !budget.reserved_credits && budget.account_balance == 175 && engineer_account.account_balance == 100, "Exhaustion must close the posting and settle the final units once.")
+	progress = find_row(service.task_data(head, null), other.id)["contributors"]
+	TEST_ASSERT(progress[1]["name"] == engineer.name && progress[1]["paid"] == 2 && !progress[1]["pending"], "The paid contributor must remain visible after the last report is cleared.")
 
 /// A journal page must stop exposing rows as soon as its visible ledger changes.
 /datum/unit_test/command_tablet_history_visibility/Run()

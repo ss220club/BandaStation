@@ -39,11 +39,21 @@
 		))
 	return manifest
 
+/// Keep only a DMI reference and state in the report, without spawning the goods.
+/proc/trade_report_preview(atom/movable/product_type)
+	if(!product_type || !icon_exists(initial(product_type.icon), initial(product_type.icon_state)))
+		return null
+	return list("icon" = initial(product_type.icon), "icon_state" = initial(product_type.icon_state))
+
 /** Snapshot demand, stock and base prices before applying any individual trading terms. */
 /datum/overmap/sector/space/proc/refresh_trade_report()
 	if(!isnull(trade_report_at) && world.time < trade_report_at + SECTOR_TRADE_REPORT_INTERVAL)
 		return FALSE
 
+	var/static/list/reward_types = list(
+		"bounty_cube" = /obj/item/bounty_cube,
+		"decrypted_cache" = /obj/structure/closet/crate/secure/bitrunning/decrypted,
+	)
 	var/list/hubs = list()
 	var/list/manifests = list()
 	for(var/obj/machinery/trade_hub_core/core as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core))
@@ -60,8 +70,11 @@
 				var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 				if(pack)
 					manifests[pack_id] ||= pack.trade_manifest()
+					// A random assortment only guarantees the container.
+					var/preview_type = length(manifests[pack_id]) ? pack.contains[1] : (pack.storage_override || pack.crate_type)
 					offers[pack_id] = list(
 						"stock" = core.stock[pack_id], "price" = pack.get_cost(),
+						"preview" = trade_report_preview(preview_type),
 						"contents" = manifests[pack_id],
 					)
 
@@ -76,6 +89,7 @@
 			requests += list(list(
 				"id" = "[request_type]",
 				"name" = request.name,
+				"preview" = trade_report_preview(request.item_type),
 				"status" = status,
 				"quantity" = isnull(request.remaining) ? null : min(request.remaining, request.batch_size - request.delivered),
 				"unit_reward" = request.unit_reward,
@@ -86,6 +100,7 @@
 			requests += list(list(
 				"id" = quote["id"],
 				"name" = quote["name"],
+				"preview" = trade_report_preview(reward_types[quote["id"]]),
 				"status" = "open",
 				"quantity" = null,
 				"rate_percent" = quote["rate"],
@@ -134,6 +149,7 @@
 			offers += list(list(
 				"id" = "[pack_id]", "name" = pack.name, "group" = core.groups[pack_id],
 				"stock" = offer["stock"], "price" = core.purchase_price(offer["price"], reputation),
+				"preview" = offer["preview"],
 				"description" = pack.desc, "contents" = offer["contents"],
 			))
 		var/list/requests = list()

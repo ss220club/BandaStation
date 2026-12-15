@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Box, Button, Icon, Input, Section, Stack } from 'tgui-core/components';
+import {
+  Box,
+  Button,
+  Collapsible,
+  Icon,
+  Input,
+  Section,
+  Stack,
+} from 'tgui-core/components';
 import { useBackend } from '../../backend';
 import {
   type CommandData,
@@ -10,6 +18,7 @@ import {
   orderActionLabel,
   orderGroupActionLabel,
   orderGroupTitle,
+  orderSections,
   orderStates,
 } from './data';
 import {
@@ -20,6 +29,7 @@ import {
   PriceRange,
   ReasonField,
   Status,
+  StatusGroups,
 } from './Fields';
 import { HubApproval } from './HubApproval';
 import { OrderForm, ProposalForm } from './OrderForms';
@@ -67,6 +77,7 @@ export function Orders(props: {
     props.decisionOnly ? 'pending' : 'all',
   );
   const [search, setSearch] = useState('');
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState(props.reference ?? '');
   const [creating, setCreating] = useState(!!props.create);
   const sources = useMemo(
@@ -96,33 +107,10 @@ export function Orders(props: {
       pending: all.filter(orderGroupActionLabel),
     };
   }, [orders, data.role, data.canCargo, budgets]);
-  const visible = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return queues[queue].flatMap((group) => {
-      const matches = group.items.filter((row) => {
-        if (
-          query &&
-          ![
-            `№${group.id}`,
-            row.title,
-            row.department,
-            row.supplierName || cargo.name,
-          ].some((value) => value.toLowerCase().includes(query))
-        )
-          return false;
-        switch (filter) {
-          case 'to_buy':
-            return row.status === 'approved' && row.purchased < row.count;
-          case 'to_deliver':
-            return row.purchased > row.delivered;
-          default:
-            return !filter || row.status === filter;
-        }
-      });
-      if (!matches.length) return [];
-      return [{ group, match: matches.find(orderActionLabel) ?? matches[0] }];
-    });
-  }, [queues, queue, filter, search]);
+  const sections = useMemo(
+    () => orderSections(queues[queue], search, filter),
+    [queues, queue, search, filter],
+  );
   const group = queues.all.find(
     (entry) =>
       entry.id === selected || entry.items.some((item) => item.id === selected),
@@ -212,7 +200,10 @@ export function Orders(props: {
               selected={queue === key}
               {...buttonState()}
               aria-pressed={queue === key}
-              onClick={() => setQueue(key)}
+              onClick={() => {
+                setCollapsed({});
+                setQueue(key);
+              }}
             >
               {queueLabels[key]} · {queues[key].length}
             </Button>
@@ -227,20 +218,26 @@ export function Orders(props: {
               aria-label="Поиск заявок"
               placeholder="Название, номер или отдел"
               value={search}
-              onChange={setSearch}
+              onChange={(value) => {
+                setCollapsed({});
+                setSearch(value);
+              }}
             />
           </Stack.Item>
           <Stack.Item width={20} maxWidth="100%">
             <EntrySelect
               options={cargoView ? cargoOrderFilters : orderFilters}
               value={filter}
-              onChange={setFilter}
+              onChange={(value) => {
+                setCollapsed({});
+                setFilter(value);
+              }}
               placeholder="Все состояния"
             />
           </Stack.Item>
         </Stack>
       )}
-      {!visible.length ? (
+      {!sections.length ? (
         <Box color="label">
           {filter || search.trim()
             ? 'По заданным условиям заявок нет.'
@@ -251,6 +248,7 @@ export function Orders(props: {
               onClick={() => {
                 setFilter('');
                 setSearch('');
+                setCollapsed({});
               }}
             >
               Сбросить поиск и статус
@@ -258,8 +256,12 @@ export function Orders(props: {
           )}
         </Box>
       ) : (
-        <Box>
-          {visible.map(({ group, match }) => {
+        <StatusGroups
+          groups={sections}
+          collapsed={collapsed}
+          onChange={setCollapsed}
+        >
+          {({ group, match }) => {
             const row = group.items[0];
             const title = orderGroupTitle(group);
             return (
@@ -291,14 +293,14 @@ export function Orders(props: {
                 <span>
                   <GroupStatus group={group} />
                   <span className="CommandTabletOps__orderMeta">
-                    {orderGroupActionLabel(group)}
+                    {orderActionLabel(match)}
                   </span>
                 </span>
                 <Icon name="chevron-right" color="label" aria-hidden="true" />
               </button>
             );
-          })}
-        </Box>
+          }}
+        </StatusGroups>
       )}
     </Section>
   );
@@ -493,6 +495,20 @@ function OrderDetail(props: {
               закупки» терминала узла.
             </Box>
           )}
+          {order.status === 'approved' && order.hubOptions && (
+            <Collapsible
+              key={`${order.id}:${order.offerRevision}:${order.purchased}`}
+              mt={1}
+              title={`Сменить узел · осталось ${order.count - order.purchased} шт.`}
+            >
+              <HubApproval
+                items={[order]}
+                activeId={order.id}
+                onSelect={setLineId}
+                mode="change"
+              />
+            </Collapsible>
+          )}
         </Section>
       </Stack.Item>
       {(pending.length > 0 || review) && (
@@ -511,7 +527,7 @@ function OrderDetail(props: {
                 items={pending}
                 activeId={order.id}
                 onSelect={setLineId}
-                review={hubReview}
+                mode={hubReview ? 'review' : 'approve'}
               />
             )}
             {review && (
