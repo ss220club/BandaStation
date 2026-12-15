@@ -19,11 +19,15 @@ GLOBAL_LIST_EMPTY(escape_menus)
 
 /client/var/datum/escape_menu/escape_menu
 
+/** Defer loading the escape menu until after the client constructor. */
 /client/proc/initialize_escape_menu()
 	set waitfor = FALSE
 	sleep(3 SECONDS)
+	if(QDELETED(src))
+		return
 	generate_escape_menu_suicide_icon()
 	escape_menu = new(src)
+	escape_menu.initialize()
 
 GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	reset_held_keys()
@@ -35,21 +39,27 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	/// If we've already notified the user that their BYOND version is not cool with transparent browsers
 	var/version_warned
 
+/** Bind the menu to the client before window initialization can sleep. */
 /datum/escape_menu/New(client/client)
 	src.client = client
 	window = new(client, "escape_menu")
 	window.is_browser = TRUE
+	RegisterSignal(client, COMSIG_QDELETING, PROC_REF(on_client_qdel))
+
+/** Load the window and subscribe to updates if the client stayed connected. */
+/datum/escape_menu/proc/initialize()
 	window.initialize(
 		strict_mode = TRUE,
 		inline_css = file("tgui/public/tgui-escape-menu.bundle.css"),
 		inline_js = file("tgui/public/tgui-escape-menu.bundle.js"),
 	)
+	if(QDELETED(src))
+		return
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/escape_menu_font))
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/escape_menu_sounds))
 	window.send_asset(get_asset_datum(/datum/asset/spritesheet/escape_menu_icons))
 	window.subscribe(src, PROC_REF(on_message))
 
-	RegisterSignal(client, COMSIG_QDELETING, PROC_REF(on_client_qdel))
 	RegisterSignal(client, COMSIG_CLIENT_MOB_LOGIN, PROC_REF(on_client_mob_login))
 	RegisterSignals(client, list(COMSIG_CLIENT_VERB_ADDED, COMSIG_CLIENT_VERB_REMOVED), PROC_REF(on_verb_change))
 	RegisterSignal(SSdcs, COMSIG_GLOB_STATION_NAME_CHANGED, PROC_REF(on_station_name_changed))

@@ -65,7 +65,7 @@
 	log_tgui(client,
 		context = "[id]/initialize",
 		window = src)
-	if(!client)
+	if(QDELETED(client))
 		return
 	src.initial_assets = assets
 	src.initial_inline_html = inline_html
@@ -107,8 +107,10 @@
 		html = replacetextEx(html, "<!-- tgui:inline-css -->", inline_css)
 	// Open the window
 	client << browse(html, "window=[id];[options]")
-	// Detect whether the control is a browser
+	// winexists() waits for a reply and can resume after the client disconnects.
 	is_browser = winexists(client, id) == "BROWSER"
+	if(QDELETED(client))
+		return
 	// Instruct the client to signal UI when the window is closed.
 	if(!is_browser)
 		winset(client, id, "on-close=\"uiclose [id]\"")
