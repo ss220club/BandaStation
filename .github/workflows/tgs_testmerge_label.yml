@@ -1,0 +1,75 @@
+name: TGS Testmerge Label
+
+# Enable PostTestMergeComment in TGS and set the repository variable
+# TGS_GITHUB_USER to the GitHub login used by TGS to post PR comments.
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  sync_label:
+    if: >-
+      github.event.issue.pull_request &&
+      vars.TGS_GITHUB_USER != '' &&
+      github.event.comment.user.login == vars.TGS_GITHUB_USER &&
+      github.event.sender.id == github.event.comment.user.id &&
+      startsWith(github.event.comment.body, '<!-- tgs_test_merge_comment -->')
+    concurrency: tgs-testmerge-${{ github.event.issue.number }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { issues } = github.rest;
+            const pr = { ...context.repo, issue_number: context.payload.issue.number };
+            const label = ':microscope: Testmerge Active';
+
+            // TGS appends deployments to its comment and starts a new one when full.
+            // Read the current history even if edit events arrived out of order.
+            const histories = await github.paginate(issues.listComments, { ...pr, per_page: 100 },
+              ({ data }) => data.filter(comment =>
+                comment.user?.id === context.payload.comment.user.id &&
+                comment.body?.startsWith('<!-- tgs_test_merge_comment -->')
+              )
+            );
+            if (!histories.length) return;
+
+            const active = new Set();
+            for (const { body } of histories) {
+              const entries = body.replaceAll('\r', '').split('<details><summary>Test Merge ').slice(1);
+              if (!entries.length) return core.warning('Missing TGS deployment history');
+              for (const entry of entries) {
+                const match = entry.match(/^(Deployed|Updated|Removed) @ [^\n]+:<\/summary>\n\n##### Server Instance\n+([^\n]+)/);
+                if (!match || !entry.trimEnd().endsWith('</details>')) {
+                  return core.warning('Unrecognized TGS deployment entry');
+                }
+                // TGS can link the instance on deployment, but always removes it by name.
+                const server = match[2].replace(/^\[(.+)\]\(https:\/\/github\.com\/.+\)$/, '$1');
+                if (match[1] === 'Removed') active.delete(server);
+                else active.add(server);
+              }
+            }
+
+            const { data: { labels } } = await issues.get(pr);
+            const labeled = labels.some(({ name }) => name === label);
+            if (labeled === (active.size > 0)) return;
+            if (!active.size) return issues.removeLabel({ ...pr, name: label });
+
+            const target = { ...context.repo, name: label };
+            try {
+              await issues.getLabel(target);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              // Concurrent deployments on other PRs can create the label first.
+              await issues.createLabel({
+                ...target,
+                color: '00FF00',
+                description: 'Находится в тестмерже на сервере',
+              }).catch(error => {
+                if (!error.response?.data?.errors?.some(e => e.code === 'already_exists')) throw error;
+              });
+            }
+            await issues.addLabels({ ...pr, labels: [label] });
