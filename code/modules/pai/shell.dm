@@ -1,8 +1,59 @@
-/mob/living/silicon/pai/mob_try_pickup(mob/living/user, instant=FALSE)
-	if(!possible_chassis[chassis])
-		to_chat(user, span_warning("[src]'s current form isn't able to be carried!"))
+/// Dragging a hologram onto yourself picks it up. A pAI can also ask to be carried.
+/mob/living/silicon/pai/proc/on_pickup_drag(datum/source, atom/over, mob/user)
+	SIGNAL_HANDLER
+	if(!ishuman(over) || (user != over && user != src))
+		return NONE
+
+	if(user == src)
+		INVOKE_ASYNC(src, PROC_REF(request_pickup), over)
+	else
+		INVOKE_ASYNC(src, PROC_REF(mob_try_pickup), over, TRUE)
+	return COMPONENT_CANCEL_MOUSEDROP_ONTO
+
+/// Only the prospective carrier can accept a request, and only while still within reach.
+/mob/living/silicon/pai/proc/request_pickup(mob/living/carbon/human/carrier)
+	if(!holoform || !isturf(loc) || !TIMER_COOLDOWN_FINISHED(src, "pai_pickup_request"))
+		return
+	if(!can_perform_action(carrier, ALLOW_PAI | FORBID_TELEKINESIS_REACH) || !carrier.client)
+		return
+
+	TIMER_COOLDOWN_START(src, "pai_pickup_request", 10 SECONDS)
+	if(tgui_alert(carrier, "[src] просится на руки. Взять?", "Голограмма ПИИ", list("Да", "Нет"), timeout = 10 SECONDS, autofocus = FALSE) != "Да")
+		return
+	if(QDELETED(src) || QDELETED(carrier) || !carrier.client || !can_perform_action(carrier, ALLOW_PAI | FORBID_TELEKINESIS_REACH))
+		return
+	mob_try_pickup(carrier, instant = TRUE)
+
+/mob/living/silicon/pai/mob_try_pickup(mob/living/user, instant = FALSE)
+	if(!holoform || !isturf(loc) || !user.can_perform_action(src, NEED_HANDS | FORBID_TELEKINESIS_REACH))
+		return FALSE
+	if(leash && !IN_GIVEN_RANGE(user, card, leash.distance))
+		balloon_alert(user, "слишком далеко от карты!")
 		return FALSE
 	return ..()
+
+/obj/item/mob_holder/pai
+	// Leave room for ears and wings above the wearer's head.
+	worn_y_offset = 5
+
+/obj/item/mob_holder/pai/insert_mob(mob/living/new_prisoner)
+	// The holder copies the current appearance, but only standing poses have worn sprites.
+	new_prisoner.set_resting(FALSE, instant = TRUE)
+	. = ..()
+	// The fox lies across the shoulders while occupying the head slot.
+	if(new_prisoner.held_state == "fox")
+		worn_icon = 'modular_bandastation/mobs/icons/inhead/head.dmi'
+		worn_icon_state = "pai-fox"
+		worn_y_offset = 0
+	// The leash tracks movement of the card and the pAI itself, but not its carrier.
+	AddComponent(/datum/component/connect_containers, new_prisoner, list(COMSIG_MOVABLE_MOVED = PROC_REF(on_carrier_moved)))
+
+/// Return a carried projection to its card if its carrier leaves the projection radius.
+/obj/item/mob_holder/pai/proc/on_carrier_moved(atom/movable/source)
+	SIGNAL_HANDLER
+	var/mob/living/silicon/pai/pai = held_mob
+	if(ismovable(loc) && pai?.leash && !IN_GIVEN_RANGE(src, pai.card, pai.leash.distance))
+		pai.fold_in()
 
 /mob/living/silicon/pai/start_pulling(atom/movable/thing, state, force = move_force, supress_message = FALSE)
 	return FALSE
