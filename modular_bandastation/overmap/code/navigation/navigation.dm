@@ -1096,7 +1096,7 @@
 			assist, boosted, throttle, maneuver_direction, speed_limit, cruise_phase, cruise_steps,
 		)
 		if(trajectory_inputs ~= inputs)
-			return deep_copy_list(trajectory_points)
+			return copy_trajectory(trajectory_points)
 	// Forecast holds the current order; future autopilot decisions and collisions can change it.
 	// Once velocity and heading settle, the same order gives the same displacement each step.
 	var/list/steady_step
@@ -1124,8 +1124,16 @@
 		points += list(list("x" = x, "y" = y, "seconds" = interval * 20))
 	if(inputs)
 		trajectory_inputs = inputs
-		trajectory_points = deep_copy_list(points)
+		trajectory_points = copy_trajectory(points)
 	return points
+
+/** Copy each point independently. deep_copy_list() makes the outer list associative and breaks the chart's JSON array. */
+/datum/overmap/navigation/space/proc/copy_trajectory(list/points)
+	PRIVATE_PROC(TRUE)
+	var/list/result = list()
+	for(var/list/point as anything in points)
+		result += list(point.Copy())
+	return result
 
 /// Time until the current relative velocity intersects the target's approach radius.
 /datum/overmap/navigation/space/proc/coasting_eta(datum/overmap/site/space/site)

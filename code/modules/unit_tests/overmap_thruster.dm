@@ -365,10 +365,12 @@
 	var/distance = navigation.get_braking_distance()
 	TEST_ASSERT_NOTNULL(distance, "The funded rotating hull should stop")
 	var/list/first = navigation.predict_trajectory()
+	var/first_json = json_encode(first)
 	var/stop_x = first[1]["x"]
 	first[1]["x"] = -100
 	var/list/second = navigation.predict_trajectory()
 	TEST_ASSERT_EQUAL(second[1]["x"], stop_x, "One viewer must not change another viewer's trajectory")
+	TEST_ASSERT_EQUAL(json_encode(second), first_json, "TGUI must receive the same array of points from a cached forecast")
 	TEST_ASSERT_EQUAL(apc.cell.charge, charge, "Forecasts must not consume power")
 
 	apc.cell.charge = 1 JOULES
