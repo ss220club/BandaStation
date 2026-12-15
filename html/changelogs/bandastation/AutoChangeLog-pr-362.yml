@@ -1,0 +1,4 @@
+author: "Fullonibus"
+delete-after: True
+changes:
+  - bugfix: "Исправлена ошибка сервера при отключении игрока во время загрузки меню Esc."
