@@ -694,7 +694,7 @@
 
 /// A proposed limit on someone else's budget only applies by explicit consent and covers all request lines together.
 /datum/unit_test/trade_hub/command_tablet_limit/Run()
-	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
+	var/datum/command_tablet_service/purchase_test/service = allocate(/datum/command_tablet_service/purchase_test)
 	var/datum/record/crew/member = allocate(/datum/record/crew)
 	var/datum/record/crew/head = allocate(/datum/record/crew)
 	service.assignments[REF(head)] = ACCOUNT_ENG
@@ -741,6 +741,19 @@
 	product["count"] = 2
 	TEST_ASSERT_NOTNULL(service.act_order("propose_order", cargo, ACCOUNT_CAR, quote, operator), "A replacement cannot increase the requested quantity.")
 	TEST_ASSERT_EQUAL(account.reserved_credits, 2000, "An invalid revision must preserve both reservations.")
+
+	service.assignments[REF(cargo)] = ACCOUNT_CAR
+	cargo_account.account_balance = 1000
+	var/list/cargo_request = list("title" = "Tools", "count" = 1, "destination" = "Cargo", "autoApproveLimit" = 1000)
+	TEST_ASSERT_NULL(service.create_order(cargo, ACCOUNT_CAR, cargo_request, reply), "Cargo may order from its own budget.")
+	service.notices.Cut()
+	quote["id"] = reply["orderId"]
+	quote["offerRevision"] = 0
+	product["count"] = 1
+	TEST_ASSERT_NULL(service.act_order("propose_order", cargo, ACCOUNT_CAR, quote, operator), "The new quote should fit Cargo's limit.")
+	TEST_ASSERT_EQUAL(cargo_account.reserved_credits, 1000, "The Cargo order must be approved automatically.")
+	TEST_ASSERT_EQUAL(length(service.notices), 1, "The requester, budget holder and supplier are the same person.")
+	TEST_ASSERT_EQUAL(service.notices[1]["program"], "command_orders", "The single notice must still mark the requester's app.")
 
 /datum/unit_test/command_tablet_employee_order/Run()
 	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
@@ -996,6 +1009,18 @@
 	if(soundin == 'sound/machines/beep/twobeep_high.ogg')
 		order_alerts++
 
+/// Record what the PDA would broadcast, including on maps without the command apps installed by default.
+/obj/item/modular_computer/pda/command_tablet_test
+	flags_1 = parent_type::flags_1 | NO_NEW_GAGS_PREVIEW_1
+	has_pda_programs = FALSE
+	long_ranged = TRUE
+	starting_programs = list(/datum/computer_file/program/messenger, /datum/computer_file/program/command_tasks, /datum/computer_file/program/command_tasks/orders)
+	/// Public ringtone text, separate from the private message to the crew member.
+	var/list/rings = list()
+
+/obj/item/modular_computer/pda/command_tablet_test/ring(ringtone, list/balloon_alertees)
+	rings += ringtone
+
 /datum/unit_test/command_tablet_order_alert/Run()
 	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
 	var/mob/living/carbon/human/consistent/command_tablet_alert_listener/cargo = allocate(/mob/living/carbon/human/consistent/command_tablet_alert_listener)
@@ -1030,6 +1055,39 @@
 	request = list("title" = "Repair parts", "count" = 1, "destination" = "Engineering")
 	TEST_ASSERT_NULL(service.create_order(head, ACCOUNT_ENG, request), "Cargo should still receive requests when the devices are frozen.")
 	TEST_ASSERT_EQUAL(cargo.order_alerts, 1, "Frozen tablets must not play an order alert.")
+
+	var/obj/item/modular_computer/pda/command_tablet_test/pda = allocate(/obj/item/modular_computer/pda/command_tablet_test, cargo)
+	var/datum/computer_file/program/command_tasks/orders/orders = pda.find_file_by_name("command_orders")
+	var/datum/computer_file/program/command_tasks/tasks = pda.find_file_by_name("command_tasks")
+	pda.update_ringtone("Chirp")
+	var/list/reply = list()
+	request = list("title" = "Capacitors", "count" = 1, "supplier" = ACCOUNT_SCI, "destination" = "Cargo")
+	TEST_ASSERT_NULL(service.create_order(member, ACCOUNT_CAR, request, reply), "Cargo can request parts from Science.")
+	var/list/selection = list("id" = reply["orderId"])
+	TEST_ASSERT_NULL(service.act_order("accept_order", head, ACCOUNT_SCI, selection), "Science should be able to accept the order.")
+	TEST_ASSERT(orders.alert_pending && !tasks.alert_pending, "A tablet alert must also mark the requester's orders app.")
+	TEST_ASSERT_EQUAL(length(pda.rings), 1, "The requester should hear the PDA even when the tablets are frozen.")
+	TEST_ASSERT_EQUAL(pda.rings[1], "Chirp", "Only the configured ringtone may be broadcast.")
+
+	service.captain_record = WEAKREF(head)
+	var/captain_role = service.get_role(head)
+	tasks.alert_silenced = TRUE
+	TEST_ASSERT_NULL(service.create_task(head, captain_role, list("title" = "Inventory", "target" = REF(member))), "The captain may assign a personal task.")
+	TEST_ASSERT(tasks.alert_pending, "Muted assignments must still mark the tasks app.")
+	TEST_ASSERT_EQUAL(length(pda.rings), 1, "A muted task must not ring.")
+	tasks.alert_silenced = FALSE
+	var/datum/computer_file/program/messenger/messenger = locate() in pda.stored_files
+	messenger.alert_silenced = TRUE
+	TEST_ASSERT_NULL(service.create_task(head, captain_role, list("title" = "Review budget", "role" = ACCOUNT_CAR)), "The captain may assign a task to the Cargo role.")
+	TEST_ASSERT_EQUAL(length(pda.rings), 1, "Command alerts must respect the PDA's silent ringtone setting.")
+	messenger.alert_silenced = FALSE
+	tablet.set_frozen(FALSE)
+	var/obj/item/modular_computer/pda/command_tablet_test/spare = allocate(/obj/item/modular_computer/pda/command_tablet_test, cargo)
+	TEST_ASSERT_NULL(service.create_task(head, captain_role, list("title" = "Check stores", "target" = REF(member))), "The next assignment should reach both PDAs.")
+	TEST_ASSERT_EQUAL(length(pda.rings) + length(spare.rings), 2, "Two PDAs must only ring once per assignment.")
+	TEST_ASSERT_NULL(service.create_order(head, ACCOUNT_ENG, list("title" = "Cable", "count" = 1, "destination" = "Engineering")), "A new order should reach the supplier.")
+	TEST_ASSERT_EQUAL(length(pda.rings) + length(spare.rings), 3, "The supplier should get one PDA ring for the incoming order.")
+	TEST_ASSERT_EQUAL(cargo.order_alerts, 1, "The command tablet must not echo the PDA ring.")
 
 /datum/unit_test/command_tablet_task_assignees/Run()
 	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)

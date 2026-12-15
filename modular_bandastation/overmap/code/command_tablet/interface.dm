@@ -98,11 +98,13 @@
 	session.logout()
 	SStgui.update_uis(src)
 
+/// Both crew apps support individual notification settings in the NTOS file manager.
 /datum/computer_file/program/command_tasks
 	filename = "command_tasks"
 	filedesc = "Поручения и награды"
 	extended_desc = "Личные поручения, открытые задания за награду и отчёты о выполнении."
 	program_flags = PROGRAM_REQUIRES_NTNET
+	alert_able = TRUE
 	program_icon = FA_ICON_CLIPBOARD_LIST
 	tgui_id = "CommandTablet"
 	can_run_on_flags = PROGRAM_PDA

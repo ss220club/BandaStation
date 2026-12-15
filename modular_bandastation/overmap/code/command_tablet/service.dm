@@ -252,26 +252,49 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					continue
 		tablet.queue_refresh()
 
+/// Mark every relevant app, but ring only one device and keep the message private to the recipient.
 /datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE, program_name)
 	var/datum/mind/mind = record_mind(record)
 	var/mob/living/current = mind?.current
 	if(!current)
 		return
-	if(tablet_alert)
-		var/role = get_role(record)
-		if(role && role != COMMAND_TABLET_ADJUTANT && current.stat != DEAD && find_functional_ntnet_relay())
-			for(var/obj/item/command_tablet/tablet as anything in current.get_all_contents_type(/obj/item/command_tablet))
-				if(tablet.frozen)
-					continue
-				current.playsound_local(get_turf(tablet), 'sound/machines/beep/twobeep_high.ogg', 50, FALSE, pressure_affected = FALSE)
-				break
-	else if(program_name)
-		// Mark the app without broadcasting order contents or task text to nearby players.
+	var/sender = "командного планшета"
+	var/obj/item/modular_computer/pda/ringing_pda
+	if(program_name || tablet_alert)
 		for(var/obj/item/modular_computer/pda/pda in current.contents)
-			var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name(program_name)
-			if(program && program != pda.active_program && pda.get_ntnet_status())
-				program.alert_pending = TRUE
-	to_chat(current, span_notice("Командный планшет: [message]"))
+			if(!pda.get_ntnet_status())
+				continue
+			// Role-only work is visible on the command tablet, not in the personal apps.
+			if(program_name)
+				var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name(program_name)
+				if(!istype(program))
+					continue
+				sender = "«[program.filedesc]»"
+				program.alert_pending = program != pda.active_program
+				if(!program.alert_able || program.alert_silenced)
+					continue
+			if(ringing_pda || current.stat == DEAD)
+				continue
+			var/datum/computer_file/program/messenger/messenger = locate() in pda.stored_files
+			if(!messenger?.alert_able || messenger.alert_silenced || !pda.use_energy(PROGRAM_BASIC_CELL_USE, check_programs = FALSE))
+				continue
+			ringing_pda = pda
+			pda.ring(messenger.ringtone, list(current))
+	if(tablet_alert && !ringing_pda && current.stat != DEAD)
+		play_tablet_alert(record, current)
+	var/device_icon = ringing_pda ? icon2html(ringing_pda, current) : icon2html(/obj/item/command_tablet::icon, current, /obj/item/command_tablet::icon_state)
+	to_chat(current, span_infoplain("[device_icon] <b>Сообщение от [sender]</b> — [message]"))
+
+/// Keep the local alert available to command staff carrying a working tablet without a ringing PDA.
+/datum/command_tablet_service/proc/play_tablet_alert(datum/record/crew/record, mob/living/current)
+	var/role = get_role(record)
+	if(!role || role == COMMAND_TABLET_ADJUTANT || !find_functional_ntnet_relay())
+		return
+	for(var/obj/item/command_tablet/tablet as anything in current.get_all_contents_type(/obj/item/command_tablet))
+		if(tablet.frozen)
+			continue
+		current.playsound_local(get_turf(tablet), 'sound/machines/beep/twobeep_high.ogg', 50, FALSE, pressure_affected = FALSE)
+		return
 
 /datum/command_tablet_service/proc/new_id()
 	next_id++

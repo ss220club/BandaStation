@@ -591,8 +591,13 @@
 	for(var/datum/command_tablet_order/line as anything in pending)
 		line.approve(approver, automatic = TRUE)
 	var/message = "Заявка №[first.id] согласована автоматически. Зарезервировано [to_reserve] кр."
-	notify_role(ACCOUNT_CAR, message, tablet_alert = TRUE)
-	notify_order_source(first, first.requester_ref, message, FALSE)
+	// Cargo can be the supplier, the paying department and the requester on the same order.
+	var/datum/record/crew/requester = crew_member(first.requester_ref)
+	notify_role(ACCOUNT_CAR, message, tablet_alert = TRUE, exclude = requester)
+	if(first.department_id != ACCOUNT_CAR)
+		notify_role(department_role(first.department_id), message, exclude = requester)
+	if(requester)
+		notify_member(requester, message, tablet_alert = get_role(requester) == ACCOUNT_CAR, program_name = "command_orders")
 	return TRUE
 
 /// Validate the entire replacement before releasing money or invalidating the existing offer.

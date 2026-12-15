@@ -167,11 +167,12 @@
 		task.assignees = assignees
 	var/assigned_to = target_role ? role_names[target_role] : task.assignee_names()
 	task.record_change(member, "new", "[title] · [assigned_to]")
+	var/notice = "Новое поручение №[task.id] от [html_encode(member.name)] — «[title]»."
 	if(target_role)
-		notify_role(target_role, "Новое поручение: [title].")
+		notify_role(target_role, notice, tablet_alert = TRUE)
 	else
 		for(var/assignee_id in task.assignees)
-			notify_member(crew_member(assignee_id), "Новое поручение: [title].", program_name = "command_tasks")
+			notify_member(crew_member(assignee_id), notice, program_name = "command_tasks")
 	return null
 
 /datum/command_tablet_service/proc/update_task(datum/record/crew/member, role, list/params)
@@ -208,7 +209,7 @@
 			task.comment = comment
 		task.record_change(member, task.status, "Обновлён состав исполнителей — [task.assignee_names()]. [comment]", reassigned = TRUE)
 		for(var/assignee_id in added)
-			notify_member(crew_member(assignee_id), "Вам передано поручение: [task.title].", program_name = "command_tasks")
+			notify_member(crew_member(assignee_id), "Вам передано поручение №[task.id] «[task.title]».", program_name = "command_tasks")
 		return null
 	if(new_status == task.status)
 		return "Этот статус уже установлен."
@@ -221,7 +222,8 @@
 	task.comment = comment
 	task.record_change(member, new_status, comment)
 	if(new_status in list("review", "blocked"))
-		notify_role(task.department, "Обновлено поручение: [task.title]. [comment]")
+		var/status_text = new_status == "review" ? "Сдано на проверку" : "Есть препятствие"
+		notify_role(task.department, "[status_text] · Поручение №[task.id] «[task.title]» · [html_encode(member.name)]. [comment]", tablet_alert = TRUE)
 	return null
 
 /// Check the volunteer once when listing the board, then again at claim time.
