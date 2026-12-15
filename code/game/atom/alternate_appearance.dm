@@ -65,7 +65,7 @@ GLOBAL_LIST_EMPTY(active_alternate_appearances)
 
 /datum/atom_hud/alternate_appearance/hide_from(mob/former_viewer, absolute)
 	. = ..()
-	if(!former_viewer || hud_atoms_all_z_levels[former_viewer] >= 1)
+	if(!former_viewer || !isnull(hud_atoms_all_z_levels[former_viewer]))
 		return
 	untrack_mob(former_viewer)
 

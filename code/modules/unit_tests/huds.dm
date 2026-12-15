@@ -17,6 +17,94 @@
 	REMOVE_TRAIT(dummy, TRAIT_SECURITY_HUD, TRAIT_SOURCE_UNIT_TESTS)
 	TEST_ASSERT(!testhud.hud_users_all_z_levels[dummy], "HUD not removed when trait of HUD was removed")
 
+/// Turning off sensors while watching a different deck must not leave the AI in that deck's viewer list.
+/datum/unit_test/hud_ai_remote_sensors/Run()
+	var/mob/dead/observer/ghost = allocate(__IMPLIED_TYPE__)
+	var/mob/living/silicon/ai/core = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, ghost)
+	var/datum/atom_hud/hud = GLOB.huds[DATA_HUD_SECURITY_BASIC]
+	var/turf/remote = locate(core.x, core.y, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
+	var/turf/home = run_loc_floor_top_right
+	var/mob/living/carbon/human/consistent/passenger = allocate(__IMPLIED_TYPE__, home)
+	passenger.onShuttleMove(remote, home, list(), NORTH, null, null)
+	TEST_ASSERT(passenger in hud.hud_atoms[remote.z], "The passenger was not registered on the watched level.")
+	core.eyeobj.setLoc(remote)
+	TEST_ASSERT(hud.hud_users[remote.z][core], "The AI's security HUD did not follow its eye.")
+	TEST_ASSERT(!hud.hud_users[core.z][core], "The core kept a second subscription on its own level.")
+
+	core.toggle_sensors()
+	TEST_ASSERT(!hud.hud_users_all_z_levels[core], "Disabling sensors did not release the security HUD.")
+	TEST_ASSERT(!hud.hud_users[remote.z][core], "The remote level still references the AI after its sensors were disabled.")
+	core.toggle_sensors()
+	TEST_ASSERT(hud.hud_users[remote.z][core], "Reactivating sensors lost the eye's current view.")
+	core.view_core()
+	TEST_ASSERT(hud.hud_users[core.z][core] && !hud.hud_users[remote.z][core], "Returning to the core did not move the subscription back.")
+	qdel(core)
+
+	// The passenger only supplies an icon. Moving it updates the viewers left on the old level.
+	TEST_ASSERT(!(core in hud.get_hud_users_for_z_level(remote.z)), "The passenger would notify a deleted AI.")
+	passenger.onShuttleMove(home, remote, list(), SOUTH, null, null)
+	TEST_ASSERT(passenger in hud.hud_atoms[home.z], "The passenger's HUD target did not move with the shuttle.")
+	TEST_ASSERT_EQUAL(passenger.plane, MUTATE_PLANE(GAME_PLANE, home), "The passenger remained on the departure level's plane.")
+
+/// A HUD can track the same mob as a visible atom and as a viewer with a separate perspective.
+/datum/unit_test/hud_remote_viewer_cleanup/Run()
+	var/mob/living/carbon/human/consistent/viewer = allocate(__IMPLIED_TYPE__)
+	var/datum/atom_hud/data/human/security/basic/hud = allocate(__IMPLIED_TYPE__)
+	var/turf/home = get_turf(viewer)
+	var/turf/remote = locate(home.x, home.y, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
+	hud.add_atom_to_hud(viewer)
+	hud.show_to(viewer)
+	hud.show_to(viewer)
+	viewer.on_looking_z_level_change(home, remote)
+	hud.hide_from(viewer)
+	TEST_ASSERT(hud.hud_users[remote.z][viewer], "Removing one source dropped the other source's remote view.")
+	TEST_ASSERT(viewer in hud.hud_atoms[home.z], "Changing the view moved the HUD target away from its body.")
+
+	viewer.on_looking_z_level_change(remote, null)
+	TEST_ASSERT(!hud.hud_users[remote.z][viewer], "The missing eye left a subscription behind.")
+	viewer.on_looking_z_level_change(null, remote)
+	TEST_ASSERT(hud.hud_users[remote.z][viewer], "Restoring the eye lost the remaining HUD source.")
+	qdel(viewer)
+	TEST_ASSERT(!length(hud.hud_users[remote.z]), "Deleting the viewer left a reference on the watched level.")
+	TEST_ASSERT(!length(hud.viewer_z_levels), "The HUD retained the deleted viewer's level.")
+	TEST_ASSERT(!length(hud.hud_users_all_z_levels), "Deleting the viewer left an active HUD source.")
+	TEST_ASSERT(!length(hud.hud_atoms[home.z]), "Deleting a viewer failed to remove its HUD target.")
+
+/// Entered() can delete a target after loc changes but before its HUD receives the level change.
+/datum/unit_test/hud_target_deleted_in_transit/Run()
+	var/datum/atom_hud/data/human/security/advanced/hud = allocate(__IMPLIED_TYPE__)
+	var/turf/home = run_loc_floor_bottom_left
+	var/turf/remote = locate(home.x, home.y, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
+	var/obj/item/target = allocate(/obj/item, home)
+	hud.add_atom_to_hud(target)
+	target.onShuttleMove(remote, home, list(), NORTH, null, null)
+	TEST_ASSERT(target in hud.hud_atoms[remote.z], "The shuttle did not move the HUD target to the other level.")
+
+	allocate(/obj/movement_interceptor, home)
+	target.forceMove(home)
+	TEST_ASSERT(QDELETED(target), "The movement interceptor did not delete the target during Entered().")
+	TEST_ASSERT(!length(hud.hud_atoms_all_z_levels), "The deleted target is still registered with the HUD.")
+	TEST_ASSERT(!length(hud.hud_atoms[remote.z]), "The deleted target was left on the departure level.")
+	TEST_ASSERT(!length(hud.hud_atoms[home.z]), "The deleted target was indexed on the destination level.")
+
+/// Ore boxes skip level notifications for their contents. The next move must clear the original index.
+/datum/unit_test/hud_target_after_skipped_move/Run()
+	var/datum/atom_hud/data/diagnostic/hud = allocate(__IMPLIED_TYPE__)
+	var/turf/home = run_loc_floor_bottom_left
+	var/turf/remote = locate(home.x, home.y, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
+	var/obj/structure/ore_box/box = allocate(__IMPLIED_TYPE__, home)
+	var/obj/item/stack/ore/iron/target = allocate(__IMPLIED_TYPE__, box)
+	hud.add_atom_to_hud(target)
+	TEST_ASSERT(target in hud.hud_atoms[home.z], "The HUD did not register the target inside the box.")
+
+	box.onShuttleMove(remote, home, list(), NORTH, null, null)
+	TEST_ASSERT_EQUAL(get_turf(target), remote, "The shuttle did not carry the box's contents.")
+	target.moveToNullspace()
+	TEST_ASSERT(!length(hud.hud_atoms[home.z]), "The HUD kept the target on its original level.")
+	TEST_ASSERT(!length(hud.hud_atoms[remote.z]), "The HUD kept the target on the box's level.")
+	target.forceMove(home)
+	TEST_ASSERT(target in hud.hud_atoms[home.z], "The HUD lost the target when it returned from nullspace.")
+
 ///We're gonna give every HUD type to a mob to see if they are missing action intent/health doll.
 ///This destroys the HUD of the mob we're using (but it doesn't matter cause it's a test)
 /datum/unit_test/verify_basic_huds

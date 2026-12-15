@@ -122,11 +122,17 @@
 		for(var/law in ai.laws.get_law_list(include_zeroth = TRUE))
 			. += law
 
+/// Sensors can be turned back on while the main eye is still watching another deck.
+/mob/living/silicon/ai/get_hud_view_z()
+	if(isturf(loc) && eyeobj?.z)
+		return eyeobj.z
+	return ..()
+
 /mob/eye/camera/ai/on_changed_z_level(turf/old_turf, turf/new_turf, same_z_layer, notify_contents)
 	. = ..()
-	if(same_z_layer)
-		return
-	update_ai_detect_hud()
+	if(!same_z_layer)
+		update_ai_detect_hud()
+	// HUD subscriptions follow the actual level even when both levels use the same plane offset.
 	ai?.on_looking_z_level_change(old_turf, new_turf)
 
 /*----------------------------------------------------*/
