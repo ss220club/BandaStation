@@ -13,6 +13,7 @@
 	belt = /obj/item/modular_computer/pda/crew/explorer
 	l_pocket = /obj/item/gps/expedition
 	r_pocket = /obj/item/flashlight
+	l_hand = /obj/item/storage/medkit/surgery
 	implants = list(/obj/item/implant/resonance)
 	backpack_contents = list(
 		/obj/item/overmap_distress_beacon = 1,
