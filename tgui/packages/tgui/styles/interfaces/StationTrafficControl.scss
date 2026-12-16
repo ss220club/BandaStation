@@ -1,23 +1,47 @@
+.StationTrafficControl,
+.DockController {
+  .ShipConsole__header,
+  .DockController__status {
+    overflow-wrap: anywhere;
+  }
+
+  .Section__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    flex-wrap: wrap;
+  }
+
+  .Section__buttons {
+    position: static;
+    margin-top: 0;
+    font: bold 12px/1.4 Consolas, monospace;
+  }
+}
+
 .StationTrafficControl {
   &__name,
   &__docks td {
     overflow-wrap: anywhere;
   }
 
+  &__request {
+    padding-left: var(--space-m);
+    border-left: 2px solid var(--nav-amber);
+
+    &[data-approved='true'] {
+      border-left-color: var(--nav-phosphor);
+    }
+  }
+
   &__request + &__request {
-    border-top: var(--divider-border);
-    margin-top: var(--space-m);
-    padding-top: var(--space-m);
+    margin-top: var(--space-l);
   }
 
   &__time {
-    font-variant-numeric: tabular-nums;
+    font: bold 13px/1.4 Consolas, monospace;
     white-space: nowrap;
-  }
-
-  &__sectionMeta {
-    display: inline-block;
-    font-weight: normal;
   }
 
   &__actions {
@@ -29,11 +53,16 @@
   &__select {
     box-sizing: border-box;
     width: 100%;
+    padding: 0 var(--space-s);
+    color: var(--nav-ink);
+    background: #142632;
+    border: 1px solid var(--nav-border);
+    border-radius: 3px;
   }
 
   &__request .Button {
-    border: 0;
     display: inline-flex;
+    margin: 0;
     align-items: center;
     padding: var(--space-xs) var(--space-m);
   }
@@ -73,12 +102,19 @@
       vertical-align: top;
     }
 
+    th {
+      color: var(--nav-muted);
+    }
+
     td:first-child {
       width: max(12rem, 40%);
     }
   }
 
   &__epsilonLock {
+    display: grid;
+    align-content: center;
+    min-height: 65vh;
     padding: var(--space-l);
   }
 
@@ -88,5 +124,128 @@
 
   &__epsilonText {
     max-width: 32rem;
+  }
+}
+
+.DockController {
+  &__status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+    padding: var(--space-s) var(--space-m);
+    margin-bottom: var(--space-m);
+    background-color: var(--nav-screen);
+    border: 1px solid var(--nav-border);
+    border-radius: 3px;
+  }
+
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-m);
+    margin-bottom: var(--space-m);
+
+    > .Section {
+      margin-bottom: 0;
+    }
+  }
+
+  &__step {
+    width: 2.2rem;
+    height: 2rem;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nav-phosphor);
+      outline-offset: 1px;
+    }
+  }
+
+  &__report {
+    margin-top: var(--space-m);
+  }
+
+  &__canvas {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 202px;
+    background:
+      linear-gradient(#36576638 1px, transparent 1px) center / 24px 24px,
+      linear-gradient(90deg, #36576638 1px, transparent 1px) center / 24px 24px,
+      radial-gradient(#102d38, #050e15);
+    border: 1px solid #2a4755;
+    box-shadow: inset 0 0 8px #03080c;
+  }
+
+  &__north {
+    position: absolute;
+    top: 0.45rem;
+    left: 0.55rem;
+    color: var(--nav-muted);
+    font-weight: 600;
+  }
+
+  &__plan {
+    display: grid;
+    background-image:
+      linear-gradient(#729ead4a 1px, transparent 1px),
+      linear-gradient(90deg, #729ead4a 1px, transparent 1px);
+    outline: 1px solid #647b8c70;
+  }
+
+  &__hull {
+    background: #45bba947;
+    box-shadow: inset 0 0 0 1px var(--nav-phosphor);
+  }
+
+  &__gangway {
+    background: #5eabebb3;
+  }
+
+  &__wall {
+    background: #e28e80;
+  }
+
+  &__origin {
+    background: #ecf4f8;
+  }
+
+  &__console {
+    background: var(--nav-amber);
+    box-shadow: 0 0 5px #ffcd7b88;
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-s);
+    margin-top: var(--space-m);
+    color: var(--nav-muted);
+    font: bold 11px/1.35 Consolas, monospace;
+
+    i {
+      display: inline-block;
+      width: 0.65rem;
+      height: 0.65rem;
+      margin-right: 0.25rem;
+    }
+  }
+
+  &__coordinates,
+  &__dimensions {
+    font: bold 14px/1.35 Consolas, monospace;
+  }
+
+  @media (max-width: 500px) {
+    &__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }

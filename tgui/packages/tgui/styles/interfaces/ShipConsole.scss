@@ -1,0 +1,165 @@
+// Instrument palette shared by the bridge and the smaller onboard terminals.
+.Layout__content.Window__content.ShipConsole,
+.SpaceNavigation--bridge {
+  --nav-ink: #e2edf0;
+  --nav-screen: #071118;
+  --nav-phosphor: #8ce7dc;
+  --nav-amber: #ffcd7b;
+  --nav-border: #41545d;
+  --nav-muted: #a4bfcb;
+  background: linear-gradient(120deg, #2c3941, #172129 55%, #26343c);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--nav-border) var(--nav-screen);
+}
+
+.ShipConsole {
+  --color-good: #72dfba;
+  --color-average: #ffbe66;
+  --color-bad: #ff8479;
+  --section-background: var(--nav-screen);
+  --section-separator-color: #304d59;
+  --section-title-color: var(--nav-phosphor);
+  --button-background-disabled: #1d2c37;
+  --button-disabled-opacity: 0.58;
+  --button-background-selected: #174949;
+  --color-label: var(--nav-muted);
+  color: var(--nav-ink);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: var(--space-m);
+    padding: 8px 10px;
+    background: linear-gradient(#394953, #243039);
+    border: 1px solid #101c24;
+    border-top-color: #72838a;
+    border-radius: 3px;
+    box-shadow: 0 2px 3px #0a1217;
+    overflow-wrap: anywhere;
+
+    > div:first-child {
+      display: grid;
+      gap: 2px;
+      border-left: 3px solid var(--nav-amber);
+      padding-left: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+
+      span {
+        font: bold 10px Consolas, monospace;
+        color: #b7d1dc;
+      }
+      strong {
+        color: #f2f6f7;
+        font: bold 15px Arial, sans-serif;
+      }
+    }
+  }
+
+  &__status {
+    flex-shrink: 0;
+    max-width: 48%;
+    background: #09161e;
+    color: var(--nav-phosphor);
+    font: bold 13px/1.3 Consolas, monospace;
+    padding: 7px 10px;
+    text-align: right;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 5px #03080c, 0 1px #546570;
+  }
+
+  .Section {
+    border: 2px solid #111b22;
+    border-bottom-color: #4a5b63;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px #263d46, 0 1px 3px #060e14;
+  }
+  .Section__title {
+    background: #132732;
+    border-bottom-width: 1px;
+  }
+  .Section__titleText,
+  .Table__row--header {
+    font: bold 12px/1.4 Consolas, monospace;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--nav-phosphor);
+  }
+  .LabeledList__label {
+    color: var(--nav-muted);
+  }
+  .Table__row:not(.Table__row--header) > .Table__cell {
+    padding-block: 4px;
+    border-top: 1px solid #203641;
+  }
+  .Table__cell + .Table__cell {
+    padding-left: 6px;
+  }
+  .Button--color--bad {
+    background: #722e28;
+    color: #ffcdc0;
+  }
+  .Button--color--good {
+    background: #17524b;
+    color: #a0f4dc;
+  }
+  .Button--fluid {
+    line-height: 2.2;
+    text-align: center;
+  }
+  .NoticeBox {
+    font-style: normal;
+    border-left: 3px solid var(--noticebox-background);
+    background: color-mix(in srgb, var(--noticebox-background) 14%, var(--nav-screen));
+    color: color-mix(in srgb, var(--noticebox-background) 45%, white);
+  }
+}
+
+.ShipConsole,
+.ShipCombatPower,
+.ShipDropPods,
+.ShipWeapons__presets {
+  .Button--color--default {
+    color: #d3e2e8;
+    background: linear-gradient(#3a4c57, #20313d);
+    border: 1px solid #0b151c;
+    border-top-color: #617682;
+    box-shadow: inset 0 -2px #17232c, 0 1px #091116;
+    border-radius: 4px;
+
+    &.Button--selected {
+      color: #8ffff0;
+      border-color: #50b6ad;
+      background: linear-gradient(#1e4a4b, #103339);
+      box-shadow: inset 0 -2px #5fead9, 0 0 6px #65e9e72b;
+    }
+    &:hover:not(.Button--disabled, :disabled) {
+      filter: brightness(1.2);
+    }
+    &:active:not(.Button--disabled, :disabled) {
+      box-shadow: inset 0 2px 6px #040911;
+    }
+  }
+
+  .ProgressBar {
+    --progress-bar-background: #0e202a;
+    --progress-bar-fill: #63dfcf;
+    --progress-bar-border-radius: 2px;
+    border-color: #36505e;
+    color: #efffff;
+    font: bold 12px/1.6 Consolas, monospace;
+    text-shadow: 0 1px 2px black;
+  }
+  .ProgressBar__fill {
+    background: linear-gradient(transparent 78%, var(--progress-bar-color) 78%),
+      color-mix(in srgb, var(--progress-bar-color) 31%, #0a1922);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 78% 0 0;
+      background: repeating-linear-gradient(105deg, transparent 0 10px, #0e202a 10px 12px);
+    }
+  }
+}

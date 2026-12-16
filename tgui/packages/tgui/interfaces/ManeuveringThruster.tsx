@@ -1,21 +1,22 @@
-import { LabeledList, ProgressBar, Section } from 'tgui-core/components';
+import { Box, NoticeBox, ProgressBar } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { ShipConsoleHeader } from './common/ShipConsole';
 
 const statusLabels = {
   ready: 'Готов',
   unpowered: 'Нет питания',
-  maintenance: 'Панель обслуживания открыта',
+  maintenance: 'Обслуживание',
   broken: 'Неисправен',
-  unmounted: 'Не установлен на корабле',
+  unmounted: 'Вне корабля',
 };
 
 const directions: Record<number, string> = {
-  1: 'Север',
-  2: 'Юг',
-  4: 'Восток',
-  8: 'Запад',
+  1: '↑ Север',
+  2: '↓ Юг',
+  4: '→ Восток',
+  8: '← Запад',
 };
 
 type Data = {
@@ -29,24 +30,48 @@ export function ManeuveringThruster() {
   const { data } = useBackend<Data>();
   const { status, integrity, max_integrity, direction } = data;
   return (
-    <Window width={310} height={150}>
-      <Window.Content>
-        <Section>
-          <LabeledList>
-            <LabeledList.Item
-              label="Состояние"
-              color={status === 'ready' ? 'good' : 'bad'}
+    <Window width={380} height={232}>
+      <Window.Content className="ShipConsole" scrollable>
+        <ShipConsoleHeader
+          code="RCS-01"
+          title="Маневровый двигатель"
+          status={
+            <Box
+              color={
+                status === 'ready'
+                  ? 'good'
+                  : status === 'broken'
+                    ? 'bad'
+                    : 'average'
+              }
             >
               {statusLabels[status]}
-            </LabeledList.Item>
-            <LabeledList.Item label="Целостность">
-              <ProgressBar value={integrity} maxValue={max_integrity} />
-            </LabeledList.Item>
-            <LabeledList.Item label="Выхлоп">
-              {directions[direction] || '—'}
-            </LabeledList.Item>
-          </LabeledList>
-        </Section>
+            </Box>
+          }
+        />
+        <dl className="ShipEngineering__readings">
+          <div>
+            <dt>Выхлоп</dt>
+            <dd>{directions[direction] || '—'}</dd>
+          </div>
+          <div>
+            <dt>Целостность</dt>
+            <dd>
+              {integrity} / {max_integrity}
+            </dd>
+          </div>
+        </dl>
+        <ProgressBar
+          value={integrity / max_integrity}
+          ranges={{
+            good: [0.7, Infinity],
+            average: [0.3, 0.7],
+            bad: [-Infinity, 0.3],
+          }}
+        />
+        {status === 'maintenance' && (
+          <NoticeBox mt={1}>Панель обслуживания открыта</NoticeBox>
+        )}
       </Window.Content>
     </Window>
   );

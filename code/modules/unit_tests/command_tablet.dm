@@ -1277,6 +1277,9 @@
 	service.assignments[REF(head)] = ACCOUNT_ENG
 	budget = SSeconomy.get_dep_account(ACCOUNT_ENG)
 	budget.account_balance = 300
+	// PDA notifications need coverage even on maps without a built-in NTNet relay.
+	var/obj/machinery/ntnet_relay/relay = allocate(/obj/machinery/ntnet_relay)
+	relay.set_is_operational(TRUE)
 	return TRUE
 
 /datum/unit_test/trade_hub/command_tablet_reward/Run()
@@ -1415,8 +1418,6 @@
 /datum/unit_test/trade_hub/command_tablet_reward_refresh/Run()
 	if(!setup_rewards())
 		return
-	var/obj/machinery/ntnet_relay/relay = allocate(/obj/machinery/ntnet_relay)
-	relay.set_is_operational(TRUE)
 	var/mob/living/carbon/human/manager = service.record_mind(head).current
 	ADD_TRAIT(manager, TRAIT_PRESERVE_UI_WITHOUT_CLIENT, TRAIT_SOURCE_UNIT_TESTS)
 	var/obj/item/card/id/advanced/card = allocate(/obj/item/card/id/advanced)

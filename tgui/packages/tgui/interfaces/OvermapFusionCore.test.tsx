@@ -66,3 +66,37 @@ it('shows controls for the reactor selected at the console', () => {
     sendAct.mockRestore();
   }
 });
+
+it('displays the full manual setting of a fusion reactor', () => {
+  store.set(gameDataAtom, {
+    ...source,
+    auto: false,
+    level: 125,
+    max_level: 150,
+  });
+  const { container } = render(<OvermapFusionCore />);
+  expect(container.querySelector('.Slider')?.textContent).toContain('125');
+});
+
+it('blocks a hot restart without blocking shutdown at the same temperature', () => {
+  const hot = {
+    ...source,
+    active: false,
+    temperature: 150,
+    trip_temperature: 150,
+    critical_temperature: 220,
+  };
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    store.set(gameDataAtom, hot);
+    const view = render(<OvermapFusionCore />);
+    fireEvent.click(screen.getByText('Запустить'));
+    expect(sendAct).not.toHaveBeenCalled();
+    store.set(gameDataAtom, { ...hot, active: true });
+    view.rerender(<OvermapFusionCore />);
+    fireEvent.click(screen.getByText('Остановить'));
+    expect(sendAct).toHaveBeenCalledWith('power', undefined);
+  } finally {
+    sendAct.mockRestore();
+  }
+});

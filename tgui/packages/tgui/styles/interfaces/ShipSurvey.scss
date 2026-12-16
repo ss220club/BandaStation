@@ -1,0 +1,145 @@
+.ShipSurvey.SpaceNavigation--bridge {
+  > header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ShipSurvey__readout {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--nav-phosphor);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    .Icon {
+      color: var(--nav-amber);
+      font-size: 19px;
+    }
+  }
+
+  .SpaceNavigation__survey {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .SpaceNavigation__telemetry {
+    grid-area: 1 / 2;
+    overflow: hidden auto;
+    min-width: 0;
+  }
+  .SpaceNavigation__field,
+  .SpaceNavigation__galaxy {
+    background: radial-gradient(ellipse at center, #11303d, #050e16 80%);
+  }
+  .SpaceNavigation__legend {
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    span:last-child {
+      flex: none;
+    }
+  }
+
+  .SpaceNavigation__flight-screen dl {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 9px 10px;
+    line-height: 16px;
+    row-gap: 5px;
+    dd {
+      white-space: normal;
+    }
+  }
+  .SpaceNavigation__screen-body {
+    height: auto;
+    min-height: 76px;
+    &.is-tall {
+      min-height: 160px;
+    }
+  }
+  .SpaceNavigation__meter {
+    padding: 10px;
+    font-size: 11px;
+    color: var(--nav-phosphor);
+  }
+  .SpaceNavigation__locked {
+    color: #a1b5be;
+  }
+  .SpaceNavigation__engine-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    .Button {
+      width: 100%;
+      height: 45px;
+    }
+    .SpaceNavigation__key-label {
+      font-size: 10px;
+    }
+  }
+  .ShipSurvey__map {
+    grid-column: 1 / -1;
+    .Button__content {
+      flex-direction: row;
+      gap: 10px;
+    }
+  }
+  .ShipSurvey__jump {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ShipSurvey__systems {
+    display: grid;
+    grid-auto-rows: 46px;
+    max-height: clamp(150px, 100vh - 540px, 254px);
+    overflow-y: auto;
+    gap: 6px;
+    margin: 6px 0;
+    .Button {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+    }
+    .Button__content {
+      display: grid;
+      width: 100%;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 10px;
+      text-align: left;
+      strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .Icon {
+        color: var(--nav-amber);
+        font-size: 16px;
+      }
+    }
+  }
+
+  .SpaceNavigation__galaxy {
+    .star {
+      fill: #85b3c9;
+    }
+    .system {
+      circle {
+        fill: var(--nav-screen);
+      }
+      text {
+        font-size: 20px;
+        paint-order: stroke;
+        stroke: var(--nav-screen);
+        stroke-width: 5px;
+      }
+      &:hover circle,
+      &:focus-visible circle,
+      &.is-selected circle {
+        stroke: white;
+        stroke-width: 4px;
+      }
+    }
+    .system.is-open circle {
+      fill: var(--nav-amber);
+    }
+    .corridor {
+      pointer-events: none;
+    }
+  }
+}

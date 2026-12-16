@@ -84,14 +84,27 @@
 	return overmap_console_status(user, ..())
 
 /obj/machinery/computer/overmap_station_traffic/ui_data(mob/user)
+	// TGUI merges updates. Clear the previous manifest on lock or signal loss, and the lock on recovery.
+	var/list/docks = list()
+	var/list/requests = list()
+	var/list/data = list(
+		"epsilon_locked" = FALSE,
+		"sector" = null,
+		"target" = null,
+		"docks" = docks,
+		"requests" = requests,
+		"lockdown" = null,
+	)
 	if(!can_operate(user, allow_observer = TRUE))
-		return can_view_epsilon_lock(user) ? list("epsilon_locked" = TRUE) : list()
+		data["epsilon_locked"] = can_view_epsilon_lock(user)
+		return data
 	var/datum/overmap/navigation/space/host = overmap_carrier_at(src)
 	var/datum/overmap/sector/space/sector = traffic_sector(host)
 	if(QDELETED(sector))
-		return list()
+		return data
 	var/datum/overmap/docking_service/service = traffic_service(host)
-	var/list/requests = list()
+	data["sector"] = sector.name
+	data["target"] = service?.target?.name || host?.vessel?.name
 	var/list/approvals = list()
 	for(var/datum/overmap/docking_request/request as anything in service?.get_requests())
 		if(QDELETED(request) || !request.is_current())
@@ -115,16 +128,9 @@
 			"seconds_left" = ceil((request.expires_at - world.time) / (1 SECONDS)),
 			"compatible_docks" = compatible_docks,
 		))
-	var/list/docks = list()
 	for(var/datum/overmap/site/space/site as anything in service?.berths)
 		if(controls_berth(sector, site, host))
 			docks += list(dock_data(site, approvals[site]))
-	var/list/data = list(
-		"sector" = sector.name,
-		"target" = service?.target?.name || host?.vessel?.name,
-		"docks" = docks,
-		"requests" = requests,
-	)
 	if(!host)
 		var/list/lockdown_status = station_docking_lockdown_status()
 		lockdown_status["can_lift"] = can_operate(user)

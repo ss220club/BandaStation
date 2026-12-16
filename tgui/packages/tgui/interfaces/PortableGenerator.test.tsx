@@ -25,6 +25,7 @@ it('keeps ship controls out of ordinary PACMAN interfaces', () => {
   store.set(gameDataAtom, generator);
   render(<PortableGenerator />);
   expect(screen.queryByText('Корабельный режим')).toBeNull();
+  expect(screen.queryByText('Корабельный генератор')).toBeNull();
   expect(screen.getByText('Adjust output:')).toBeDefined();
 });
 
@@ -43,7 +44,11 @@ it('sends ship-only controls and displays the latched heat trip', () => {
     });
     render(<PortableGenerator />);
     expect(screen.getByText(/Остановка по перегреву/)).toBeDefined();
-    const overload = screen.getByRole('button', { name: 'Перегрузка · 300 кВт' });
+    expect(screen.getByText('Нагрев · 110 %')).toBeDefined();
+    expect(screen.queryByText('Caution')).toBeNull();
+    const overload = screen.getByRole('button', {
+      name: 'Перегрузка · 300 кВт',
+    });
     fireEvent.click(overload);
     expect(sendAct).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Ручной режим' }));

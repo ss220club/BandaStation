@@ -9,19 +9,31 @@ import {
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { ShipConsoleHeader } from './common/ShipConsole';
 
 export const PortableGenerator = (props) => {
   const { act, data } = useBackend();
-  const { stack_percent } = data;
+  const { stack_percent, ship_generator: ship } = data;
   const stackPercentState =
     (stack_percent > 50 && 'good') ||
     (stack_percent > 15 && 'average') ||
     'bad';
   return (
-    <Window width={450} height={data.ship_generator ? 470 : 340}>
-      <Window.Content scrollable>
-        {!data.anchored && <NoticeBox>Generator not anchored.</NoticeBox>}
-        {!!data.ship_generator && (
+    <Window width={ship ? 470 : 450} height={ship ? 510 : 340}>
+      <Window.Content scrollable className={ship ? 'ShipConsole' : undefined}>
+        {!!ship && (
+          <ShipConsoleHeader
+            code="GEN-01"
+            title="Корабельный генератор"
+            status={data.active ? data.power_output : 'Остановлен'}
+          />
+        )}
+        {!data.anchored && (
+          <NoticeBox>
+            {ship ? 'Генератор не закреплён.' : 'Generator not anchored.'}
+          </NoticeBox>
+        )}
+        {!!ship && (
           <Section title="Корабельный режим">
             <Button
               role="button"
@@ -49,11 +61,25 @@ export const PortableGenerator = (props) => {
             >
               {data.interlock ? 'Защита включена' : 'Защита отключена'}
             </Button>
-            <Box mt={1}>Нагрев: {Math.round(data.current_heat)} %</Box>
+            <Box mt={1}>
+              <ProgressBar
+                value={data.current_heat}
+                maxValue={data.interlock ? 120 : 300}
+                color={
+                  data.tripped || data.current_heat >= 120
+                    ? 'bad'
+                    : data.current_heat >= 100
+                      ? 'average'
+                      : 'teal'
+                }
+              >
+                Нагрев · {Math.round(data.current_heat)} %
+              </ProgressBar>
+            </Box>
             {!!data.tripped && (
               <NoticeBox danger>
-                Остановка по перегреву. Для повторного пуска дождитесь охлаждения
-                до 50 %.
+                Остановка по перегреву. Для повторного пуска дождитесь
+                охлаждения до 50 %.
               </NoticeBox>
             )}
             {!data.interlock && (
@@ -63,18 +89,30 @@ export const PortableGenerator = (props) => {
             )}
           </Section>
         )}
-        <Section title="Status">
+        <Section title={ship ? 'Состояние и топливо' : 'Status'}>
           <LabeledList>
-            <LabeledList.Item label="Power switch">
+            <LabeledList.Item label={ship ? 'Питание' : 'Power switch'}>
               <Button
                 icon={data.active ? 'power-off' : 'times'}
                 onClick={() => act('toggle_power')}
                 disabled={!data.ready_to_boot}
               >
-                {data.active ? 'On' : 'Off'}
+                {ship
+                  ? data.active
+                    ? 'Остановить'
+                    : 'Запустить'
+                  : data.active
+                    ? 'On'
+                    : 'Off'}
               </Button>
             </LabeledList.Item>
-            <LabeledList.Item label={`${data.sheet_name} sheets`}>
+            <LabeledList.Item
+              label={
+                ship
+                  ? `${data.sheet_name} · листы`
+                  : `${data.sheet_name} sheets`
+              }
+            >
               <Box inline color={stackPercentState}>
                 {data.sheets}
               </Box>
@@ -85,11 +123,13 @@ export const PortableGenerator = (props) => {
                   disabled={data.active}
                   onClick={() => act('eject')}
                 >
-                  Eject
+                  {ship ? 'Выгрузить' : 'Eject'}
                 </Button>
               )}
             </LabeledList.Item>
-            <LabeledList.Item label="Current sheet level">
+            <LabeledList.Item
+              label={ship ? 'Остаток текущего листа' : 'Current sheet level'}
+            >
               <ProgressBar
                 value={data.stack_percent / 100}
                 ranges={{
@@ -99,60 +139,64 @@ export const PortableGenerator = (props) => {
                 }}
               />
             </LabeledList.Item>
-            <LabeledList.Item label="Heat level">
-              {data.current_heat < 100 ? (
-                <Box inline color="good">
-                  Nominal
-                </Box>
-              ) : data.current_heat < 200 ? (
-                <Box inline color="average">
-                  Caution
-                </Box>
-              ) : (
-                <Box inline color="bad">
-                  DANGER
-                </Box>
-              )}
-            </LabeledList.Item>
+            {!ship && (
+              <LabeledList.Item label="Heat level">
+                {data.current_heat < 100 ? (
+                  <Box inline color="good">
+                    Nominal
+                  </Box>
+                ) : data.current_heat < 200 ? (
+                  <Box inline color="average">
+                    Caution
+                  </Box>
+                ) : (
+                  <Box inline color="bad">
+                    DANGER
+                  </Box>
+                )}
+              </LabeledList.Item>
+            )}
           </LabeledList>
         </Section>
-        <Section title="Output">
+        <Section title={ship ? 'Электросеть' : 'Output'}>
           <LabeledList>
-            <LabeledList.Item label="Current output">
+            <LabeledList.Item label={ship ? 'Выработка' : 'Current output'}>
               {data.power_output}
             </LabeledList.Item>
-            <LabeledList.Item label="Adjust output">
+            <LabeledList.Item label={ship ? 'Регулировка' : 'Adjust output'}>
               <Button
                 icon="minus"
-                aria-label={data.ship_generator ? 'Уменьшить мощность' : undefined}
-                role={data.ship_generator ? 'button' : undefined}
-                disabled={data.ship_generator && data.auto_mode}
-                onClick={() =>
-                  act(data.ship_generator ? 'ship_lower_power' : 'lower_power')
-                }
+                aria-label={ship ? 'Уменьшить мощность' : undefined}
+                role={ship ? 'button' : undefined}
+                disabled={ship && data.auto_mode}
+                onClick={() => act(ship ? 'ship_lower_power' : 'lower_power')}
               >
                 {data.power_generated}
               </Button>
               <Button
                 icon="plus"
-                aria-label={data.ship_generator ? 'Увеличить мощность' : undefined}
-                role={data.ship_generator ? 'button' : undefined}
-                disabled={data.ship_generator && data.auto_mode}
-                onClick={() =>
-                  act(data.ship_generator ? 'ship_higher_power' : 'higher_power')
-                }
+                aria-label={ship ? 'Увеличить мощность' : undefined}
+                role={ship ? 'button' : undefined}
+                disabled={ship && data.auto_mode}
+                onClick={() => act(ship ? 'ship_higher_power' : 'higher_power')}
               >
                 {data.power_generated}
               </Button>
-              {!!data.ship_generator && !data.auto_mode && (
+              {!!ship && !data.auto_mode && (
                 <Box inline ml={1}>
                   Задание: {data.manual_percent} %
                 </Box>
               )}
             </LabeledList.Item>
-            <LabeledList.Item label="Power available">
+            <LabeledList.Item
+              label={ship ? 'Доступная мощность' : 'Power available'}
+            >
               <Box inline color={!data.connected && 'bad'}>
-                {data.connected ? data.power_available : 'Unconnected'}
+                {data.connected
+                  ? data.power_available
+                  : ship
+                    ? 'Нет подключения'
+                    : 'Unconnected'}
               </Box>
             </LabeledList.Item>
           </LabeledList>

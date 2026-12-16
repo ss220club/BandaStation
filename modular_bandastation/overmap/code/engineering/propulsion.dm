@@ -608,6 +608,7 @@
 			"thrust" = thrust,
 		))
 	return list(
+		"missing" = FALSE,
 		"engines_running" = ship.engines_running,
 		"total" = round(ship.get_navigation().engine_fraction() * 100),
 		"engines" = engines,

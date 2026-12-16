@@ -137,9 +137,10 @@ export type CelestialBody = Position & {
 };
 export type FuelGauge = {
   name: string;
-  /** Moles in the connected supply network. */
+  /** Gas defaults to moles. Solid fuel reports its unit explicitly. */
+  unit?: string;
   amount: number;
-  /** Standard fill of the connected canisters of this gas, moles; 0 without a canister. */
+  /** Standard fill in the same units as amount, 0 without a supply. */
   capacity: number;
 };
 /** Share of the connected canisters' standard fill, 0 to 1; 0 without a canister. */

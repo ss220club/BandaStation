@@ -73,7 +73,7 @@ export function ShipDropPods() {
         {data.sector ? (
           <DropControl key={data.sector} data={data} />
         ) : (
-          <main className="SpaceNavigation ShipWeapons--offline">
+          <main className="SpaceNavigation SpaceNavigation--bridge ShipWeapons--offline">
             <p className="SpaceNavigation__help" role="status">
               Нет связи с кораблём
             </p>
@@ -87,13 +87,12 @@ export function ShipDropPods() {
 function DropControl({ data }: { data: Data }) {
   const { act } = useBackend();
   const [targetId, selectTarget] = useState<number | string | null>(null);
-  const [launcherId, selectLauncher] = useState<string | null>(null);
+  const launchers = [...data.launchers].sort((a, b) => a.number - b.number);
+  const [launcherId, selectLauncher] = useState(launchers[0]?.id);
   const [section, selectSection] = useState<HullSection | null>(null);
   const [zoom, setZoom] = useState(4);
 
-  const launchers = [...data.launchers].sort((a, b) => a.number - b.number);
-  const launcher =
-    launchers.find((entry) => entry.id === launcherId) ?? launchers[0];
+  const launcher = launchers.find((entry) => entry.id === launcherId);
   const ship = data.ship_contacts.find(
     (entry) => entry.id === targetId && !entry.fauna,
   );
@@ -112,7 +111,11 @@ function DropControl({ data }: { data: Data }) {
   const blocker = !data.launch_ready
     ? 'Пуск недоступен в текущем режиме полёта'
     : !launcher
-      ? 'На борту нет пусковых установок'
+      ? launchers.length
+        ? launcherId
+          ? 'Выбранная установка отключена. Выберите другую'
+          : 'Выберите установку'
+        : 'На борту нет пусковых установок'
       : !launcher.operational
         ? 'Установка недоступна'
         : !launcher.has_pod
@@ -134,17 +137,19 @@ function DropControl({ data }: { data: Data }) {
                       : '';
 
   return (
-    <main className="SpaceNavigation ShipWeapons ShipDropPods">
+    <main className="SpaceNavigation SpaceNavigation--bridge ShipWeapons ShipDropPods">
       <header>
         <div className="SpaceNavigation__nameplate">
           <strong>{data.vessel_name}</strong>
-          <span>ДЕСАНТНЫЙ ПОСТ</span>
+          <span>POD-01 / ДЕСАНТНЫЙ ПОСТ</span>
         </div>
         <ZoomKnob zoom={zoom} onChange={setZoom} levels={zoomLevels} />
       </header>
       <div className="ShipWeapons__body">
         <section className="SpaceNavigation__plot" aria-label="Карта сектора">
-          <div className="SpaceNavigation__screen-label">КАРТА СЕКТОРА</div>
+          <div className="SpaceNavigation__screen-label">
+            <span>{data.sector_name || 'Карта сектора'}</span>
+          </div>
           <Chart
             data={{ ...data, selected: site?.id }}
             zoom={zoom}

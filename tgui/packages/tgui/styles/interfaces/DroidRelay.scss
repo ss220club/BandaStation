@@ -235,6 +235,71 @@
   }
 }
 
+.DroidRelay.ShipConsole {
+  --color-base: var(--nav-screen);
+  --color-border: #29434f;
+  --color-border-secondary: #466570;
+  --color-primary: #64dcca;
+
+  .DroidRelay__header,
+  .DroidFabricator__header {
+    padding: 8px 10px;
+    background: linear-gradient(#394953, #243039);
+    border-top: 1px solid #72838a;
+    border-radius: 3px;
+    box-shadow: 0 2px 3px #0a1217;
+
+    &::before {
+      content: '';
+      align-self: stretch;
+      width: 3px;
+      background: var(--nav-amber);
+    }
+  }
+
+  .DroidRelay__unitSelect[aria-pressed='true'] {
+    background: #193840;
+    color: var(--nav-phosphor);
+    border: 0;
+    border-left: 3px solid currentColor;
+  }
+  .DroidRelay__unitSelect span {
+    font: 11px Consolas, monospace;
+    color: var(--nav-muted);
+  }
+  .DroidRelay__nav span,
+  .DroidRelay__health,
+  .DroidFabricator__stockItem strong {
+    color: var(--nav-amber);
+    font: bold 12px Consolas, monospace;
+  }
+  .DroidRelay__health .ProgressBar {
+    min-height: 7px;
+  }
+  .DroidRelay__footer,
+  .DroidFabricator__job {
+    background: #10232e;
+    padding: 8px;
+  }
+  .DroidFabricator__card {
+    border: 2px solid #101c24;
+    border-bottom-color: #4a5b63;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px #263d46;
+  }
+  .DroidFabricator__cardHeader h2 {
+    color: var(--nav-phosphor);
+  }
+  .DroidFabricator__cardHeader p {
+    color: var(--nav-muted);
+  }
+  .DroidFabricator__portrait {
+    color: var(--nav-phosphor);
+    background: #10232e;
+    border: 1px solid #29434f;
+  }
+}
+
 .DroidFabricator {
   gap: 10px;
   overflow-y: auto;

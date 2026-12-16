@@ -6,6 +6,14 @@
 [overmap_ships/ATTRIBUTION.md](../overmap_ships/ATTRIBUTION.md), руины — в
 [overmap_ruins/ATTRIBUTION.md](../overmap_ruins/ATTRIBUTION.md).
 
+## Корабельные пульты
+
+[Навигация](docs/ship-navigation.png), [обзор бортовых пультов](docs/ship-consoles.png)
+и [терминал вызова кораблей](docs/ship-dispatch.png) сняты в предпросмотре TGUI на тестовых данных.
+На втором снимке показаны планетарная разведка, распределитель питания, маршевые двигатели
+и контроллер причала. На третьем — заказ грузового челнока за счёт отдела снабжения.
+Авторы интерфейсов — участники BandaStation и TGUI. [Лицензия снимков CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt).
+
 ## Такси «Комета»
 
 Для BandaStation с нуля нарисованы пиксельные спрайты 32×32. В атласы DMI их упаковал скрипт на JavaScript. [Лицензия CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt)

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'tgui-core/components';
+import { Button, Icon } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
@@ -72,16 +72,25 @@ export const BluespaceTerminal = () => {
     selection && 'system' in selection
       ? systems.find((system) => system.id === selection.system)
       : undefined;
+  const destinations = systems.filter((system) => system !== here);
   return (
     <Window width={1000} height={760}>
       <Window.Content>
-        <main className="SpaceNavigation">
+        <main className="SpaceNavigation SpaceNavigation--bridge ShipSurvey">
           <header>
             <div className="SpaceNavigation__nameplate">
               <strong title={data.vessel_name || ''}>
                 {data.vessel_name || 'ТЕРМИНАЛ'}
               </strong>
-              <span>БЛЮСПЕЙС-ПЕРЕХОДЫ / BSD–01</span>
+              <span>BSD–01 / БЛЮСПЕЙС-ПЕРЕХОДЫ</span>
+            </div>
+            <div className="ShipSurvey__readout">
+              <Icon name="location-crosshairs" />
+              {jumping
+                ? 'В переходе'
+                : data.at_jump_point
+                  ? 'У точки перехода'
+                  : 'Вне точки перехода'}
             </div>
           </header>
           <div className="SpaceNavigation__survey">
@@ -95,7 +104,7 @@ export const BluespaceTerminal = () => {
               <svg
                 className="SpaceNavigation__galaxy"
                 viewBox="0 0 1024 1024"
-                role="img"
+                role="group"
                 aria-label="Карта галактики"
               >
                 <polygon
@@ -160,7 +169,9 @@ export const BluespaceTerminal = () => {
               <div className="SpaceNavigation__flight-screen">
                 <div className="SpaceNavigation__screen-label">
                   <span>СОСТОЯНИЕ</span>
-                  <span>{data.drive ? 'ЗАРЯЖЕН' : 'НЕ ГОТОВ'}</span>
+                  <span>
+                    {jumping ? 'ПЕРЕХОД' : data.drive ? 'ЗАРЯЖЕН' : 'НЕ ГОТОВ'}
+                  </span>
                 </div>
                 <div className="SpaceNavigation__screen-body">
                   {jumping ? (
@@ -168,7 +179,8 @@ export const BluespaceTerminal = () => {
                       title={data.jump_status || 'БЛЮСПЕЙС-ПЕРЕХОД'}
                       caption={[
                         data.target_name,
-                        data.jump_eta != null && `${Math.ceil(data.jump_eta)} с`,
+                        data.jump_eta != null &&
+                          `${Math.ceil(data.jump_eta)} с`,
                       ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -180,17 +192,48 @@ export const BluespaceTerminal = () => {
                       <dd title={data.sector_name || ''}>
                         {data.sector_name || '—'}
                       </dd>
-                      <dt>МАРШРУТЫ</dt>
+                      <dt>ДОСТУПНО</dt>
                       <dd>
                         {systems.filter((system) => system.available).length}
+                        {' / '}
+                        {systems.filter((system) => system.route).length}
                       </dd>
                     </dl>
                   )}
                 </div>
               </div>
               <div className="SpaceNavigation__engraving">
-                <span>ЦЕЛЬ ПЕРЕХОДА</span>
+                <span>ЗВЁЗДНЫЕ СИСТЕМЫ</span>
                 <span>02</span>
+              </div>
+              <div className="ShipSurvey__systems">
+                {!destinations.length && (
+                  <p className="SpaceNavigation__help">
+                    Других систем нет в каталоге.
+                  </p>
+                )}
+                {destinations.map((system) => (
+                  <Button
+                    key={system.id}
+                    selected={chosen?.id === system.id}
+                    aria-pressed={chosen?.id === system.id}
+                    onClick={() => setSelection({ system: system.id })}
+                  >
+                    <Icon
+                      name={system.available ? 'circle-nodes' : 'circle-dot'}
+                    />
+                    <strong>{system.name}</strong>
+                    <span>
+                      {jumping && target === system
+                        ? 'В пути'
+                        : system.available
+                          ? 'Доступна'
+                          : system.route
+                            ? 'Ожидание'
+                            : 'Нет пути'}
+                    </span>
+                  </Button>
+                ))}
               </div>
               <div className="SpaceNavigation__flight-screen">
                 <div className="SpaceNavigation__screen-label">
@@ -202,6 +245,7 @@ export const BluespaceTerminal = () => {
                     system={chosen}
                     here={data.sector}
                     atJumpPoint={!!data.at_jump_point}
+                    jumping={jumping}
                   />
                 </div>
               </div>
@@ -209,14 +253,16 @@ export const BluespaceTerminal = () => {
                 <span>УПРАВЛЕНИЕ</span>
                 <span>03</span>
               </div>
-              <div className="SpaceNavigation__engine-control">
+              <div className="SpaceNavigation__engine-control ShipSurvey__jump">
                 <Button
                   icon="circle-nodes"
                   tooltip="Начать переход к выбранной системе"
                   disabled={jumping || !chosen?.available}
                   onClick={() => chosen && act('jump', { id: chosen.id })}
                 >
-                  <span className="SpaceNavigation__key-label">ПУСК</span>
+                  <span className="SpaceNavigation__key-label">
+                    НАЧАТЬ ПЕРЕХОД
+                  </span>
                 </Button>
                 <Button
                   icon="xmark"
@@ -247,17 +293,32 @@ function SystemMark({
   selected: boolean;
   onClick: () => void;
 }) {
-  const radius = 5 + (system.planets || 3);
+  const radius = 5 + (system.planets ?? 3);
+  const left = system.x > 800;
   return (
     <g
       className={`system ${system.available ? 'is-open' : ''} ${selected ? 'is-selected' : ''}`}
       transform={`translate(${system.x} ${system.y})`}
+      role="button"
+      tabIndex={0}
+      aria-label={system.name}
+      aria-pressed={selected}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      }}
       onClick={onClick}
     >
       <title>{system.name}</title>
       {here && <circle className="here" r={radius + 8} />}
       <circle r={radius} />
-      <text x={radius + 6} y={5}>
+      <text
+        x={(left ? -1 : 1) * (radius + 12)}
+        y={6}
+        textAnchor={left ? 'end' : 'start'}
+      >
         {system.name}
       </text>
     </g>
@@ -270,14 +331,20 @@ function Selected({
   system,
   here,
   atJumpPoint,
+  jumping,
 }: {
   selection: Selection;
   system: System | undefined;
   here?: string;
   atJumpPoint: boolean;
+  jumping: boolean;
 }) {
-  if (!selection) {
-    return <p className="SpaceNavigation__help">Цель не выбрана.</p>;
+  if (!selection || ('system' in selection && !system)) {
+    return (
+      <p className="SpaceNavigation__help">
+        Выберите систему на карте или в списке.
+      </p>
+    );
   }
   if (!system) {
     return (
@@ -305,13 +372,15 @@ function Selected({
       <dd>
         {system.id === here
           ? 'Корабль в этой системе'
-          : system.available
-            ? 'Маршрут доступен'
-            : system.route
-              ? atJumpPoint
-                ? 'Привод не готов или манёвр не завершён'
-                : 'Выйдите к точке перехода'
-              : 'Блюспейс-переход недоступен'}
+          : jumping
+            ? 'Переход уже выполняется'
+            : system.available
+              ? 'Маршрут доступен'
+              : system.route
+                ? atJumpPoint
+                  ? 'Привод не готов или манёвр не завершён'
+                  : 'Выйдите к точке перехода'
+                : 'Блюспейс-переход недоступен'}
       </dd>
     </dl>
   );

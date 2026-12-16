@@ -58,7 +58,7 @@ export function ShipWeapons() {
         {data.sector ? (
           <FireControl key={data.sector} data={data} />
         ) : (
-          <main className="SpaceNavigation ShipWeapons ShipWeapons--offline">
+          <main className="SpaceNavigation SpaceNavigation--bridge ShipWeapons ShipWeapons--offline">
             <p className="SpaceNavigation__help" role="status">
               Нет связи с кораблём
             </p>
@@ -116,13 +116,13 @@ function FireControl({ data }: { data: Data }) {
     : 'Не выбрана';
 
   return (
-    <main className="SpaceNavigation ShipWeapons">
+    <main className="SpaceNavigation SpaceNavigation--bridge ShipWeapons">
       <header>
         <div className="SpaceNavigation__nameplate">
           <strong title={data.vessel_name}>
             {data.vessel_name || 'Оружейная консоль'}
           </strong>
-          {!!data.vessel_name && <span>УПРАВЛЕНИЕ ОГНЁМ</span>}
+          {!!data.vessel_name && <span>TAC-01 / УПРАВЛЕНИЕ ОГНЁМ</span>}
         </div>
         <ZoomKnob zoom={zoom} onChange={setZoom} levels={zoomLevels} />
       </header>
@@ -136,7 +136,7 @@ function FireControl({ data }: { data: Data }) {
             className="SpaceNavigation__screen-label"
             id="gunnery-chart-label"
           >
-            КАРТА СЕКТОРА
+            <span>{data.sector_name || 'Карта сектора'}</span>
           </div>
           <Chart
             tactical
@@ -192,7 +192,7 @@ function FireControl({ data }: { data: Data }) {
                 label="Орудия"
               />
             </div>
-            <div className="SpaceNavigation__tabs ShipWeapons__presets">
+            <div className="ShipWeapons__presets">
               {presets.map(({ id, label }) => (
                 <Button
                   key={id}

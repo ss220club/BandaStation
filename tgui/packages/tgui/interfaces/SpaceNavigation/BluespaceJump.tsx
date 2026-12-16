@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { SegmentedProgress } from './SegmentedProgress';
 import type { NavigationData } from './types';
 
-/** Whole seconds as a short clock for the jump ETA. */
-function formatSeconds(seconds: number) {
+/** Whole seconds as a short clock for the jump or approach ETA. */
+export function formatSeconds(seconds: number) {
   const total = Math.max(0, Math.ceil(seconds));
   const minutes = Math.floor(total / 60);
   return minutes

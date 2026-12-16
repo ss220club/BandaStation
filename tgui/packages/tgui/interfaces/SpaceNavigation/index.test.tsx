@@ -119,6 +119,47 @@ it('releases held orders on pointer up or loss of focus', () => {
   }
 });
 
+it('drags through neutral and releases only the captured axis when capture is lost', () => {
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    store.set(gameDataAtom, fixture.data);
+    render(<SpaceNavigation />);
+    const lever = screen.getByLabelText('Рычаг продольной тяги');
+    Object.assign(lever, {
+      getBoundingClientRect: () => new DOMRect(0, 0, 100, 100),
+      setPointerCapture() {},
+      hasPointerCapture: () => true,
+    });
+    const drag = (clientY: number) =>
+      fireEvent.pointerMove(lever, { pointerId: 1, clientY, buttons: 1 });
+    fireEvent.pointerDown(screen.getByLabelText('Тяга вперёд'), {
+      pointerId: 1,
+      button: 0,
+      altKey: true,
+    });
+    drag(10);
+    expect(sendAct).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { code: 'KeyD' });
+    sendAct.mockClear();
+    fireEvent.pointerDown(lever, { pointerId: 1, clientY: 50, button: 0 });
+    drag(15);
+    drag(10);
+    drag(50);
+    drag(90);
+    fireEvent.lostPointerCapture(lever, { pointerId: 1 });
+    drag(10);
+    expect(sendAct.mock.calls).toEqual(
+      [1, 0, -1, 0].map((forward) => [
+        'manual_helm',
+        { forward, side: 1, yaw: 0, button: !!forward },
+      ]),
+    );
+    fireEvent.keyUp(document.body, { code: 'KeyD' });
+  } finally {
+    sendAct.mockRestore();
+  }
+});
+
 it('blocks cruise thrust on keys and buttons without disabling steering or stop', () => {
   const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
   try {

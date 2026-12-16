@@ -1537,7 +1537,7 @@
 "dI" = (
 /obj/machinery/computer/overmap_dock_controller/medium{
 	dir = 1;
-	dock_name = "Трурль — причал M-1";
+	dock_name = "Трурль — причал M-2";
 	site_id = "trurl_m2";
 	name = "Контроллер причала M Трурля"
 	},

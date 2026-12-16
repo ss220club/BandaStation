@@ -1,9 +1,11 @@
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
 
 import { useBackend } from '../../backend';
@@ -23,6 +25,11 @@ const flightKeys = {
 } as const;
 
 type Order = (typeof flightKeys)[keyof typeof flightKeys];
+
+const leverOrders = {
+  forward: ['reverse', 'forward'],
+  side: ['left', 'right'],
+} as const;
 
 function stopBlocked(state: NavigationData) {
   return !!(state.relocating || (state.jumping && !state.can_cancel_jump));
@@ -54,9 +61,17 @@ export function useHelm(data: NavigationData) {
   const phase = data.cruise?.phase ?? 0;
   const previousPhase = useRef(phase);
   const manualBlocked = isManualBlocked(data);
-  const held = useRef(new Map<string, Order>());
+  // A captured lever can cross neutral without ending the pointer gesture.
+  const held = useRef(new Map<string, Order | null>());
+  const [input, setInput] = useState({ forward: 0, side: 0, yaw: 0 });
   const send = useRef<(button?: boolean) => void>(() => {});
   const brake = useRef<() => void>(() => {});
+  const pointerEnd = useCallback(
+    ({ pointerId }: Pick<PointerEvent, 'pointerId'>) => {
+      if (held.current.delete(`pointer:${pointerId}`)) send.current();
+    },
+    [],
+  );
 
   useEffect(() => {
     let order = { forward: 0, side: 0, yaw: 0 };
@@ -74,6 +89,7 @@ export function useHelm(data: NavigationData) {
       )
         return;
       order = next;
+      setInput(next);
       act('manual_helm', { ...order, button });
     };
     send.current = transmit;
@@ -130,9 +146,6 @@ export function useHelm(data: NavigationData) {
       const focusedButton = held.current.delete(`button:${event.key}`);
       if (released || focusedButton) transmit();
     };
-    const pointerEnd = (event: PointerEvent) => {
-      if (held.current.delete(`pointer:${event.pointerId}`)) transmit();
-    };
     const visibility = () => {
       if (document.hidden) release();
     };
@@ -158,7 +171,7 @@ export function useHelm(data: NavigationData) {
       window.removeEventListener('blur', release);
       release();
     };
-  }, [act]);
+  }, [act, pointerEnd]);
 
   // DM releases the helm on cruise preparation and on exit from active cruise.
   // Drop unavailable inputs before the next renewal, keeping steering during entry.
@@ -170,7 +183,9 @@ export function useHelm(data: NavigationData) {
       held.current.clear();
     } else {
       for (const [source, axis] of held.current) {
-        if (axisBlocked(data, axis)) held.current.delete(source);
+        if (manualBlocked || (axis && axisBlocked(data, axis))) {
+          held.current.delete(source);
+        }
       }
     }
     previousPhase.current = phase;
@@ -188,13 +203,56 @@ export function useHelm(data: NavigationData) {
     manualBlocked,
     stopBlocked: stopBlocked(data),
     brake: () => brake.current(),
+    lever: (axis: keyof typeof leverOrders) => {
+      const [negative, positive] = leverOrders[axis];
+      const disabled =
+        axisBlocked(data, negative) && axisBlocked(data, positive);
+      return {
+        'data-order': input[axis],
+        'aria-disabled': disabled,
+        onPointerDownCapture: (event: ReactPointerEvent) => {
+          if (event.altKey || event.button !== 0 || disabled) return;
+          // The end buttons also receive the press and issue their normal hold.
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          held.current.set(`pointer:${event.pointerId}`, null);
+        },
+        onPointerMove: (event: ReactPointerEvent) => {
+          const source = `pointer:${event.pointerId}`;
+          if (
+            !held.current.has(source) ||
+            !event.currentTarget.hasPointerCapture(event.pointerId)
+          )
+            return;
+          // With another mouse button held, releasing the primary button
+          // delivers a pointermove instead of a pointerup.
+          if (!(event.buttons & 1)) {
+            pointerEnd(event);
+            return;
+          }
+          const rect = event.currentTarget.getBoundingClientRect();
+          const position =
+            axis === 'forward'
+              ? (rect.bottom - event.clientY) / rect.height
+              : (event.clientX - rect.left) / rect.width;
+          const direction =
+            position > 0.65 ? positive : position < 0.35 ? negative : null;
+          const next =
+            direction && !axisBlocked(data, direction) ? direction : null;
+          if (held.current.get(source) === next) return;
+          held.current.set(source, next);
+          send.current(!!next);
+        },
+        onLostPointerCapture: pointerEnd,
+      };
+    },
     hold: (axis: Order) => ({
       role: 'button',
       captureKeys: false,
       disabled: axisBlocked(data, axis),
       // The tooltip injects its own bubbling pointer and keyboard handlers.
       onPointerDownCapture: (event: ReactPointerEvent) => {
-        if (axisBlocked(data, axis) || event.button !== 0) return;
+        if (event.altKey || event.button !== 0 || axisBlocked(data, axis))
+          return;
         held.current.set(`pointer:${event.pointerId}`, axis);
         send.current(true);
       },

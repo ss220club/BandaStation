@@ -1,123 +1,47 @@
-import { type FuelGauge, fuelShare } from './types';
+import { Icon } from 'tgui-core/components';
 
-function dialPoint(fraction: number, radius: number) {
-  const angle = ((140 + fraction * 260) * Math.PI) / 180;
-  return {
-    x: 60 + radius * Math.cos(angle),
-    y: 60 + radius * Math.sin(angle),
-  };
+import { type FuelGauge, fuelLow, fuelShare } from './types';
+
+/** A centred scale for signed telemetry, independent of the pilot's input. */
+export function AxisBar({ fraction }: { fraction: number }) {
+  const width = Math.min(1, Math.abs(fraction)) * 50;
+  return (
+    <div className="SpaceNavigation__axis-bar" aria-hidden="true">
+      <span
+        style={{
+          left: `${fraction < 0 ? 50 - width : 50}%`,
+          width: `${width}%`,
+        }}
+      />
+    </div>
+  );
 }
 
-function signedReading(value: number) {
-  if (value < 0) return `−${-value}`;
-  if (value > 0) return `+${value}`;
-  return '0';
-}
-
-const thrustTicks = (rating: number) =>
-  Array.from({ length: 21 }, (_, i) => {
-    const fraction = i / 20;
-    const major = i % 5 === 0;
-    const from = dialPoint(fraction, major ? 38 : 42);
-    const to = dialPoint(fraction, 46);
-    const labelAt = dialPoint(fraction, 29);
-    return (
-      <g key={i}>
-        <line
-          className="dial-tick"
-          x1={from.x}
-          y1={from.y}
-          x2={to.x}
-          y2={to.y}
-        />
-        {major && (
-          <text x={labelAt.x} y={labelAt.y + 2.5} textAnchor="middle">
-            {signedReading(rating * (2 * fraction - 1))}
-          </text>
-        )}
-      </g>
-    );
-  });
-
-export function ThrustDial({
+export function ThrustMeter({
   label,
-  caption,
   value,
   rating,
 }: {
   label: string;
-  caption: string;
   value: number;
   rating: number;
 }) {
-  return (
-    <AnalogDial
-      label={label}
-      caption={caption}
-      value={value}
-      signed
-      rating={rating}
-    />
-  );
-}
-
-function AnalogDial({
-  label,
-  caption,
-  value,
-  title,
-  signed = false,
-  rating = 100,
-}: {
-  label: string;
-  caption: string;
-  value: number;
-  title?: string;
-  signed?: boolean;
-  rating?: number;
-}) {
-  const min = signed ? -rating : 0;
-  const max = rating;
-  const reading = Math.min(max, Math.max(min, value));
-  const needle = dialPoint((reading - min) / (max - min), signed ? 38 : 34);
-  const readout = `${signed ? signedReading(value) : reading}%`;
+  const readout = `${value < 0 ? '−' : value > 0 ? '+' : ''}${Math.abs(value)}%`;
   return (
     <div
-      className={`SpaceNavigation__dial${signed ? '' : ' SpaceNavigation__dial--fuel'}`}
+      className="SpaceNavigation__thrust-meter"
+      data-negative={value < 0}
       role="meter"
       aria-label={label}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuenow={reading}
-      aria-valuetext={title ?? readout}
-      title={title}
+      aria-valuemin={-rating}
+      aria-valuemax={rating}
+      aria-valuenow={Math.min(rating, Math.max(-rating, value))}
+      aria-valuetext={readout}
+      title={`${label} · ${readout} · шкала ±${rating}%`}
     >
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle className="dial-rim" cx="60" cy="60" r="57" />
-        <circle className="dial-face" cx="60" cy="60" r="52" />
-        {signed && thrustTicks(rating)}
-        <line
-          className="dial-needle-shadow"
-          x1="61"
-          y1="62"
-          x2={needle.x + 1}
-          y2={needle.y + 2}
-        />
-        <line
-          className="dial-needle"
-          x1="60"
-          y1="60"
-          x2={needle.x}
-          y2={needle.y}
-        />
-        <circle className="dial-hub" cx="60" cy="60" r="5" />
-      </svg>
-      <span className="dial-value" aria-hidden="true">
-        {readout}
-      </span>
-      <span className="dial-caption" aria-hidden="true">
-        {caption}
-      </span>
+      <span>{label}</span>
+      <strong>{readout}</strong>
+      <AxisBar fraction={value / rating} />
     </div>
   );
 }
@@ -127,18 +51,30 @@ export function FuelGauges({ gauges }: { gauges: FuelGauge[] }) {
     <div className="SpaceNavigation__fuel">
       {gauges.map((gauge) => {
         const level = Math.round(fuelShare(gauge) * 100);
+        const description = `${gauge.name} · ${level}%, ${gauge.amount} ${gauge.unit || 'моль'}`;
         return (
-          <AnalogDial
+          <div
             key={gauge.name}
-            label={
+            role="meter"
+            aria-label={
               gauges.length === 1
                 ? 'Запас топлива'
                 : `Запас топлива · ${gauge.name}`
             }
-            caption="ТОПЛ"
-            value={level}
-            title={`${gauge.name} · ${level}%, ${gauge.amount} моль`}
-          />
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={level}
+            aria-valuetext={description}
+            title={description}
+            data-low={fuelLow(gauge)}
+          >
+            <Icon name="gas-pump" />
+            <span>{gauge.name}</span>
+            <strong>{level}%</strong>
+            <div className="SpaceNavigation__fuel-bar" aria-hidden="true">
+              <span style={{ width: `${level}%` }} />
+            </div>
+          </div>
         );
       })}
     </div>

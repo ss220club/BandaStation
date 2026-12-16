@@ -71,7 +71,11 @@ export function DroidFabricator() {
 
   return (
     <Window width={560} height={420}>
-      <Window.Content scrollable fitted className="DroidRelay DroidFabricator">
+      <Window.Content
+        scrollable
+        fitted
+        className="DroidRelay DroidFabricator ShipConsole"
+      >
         <header className="DroidFabricator__header">
           <div>
             <Icon name="database" aria-hidden="true" />

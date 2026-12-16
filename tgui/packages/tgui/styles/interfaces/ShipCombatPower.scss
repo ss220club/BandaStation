@@ -32,6 +32,8 @@
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
+    min-height: 0;
+    overflow: hidden auto;
     gap: 8px;
   }
 
@@ -48,7 +50,7 @@
     gap: 8px;
     justify-content: space-between;
     padding: 7px 0;
-    border-bottom: 1px solid #284039;
+    border-bottom: 1px solid #233d47;
   }
 
   &__circuit-label {
@@ -68,8 +70,20 @@
       min-width: 0;
       height: 24px;
       margin: 0;
-      accent-color: var(--nav-phosphor);
-      color-scheme: dark;
+      appearance: none;
+      border-radius: 2px;
+      background: linear-gradient(var(--nav-phosphor), var(--nav-phosphor)) left center / 0 6px no-repeat,
+        linear-gradient(#263b46, #263b46) left center / 100% 6px no-repeat;
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        width: 14px;
+        height: 23px;
+        border: 1px solid #607c8a;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #16262e, #46606c 35%, #bdfff6 40% 60%, #46606c 65%, #16262e);
+        box-shadow: 0 2px 3px #01070c;
+      }
       cursor: pointer;
 
       &:focus-visible {
@@ -89,19 +103,7 @@
   .Button {
     min-height: 24px;
     padding: 3px 8px;
-    border: 1px solid #547267;
-    border-radius: 2px;
-    background: #152925;
-    color: var(--nav-phosphor);
-  }
-
-  .Button--selected {
-    background: #bed3b0;
-    color: #20362a;
-  }
-
-  .Button:hover:not(.Button--disabled) {
-    filter: brightness(1.18);
+    text-align: center;
   }
 
   &__watts {
@@ -119,6 +121,9 @@
   &__presets {
     margin-top: 8px;
     flex-wrap: wrap;
+    .Button {
+      flex: 1;
+    }
   }
 
   &__readout {
@@ -126,8 +131,13 @@
   }
 
   &__readouts {
+    min-width: 0;
     display: grid;
     gap: 8px;
+  }
+
+  &__actions [role='status'] {
+    color: var(--nav-amber);
   }
 
   &__thrust strong,

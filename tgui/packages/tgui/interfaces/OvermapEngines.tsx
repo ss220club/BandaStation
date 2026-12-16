@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   NoticeBox,
   ProgressBar,
@@ -9,6 +10,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { ShipConsoleHeader } from './common/ShipConsole';
 
 type Data = {
   missing?: BooleanLike;
@@ -28,73 +30,112 @@ type Data = {
 
 export const OvermapEngines = () => {
   const { act, data } = useBackend<Data>();
-  if (data.missing) {
-    return (
-      <Window width={520} height={140}>
-        <Window.Content>
-          <NoticeBox>Пульт не установлен на корабле</NoticeBox>
-        </Window.Content>
-      </Window>
-    );
-  }
+  const engines = data.missing ? [] : (data.engines ?? []);
+  const enabled = engines.filter((engine) => engine.enabled).length;
+  const damaged = engines.filter((engine) => engine.integrity < 100).length;
   return (
-    <Window width={640} height={480}>
-      <Window.Content scrollable>
-        <Section
-          title={`Сопла · тяга ${data.total} %`}
-          buttons={data.engines_running ? 'Двигатели запущены' : 'Двигатели остановлены'}
-        >
-          <Table>
-            <Table.Row header>
-              <Table.Cell>№</Table.Cell>
-              <Table.Cell>Размер</Table.Cell>
-              <Table.Cell>Состояние</Table.Cell>
-              <Table.Cell>Целостность</Table.Cell>
-              <Table.Cell textAlign="right">Тяга</Table.Cell>
-              <Table.Cell collapsing />
-            </Table.Row>
-            {data.engines.map((engine) => (
-              <Table.Row key={engine.id} className="candystripe">
-                <Table.Cell py={0.5}>{engine.number}</Table.Cell>
-                <Table.Cell>
-                  {engine.size} · {engine.power}
-                </Table.Cell>
-                <Table.Cell
-                  color={
-                    !engine.enabled
-                      ? 'label'
-                      : data.engines_running && engine.thrust < 100
-                        ? 'bad'
-                        : undefined
-                  }
-                >
-                  {engine.status}
-                </Table.Cell>
-                <Table.Cell>
-                  <ProgressBar
-                    value={engine.integrity / 100}
-                    ranges={{
-                      good: [0.7, Infinity],
-                      average: [0.3, 0.7],
-                      bad: [-Infinity, 0.3],
-                    }}
-                  >
-                    {engine.integrity} %
-                  </ProgressBar>
-                </Table.Cell>
-                <Table.Cell textAlign="right">{engine.thrust} %</Table.Cell>
-                <Table.Cell collapsing>
-                  <Button
-                    icon="power-off"
-                    selected={engine.enabled}
-                    tooltip={engine.enabled ? 'Отключить сопло' : 'Включить сопло'}
-                    onClick={() => act('toggle', { id: engine.id })}
-                  />
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table>
-        </Section>
+    <Window width={700} height={engines.length ? 440 : 160}>
+      <Window.Content className="ShipConsole" scrollable>
+        <ShipConsoleHeader
+          code="ENG-01"
+          title="Маршевые двигатели"
+          status={
+            data.missing ? (
+              'Нет связи'
+            ) : (
+              <Box color={data.engines_running ? 'good' : 'label'}>
+                {data.engines_running ? 'Запущены' : 'Остановлены'}
+              </Box>
+            )
+          }
+        />
+        {data.missing ? (
+          <NoticeBox>Пульт не установлен на корабле</NoticeBox>
+        ) : !engines.length ? (
+          <NoticeBox>На корабле нет установленных сопел</NoticeBox>
+        ) : (
+          <>
+            <dl className="ShipEngineering__readings">
+              <div>
+                <dt>Доступная тяга</dt>
+                <dd>{data.total} %</dd>
+              </div>
+              <div>
+                <dt>Включено сопел</dt>
+                <dd>
+                  {enabled} / {engines.length}
+                </dd>
+              </div>
+              <div>
+                <dt>Повреждено</dt>
+                <dd data-warning={damaged > 0}>{damaged}</dd>
+              </div>
+            </dl>
+            <Section title="Управление соплами">
+              <Table>
+                <Table.Row header>
+                  <Table.Cell collapsing>№</Table.Cell>
+                  <Table.Cell>Размер</Table.Cell>
+                  <Table.Cell textAlign="center">Мощность</Table.Cell>
+                  <Table.Cell>Состояние</Table.Cell>
+                  <Table.Cell>Целостность</Table.Cell>
+                  <Table.Cell textAlign="right">Тяга</Table.Cell>
+                  <Table.Cell collapsing />
+                </Table.Row>
+                {engines.map((engine) => (
+                  <Table.Row key={engine.id} className="candystripe">
+                    <Table.Cell py={0.5} bold>
+                      {engine.number}
+                    </Table.Cell>
+                    <Table.Cell>{engine.size}</Table.Cell>
+                    <Table.Cell textAlign="center">{engine.power}</Table.Cell>
+                    <Table.Cell
+                      color={
+                        !engine.enabled
+                          ? 'label'
+                          : !engine.thrust
+                            ? 'bad'
+                            : data.engines_running && engine.thrust < 100
+                              ? 'average'
+                              : undefined
+                      }
+                    >
+                      {engine.status}
+                    </Table.Cell>
+                    <Table.Cell width="20%">
+                      <ProgressBar
+                        value={engine.integrity / 100}
+                        ranges={{
+                          good: [0.7, Infinity],
+                          average: [0.3, 0.7],
+                          bad: [-Infinity, 0.3],
+                        }}
+                      />
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" collapsing>
+                      {engine.thrust} %
+                    </Table.Cell>
+                    <Table.Cell collapsing>
+                      <Button
+                        {...{ role: 'button' }}
+                        icon="power-off"
+                        selected={!!engine.enabled}
+                        aria-pressed={!!engine.enabled}
+                        aria-label={`Сопло №${engine.number}`}
+                        tooltip={
+                          engine.enabled ? 'Отключить сопло' : 'Включить сопло'
+                        }
+                        onClick={() => act('toggle', { id: engine.id })}
+                      >
+                        {engine.enabled ? 'Вкл' : 'Выкл'}
+                      </Button>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table>
+            </Section>
+          </>
+        )}
       </Window.Content>
     </Window>
   );

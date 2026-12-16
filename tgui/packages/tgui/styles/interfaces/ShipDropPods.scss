@@ -5,19 +5,7 @@
     .Button {
       min-height: 26px;
       padding: 2px 7px;
-      border: 1px solid #547267;
-      border-radius: 2px;
-      background: #152925;
-      color: var(--nav-phosphor);
-    }
-
-    .Button--selected {
-      background: #bed3b0;
-      color: #20362a;
-    }
-
-    .Button:hover:not(.Button--disabled) {
-      filter: brightness(1.2);
+      justify-content: center;
     }
 
     .ShipDropPods__fire:not(.Button--disabled) {
@@ -62,6 +50,7 @@
   &__sections {
     display: grid;
     grid-template-columns: 1fr 1.4fr 1fr;
+    margin-top: 12px;
     gap: 2px;
 
     .Button {
@@ -72,7 +61,13 @@
 
   &__rack {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .Button {
+      padding: 8px 5px;
+      text-align: center;
+      white-space: normal;
+    }
     gap: 4px;
     margin-top: 14px;
 
@@ -125,6 +120,7 @@
     gap: 7px;
     padding: 10px;
     border-top: 1px solid var(--nav-border);
+    background: #10232e;
     color: var(--nav-muted);
 
     .Button {

@@ -2,6 +2,14 @@
   --gun-bank: 402px;
   --gun-gap: 8px;
 
+  .nav-system-title {
+    display: none;
+  }
+
+  &__instruments {
+    overflow: hidden auto;
+  }
+
   &--offline {
     justify-content: center;
     align-items: center;
@@ -58,9 +66,19 @@
     }
   }
 
+  &__presets {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    .Button {
+      flex: 1;
+    }
+  }
+
   & &__presets .Button {
     font-size: 11px;
     padding: 5px 2px;
+    text-align: center;
   }
 
   &__mount-list {
@@ -78,7 +96,7 @@
     padding: 3px 8px;
     border: 0;
     border-left: 3px solid transparent;
-    border-bottom: 1px solid #34443d;
+    border-bottom: 1px solid #263c45;
     border-radius: 0;
     background: transparent;
     color: var(--nav-ink);
@@ -86,12 +104,12 @@
     white-space: normal;
 
     &.Button--selected {
-      border-left-color: #91bcaa;
-      background: #172820;
+      border-left-color: var(--nav-phosphor);
+      background: #193840;
     }
 
     &:hover {
-      background: #22352d;
+      background: #1b3741;
     }
 
     .Button__content {
@@ -107,15 +125,15 @@
     top: 2px;
     right: 5px;
     padding: 2px 6px;
-    border: 1px solid #476258;
+    border: 1px solid #415a66;
     border-radius: 2px;
-    background: #17241f;
-    color: #c2d4c6;
+    background: #112531;
+    color: var(--nav-muted);
     font-size: 10px;
     line-height: 1.2;
 
     &:hover {
-      background: #2b4035;
+      background: #1e3844;
     }
   }
 

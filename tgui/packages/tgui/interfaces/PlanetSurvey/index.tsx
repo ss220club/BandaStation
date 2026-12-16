@@ -10,8 +10,8 @@ import { SegmentedProgress } from '../SpaceNavigation/SegmentedProgress';
 import {
   behindPlanet,
   footprintOutline,
-  type Physics,
   launcherPoint,
+  type Physics,
   simulateFlight,
   toView,
   type Vector,
@@ -95,17 +95,23 @@ export const PlanetSurvey = () => {
   const [screen, setScreen] = useState<'front' | 'back' | 'map'>('front');
   const survey = data.planet;
   const onMap = screen === 'map';
-  const shownFacts = onMap ? data.archive?.facts : survey?.facts;
+  const archive = data.archive_count ? data.archive : undefined;
+  const shownFacts = onMap ? archive?.facts : survey?.facts;
+  const coverage = onMap ? archive?.coverage : survey?.coverage;
   return (
     <Window width={1100} height={720}>
       <Window.Content>
-        <main className="SpaceNavigation">
+        <main className="SpaceNavigation SpaceNavigation--bridge ShipSurvey">
           <header>
             <div className="SpaceNavigation__nameplate">
               <strong title={data.vessel_name || ''}>
                 {data.vessel_name || 'СКАНЕР'}
               </strong>
-              <span>СКАНИРОВАНИЕ МЕСТНОСТИ / SRV–01</span>
+              <span>SRV–01 / СКАНИРОВАНИЕ МЕСТНОСТИ</span>
+            </div>
+            <div className="ShipSurvey__readout">
+              <Icon name="map" />
+              Карт в архиве · {data.archive_count}
             </div>
           </header>
           <div className="SpaceNavigation__survey">
@@ -113,8 +119,8 @@ export const PlanetSurvey = () => {
               <div className="SpaceNavigation__screen-label">
                 <span>
                   {onMap
-                    ? data.archive
-                      ? `АРХИВ ${data.archive_index} / ${data.archive_count} · ${data.archive.name.toUpperCase()}`
+                    ? archive
+                      ? `АРХИВ ${data.archive_index} / ${data.archive_count} · ${archive.name.toUpperCase()}`
                       : 'АРХИВ ПУСТ'
                     : survey
                       ? survey.name.toUpperCase()
@@ -122,27 +128,32 @@ export const PlanetSurvey = () => {
                 </span>
                 <span className="SpaceNavigation__mode">
                   {onMap
-                    ? data.archive
-                      ? `ПОКРЫТИЕ ${Math.floor(data.archive.coverage * 100)}%`
-                      : ''
+                    ? 'СХЕМА МЕСТНОСТИ'
                     : survey
                       ? screen === 'back'
                         ? 'ОБРАТНАЯ СТОРОНА'
                         : 'ЛИЦЕВАЯ СТОРОНА'
-                      : 'STANDBY'}
+                      : 'ОЖИДАНИЕ'}
                 </span>
               </div>
               {onMap ? (
-                data.archive?.schematic ? (
-                  <SchematicView schematic={data.archive.schematic} />
+                archive?.schematic ? (
+                  <SchematicView schematic={archive.schematic} />
                 ) : (
                   <Standby
-                    title="НЕТ СОХРАНЁННЫХ КАРТ"
-                    reason="КАРТОГРАФИРУЙТЕ ПЛАНЕТУ"
+                    title={
+                      archive ? 'СХЕМА НЕДОСТУПНА' : 'НЕТ СОХРАНЁННЫХ КАРТ'
+                    }
+                    reason={
+                      archive
+                        ? 'ДАННЫЕ ПЛАНЕТЫ В АРХИВЕ'
+                        : 'КАРТОГРАФИРУЙТЕ ПЛАНЕТУ'
+                    }
                   />
                 )
               ) : survey ? (
                 <ProbeField
+                  key={survey.name}
                   survey={survey}
                   physics={data.physics}
                   back={screen === 'back'}
@@ -153,6 +164,22 @@ export const PlanetSurvey = () => {
                   reason={STANDBY[data.standby || 'range']}
                 />
               )}
+              {onMap && archive?.schematic ? (
+                <div className="SpaceNavigation__legend">
+                  <span>▲ Пещера</span>
+                  <span>▣ Посадочная площадка</span>
+                  <span>Темнота · нет данных</span>
+                </div>
+              ) : !onMap && survey && !survey.covered && !survey.failed ? (
+                <div className="SpaceNavigation__legend">
+                  <span>
+                    {survey.probes >= data.physics.probe_limit
+                      ? 'Зонды закончились'
+                      : 'Удерживайте ЛКМ для набора мощности, отпустите для запуска'}
+                  </span>
+                  <span>В полёте · {survey.flights.length}</span>
+                </div>
+              ) : null}
             </section>
             <aside
               className="SpaceNavigation__telemetry"
@@ -164,53 +191,69 @@ export const PlanetSurvey = () => {
               </div>
               <div className="SpaceNavigation__flight-screen">
                 <div className="SpaceNavigation__screen-label">
-                  <span>ЗОНДЫ</span>
+                  <span>{onMap ? 'СНИМОК' : 'ОСТАЛОСЬ ЗОНДОВ'}</span>
                   <span>
-                    {survey
-                      ? `${data.physics.probe_limit - survey.probes} / ${data.physics.probe_limit}`
-                      : '—'}
+                    {onMap
+                      ? archive?.name
+                      : survey
+                        ? `${data.physics.probe_limit - survey.probes} / ${data.physics.probe_limit}`
+                        : '—'}
                   </span>
                 </div>
-                <Meter
-                  value={survey?.coverage || 0}
-                  marks={data.physics.tiers}
-                />
+                <Meter value={coverage ?? 0} marks={data.physics.tiers} />
               </div>
               <div className="SpaceNavigation__engraving">
-                <span>КАРТОГРАФИРОВАНИЕ</span>
+                <span>{onMap ? 'АРХИВ КАРТ' : 'КАРТОГРАФИРОВАНИЕ'}</span>
                 <span>02</span>
               </div>
-              <div className="SpaceNavigation__flight-screen SpaceNavigation__screen-body">
-                {survey?.failed ? (
-                  <p className="SpaceNavigation__help">
-                    Картографирование не удалось: поверхность не поддаётся
-                    съёмке.
-                  </p>
-                ) : (
-                  <SegmentedProgress
-                    title="КАРТОГРАФИРОВАНИЕ"
-                    segments={20}
-                    caption={
-                      !survey
-                        ? 'Нет цели'
-                        : survey.mapped
-                          ? 'Схема готова'
-                          : !survey.covered
-                            ? survey.coverage >= data.physics.land
-                              ? 'Можно картографировать'
-                              : 'Ожидание покрытия'
-                            : survey.mapping >= 1
-                              ? 'Обработка данных…'
-                              : survey.generating
-                                ? 'Съёмка рельефа'
-                                : 'Обработка снимков'
-                    }
-                    value={
-                      survey?.mapped ? 1 : Math.min(survey?.mapping || 0, 0.99)
-                    }
-                  />
-                )}
-              </div>
+              {onMap ? (
+                <div className="SpaceNavigation__flight-screen">
+                  <dl>
+                    <dt>КАРТА</dt>
+                    <dd>
+                      {data.archive_index} / {data.archive_count}
+                    </dd>
+                    <dt>ПЛОЩАДКИ</dt>
+                    <dd>{archive?.schematic?.pads.length ?? '—'}</dd>
+                    <dt>ВХОДЫ В ПЕЩЕРЫ</dt>
+                    <dd>{archive?.schematic?.caves.length ?? '—'}</dd>
+                  </dl>
+                </div>
+              ) : (
+                <div className="SpaceNavigation__flight-screen SpaceNavigation__screen-body">
+                  {survey?.failed ? (
+                    <p className="SpaceNavigation__help">
+                      Картографирование не удалось: поверхность не поддаётся
+                      съёмке.
+                    </p>
+                  ) : (
+                    <SegmentedProgress
+                      title="КАРТОГРАФИРОВАНИЕ"
+                      segments={20}
+                      caption={
+                        !survey
+                          ? 'Нет цели'
+                          : survey.mapped
+                            ? 'Схема готова'
+                            : !survey.covered
+                              ? survey.coverage >= data.physics.land
+                                ? 'Можно картографировать'
+                                : `Нужно покрытие от ${Math.round(data.physics.land * 100)}%`
+                              : survey.mapping >= 1
+                                ? 'Обработка данных…'
+                                : survey.generating
+                                  ? 'Съёмка рельефа'
+                                  : 'Обработка снимков'
+                      }
+                      value={
+                        survey?.mapped
+                          ? 1
+                          : Math.min(survey?.mapping || 0, 0.99)
+                      }
+                    />
+                  )}
+                </div>
+              )}
               <div className="SpaceNavigation__engraving">
                 <span>{onMap ? 'ДАННЫЕ АРХИВА' : 'ДАННЫЕ ПЛАНЕТЫ'}</span>
                 <span>03</span>
@@ -232,7 +275,7 @@ export const PlanetSurvey = () => {
                     act('interface_click');
                   }}
                 >
-                  <span className="SpaceNavigation__key-label">ЛИЦ</span>
+                  <span className="SpaceNavigation__key-label">ЛИЦЕВАЯ</span>
                 </Button>
                 <Button
                   icon="rotate"
@@ -243,7 +286,7 @@ export const PlanetSurvey = () => {
                     act('interface_click');
                   }}
                 >
-                  <span className="SpaceNavigation__key-label">ОБР</span>
+                  <span className="SpaceNavigation__key-label">ОБРАТНАЯ</span>
                 </Button>
                 <Button
                   icon="map"
@@ -254,19 +297,7 @@ export const PlanetSurvey = () => {
                     act('interface_click');
                   }}
                 >
-                  <span className="SpaceNavigation__key-label">СХЕМА</span>
-                </Button>
-                <Button
-                  icon="satellite-dish"
-                  disabled={
-                    !survey ||
-                    !!survey.covered ||
-                    survey.coverage < data.physics.land
-                  }
-                  tooltip="Закончить зондирование и картографировать"
-                  onClick={() => act('map')}
-                >
-                  <span className="SpaceNavigation__key-label">КАРТ</span>
+                  <span className="SpaceNavigation__key-label">АРХИВ</span>
                 </Button>
                 <Button
                   icon="backward-step"
@@ -293,11 +324,29 @@ export const PlanetSurvey = () => {
                 <Button
                   icon="microchip"
                   disabled={!data.disk_ready}
-                  tooltip="Извлечь данные на диск"
+                  tooltip="Записать весь архив на диск"
                   onClick={() => act('extract')}
                 >
-                  <span className="SpaceNavigation__key-label">ИЗВЛ</span>
+                  <span className="SpaceNavigation__key-label">НА ДИСК</span>
                 </Button>
+                {!onMap && (
+                  <Button
+                    icon="satellite-dish"
+                    disabled={
+                      !survey ||
+                      !!survey.failed ||
+                      !!survey.covered ||
+                      survey.coverage < data.physics.land
+                    }
+                    tooltip="Закончить зондирование. Зонды в полёте перестанут собирать данные."
+                    onClick={() => act('map')}
+                    className="ShipSurvey__map"
+                  >
+                    <span className="SpaceNavigation__key-label">
+                      КАРТОГРАФИРОВАТЬ
+                    </span>
+                  </Button>
+                )}
               </div>
             </aside>
           </div>
@@ -444,7 +493,7 @@ function ProbeField({
     const struck = survey.hits.length - lastHits.current;
     // flights that ended beyond the ones that struck the ground were lost
     const missed = gone.length - Math.max(0, struck);
-    if (missed > 0) {
+    if (missed > 0 && !survey.covered) {
       const at = Date.now();
       const fresh = gone.slice(0, missed).map((flight) => {
         const [x, y] = toView(flight.path[flight.path.length - 1], back);
@@ -457,7 +506,7 @@ function ProbeField({
     }
     lastFlights.current = survey.flights;
     lastHits.current = survey.hits.length;
-  }, [survey.flights, survey.hits.length]);
+  }, [survey.flights, survey.hits.length, survey.covered, back]);
   // a flash where each new probe reads the ground
   const [landings, setLandings] = useState<{ index: number; at: number }[]>([]);
   const seenHits = useRef(survey.hits.length);
@@ -475,8 +524,15 @@ function ProbeField({
     }
     seenHits.current = count;
   }, [survey.hits.length]);
-  const ready =
+  const probing =
     !survey.covered && !survey.failed && survey.probes < physics.probe_limit;
+  const ready = probing && survey.reload <= 0;
+  useEffect(() => {
+    const cancel = () => setChargeStart(null);
+    if (!ready) cancel();
+    window.addEventListener('blur', cancel);
+    return () => window.removeEventListener('blur', cancel);
+  }, [ready]);
   // redrawn only while something on the field moves
   const settled = Date.now();
   const animating =
@@ -494,7 +550,9 @@ function ProbeField({
     return () => cancelAnimationFrame(frame);
   }, [animating]);
   const power =
-    chargeStart === null ? lastPower : sweep((now - chargeStart) / 1000);
+    chargeStart === null
+      ? lastPower
+      : sweep(Math.max(0, now - chargeStart) / 1000);
   // the ground read changes only as probes strike or the view turns, not with every frame of a flight
   const caps = useMemo(
     () =>
@@ -512,7 +570,7 @@ function ProbeField({
   // the tilted orbit seen from the front: an ellipse, its upper half behind the planet
   const orbitHeight =
     physics.orbit_radius * Math.cos((physics.orbit_tilt * Math.PI) / 180);
-  const kickShare = Math.min(1, (now - kick.at) / LAUNCH_KICK);
+  const kickShare = clamp01((now - kick.at) / LAUNCH_KICK);
   const recoil = (1 - kickShare) ** 2 * 0.06;
 
   const pointer = (event: MouseEvent): [number, number] | null => {
@@ -526,8 +584,8 @@ function ProbeField({
       Math.max(-limit, Math.min(limit, y)),
     ];
   };
-  const release = () => {
-    if (chargeStart === null || !aim) return;
+  const release = (event: MouseEvent) => {
+    if (event.button !== 0 || !ready || chargeStart === null || !aim) return;
     const launched = sweep((Date.now() - chargeStart) / 1000);
     setChargeStart(null);
     setLastPower(launched);
@@ -543,6 +601,7 @@ function ProbeField({
   return (
     <svg
       ref={svg}
+      aria-label="Поле запуска зондов"
       className={`SpaceNavigation__field ${ready ? '' : 'is-idle'}`}
       viewBox="-2.5 -2.5 5 5"
       onMouseMove={(event) => setAim(pointer(event))}
@@ -551,7 +610,7 @@ function ProbeField({
         setChargeStart(null);
       }}
       onMouseDown={(event) => {
-        if (!ready || event.button !== 0) return;
+        if (!ready || event.altKey || event.button !== 0) return;
         setAim(pointer(event));
         setChargeStart(Date.now());
       }}
@@ -590,7 +649,7 @@ function ProbeField({
       })}
       {landings.map(({ index, at }) => {
         const hit = survey.hits[index];
-        const share = (now - at) / LANDING_FLASH;
+        const share = clamp01((now - at) / LANDING_FLASH);
         if (!hit || share >= 1) return null;
         const [x, y, z] = toView(hit, back);
         return (
@@ -643,7 +702,7 @@ function ProbeField({
         />
       )}
       {lost.map((mark) => {
-        const share = (now - mark.at) / LOST_MARK;
+        const share = clamp01((now - mark.at) / LOST_MARK);
         if (share >= 1) return null;
         // where it left the screen, pulled inside so the mark can be read
         const x = Math.max(-2.2, Math.min(2.2, mark.x));
@@ -700,9 +759,9 @@ function ProbeField({
           <rect width={power} height={0.05} fill="#a9d9cb" />
         </g>
       )}
-      {survey.reload > 0 && ready && (
+      {survey.reload > 0 && probing && (
         <text x={0} y={2.25} textAnchor="middle" fontSize={0.09} fill="#a5bfb3">
-          ПЕРЕЗАРЯДКА
+          ПЕРЕЗАРЯДКА · {Math.ceil(survey.reload)} с
         </text>
       )}
     </svg>

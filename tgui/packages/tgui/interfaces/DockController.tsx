@@ -11,6 +11,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { ShipConsoleHeader } from './common/ShipConsole';
 
 type Data = {
   anchor: [number, number, number] | null;
@@ -75,32 +76,36 @@ export function DockController() {
   return (
     <Window
       title={hangar ? 'Контроллер ангара' : 'Контроллер причала'}
-      width={540}
-      height={450}
+      width={610}
+      height={490}
     >
-      <Window.Content scrollable>
-        <style>{styles}</style>
-        <Section
-          className="DockController__header"
+      <Window.Content scrollable className="ShipConsole DockController">
+        <ShipConsoleHeader
+          code="DCK-01"
           title={dock_name}
-          buttons={
-            !!can_rename && (
-              <Button icon="pen" onClick={() => command('rename')}>
-                Переименовать
-              </Button>
-            )
-          }
-        >
-          <Box color={retiring ? 'average' : registered ? 'good' : undefined}>
+          status={hangar ? 'Ангар' : `Причал ${dock_class}`}
+        />
+        <div className="DockController__status">
+          <Box color={retiring ? 'average' : registered ? 'good' : 'label'}>
+            <Icon
+              name={
+                retiring ? 'ban' : registered ? 'anchor' : 'drafting-compass'
+              }
+              mr={1}
+            />
             {status}
           </Box>
-        </Section>
+          {!!can_rename && (
+            <Button icon="pen" onClick={() => command('rename')}>
+              Переименовать
+            </Button>
+          )}
+        </div>
         <div className="DockController__layout">
           <Section
-            className="DockController__header"
-            title={hangar ? 'Настил ангара' : `Площадка ${dock_class}`}
+            title={hangar ? 'Настил ангара' : 'Схема причала'}
             buttons={
-              <Box bold>
+              <Box bold className="DockController__dimensions">
                 {width} × {height}
               </Box>
             }
@@ -114,7 +119,7 @@ export function DockController() {
               width={width}
             />
           </Section>
-          <Section title="Настройки площадки" fill>
+          <Section title="Разметка">
             <Box color="label">Направление</Box>
             <Stack align="center" mt={0.5} mb={1.5}>
               <Stack.Item grow>
@@ -159,7 +164,11 @@ export function DockController() {
             <Box color="label" mt={1.5}>
               Начальный угол площадки
             </Box>
-            <Box className="DockController__coordinates" mt={0.5}>
+            <Box
+              className="DockController__coordinates"
+              color={anchor ? 'average' : 'bad'}
+              mt={0.5}
+            >
               {anchor ? `(${anchor.join(', ')})` : 'За пределами палубы'}
             </Box>
           </Section>
@@ -179,6 +188,7 @@ export function DockController() {
             <Stack.Item>
               {registered ? (
                 <Button.Confirm
+                  key={layout_key}
                   icon="ban"
                   disabled={!!retiring}
                   confirmContent="Закрыть новые заходы?"
@@ -237,7 +247,7 @@ function OffsetControl({
             <Stack.Item>
               <button
                 type="button"
-                className="DockController__step"
+                className="Button Button--color--default DockController__step"
                 aria-label="Уменьшить офсет"
                 disabled={value <= 0}
                 onClick={() => onChange(Math.min(value - 1, max))}
@@ -258,7 +268,7 @@ function OffsetControl({
             <Stack.Item>
               <button
                 type="button"
-                className="DockController__step"
+                className="Button Button--color--default DockController__step"
                 aria-label="Увеличить офсет"
                 disabled={value >= max}
                 onClick={() => onChange(value + 1)}
@@ -301,13 +311,15 @@ function DockPlan({
   width: number;
 }) {
   const columns = width + (hangar ? 1 : 4) + depthOffset;
-  const cellSize = Math.min(10, 156 / Math.max(columns, height));
+  const cellSize = Math.min(12, 176 / Math.max(columns, height));
   const consoleRow = height - offset;
 
   return (
     <>
       <div className="DockController__canvas" aria-hidden="true">
-        <span className="DockController__north">С</span>
+        <span className="DockController__north">
+          <Icon name="caret-up" /> С
+        </span>
         <div
           className="DockController__plan"
           style={{
@@ -374,79 +386,3 @@ function DockPlan({
     </>
   );
 }
-
-const styles = `
-  .DockController__header > .Section__title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-  }
-  .DockController__header > .Section__title > .Section__titleText {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .DockController__header > .Section__title > .Section__buttons {
-    position: static;
-    margin-top: 0;
-    flex-shrink: 0;
-  }
-  .DockController__layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-  .DockController__layout > .Section { margin-bottom: 0; }
-  .DockController__step {
-    width: 2.2rem;
-    height: 2rem;
-    color: inherit;
-    background-color: #334a5c;
-    border: 1px solid #587286;
-    cursor: pointer;
-  }
-  .DockController__step:hover:not(:disabled) { background-color: #436176; }
-  .DockController__step:focus-visible { outline: 2px solid #e6f2fa; outline-offset: 1px; }
-  .DockController__step:disabled { opacity: 0.45; cursor: default; }
-  .DockController__report { margin-top: 0.5rem; }
-  .DockController__canvas {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 176px;
-    background: #111d27;
-    border: 1px solid #374c5c;
-  }
-  .DockController__north {
-    position: absolute;
-    top: 0.45rem;
-    left: 0.55rem;
-    color: #c8d9e2;
-    font-weight: 600;
-  }
-  .DockController__plan {
-    display: grid;
-    background-image: linear-gradient(#647b8c54 1px, transparent 1px),
-      linear-gradient(90deg, #647b8c54 1px, transparent 1px);
-    outline: 1px solid #647b8c70;
-  }
-  .DockController__hull { background: #56bba74a; box-shadow: inset 0 0 0 1px #68c6b4; }
-  .DockController__gangway { background: #5eabebb3; }
-  .DockController__wall { background: #e28e80; }
-  .DockController__origin { background: #ecf4f8; }
-  .DockController__console { background: #ffd08b; }
-  .DockController__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.6rem;
-    margin-top: 0.5rem;
-  }
-  .DockController__legend i { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.25rem; }
-  .DockController__coordinates { font-variant-numeric: tabular-nums; }
-  @media (max-width: 420px) {
-    .DockController__layout { grid-template-columns: minmax(0, 1fr); }
-  }
-`;

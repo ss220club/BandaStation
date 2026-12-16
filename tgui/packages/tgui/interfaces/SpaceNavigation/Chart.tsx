@@ -219,6 +219,10 @@ export function Chart({
   )
     rows.push(y);
   const bodies = data.celestial_bodies || [];
+  const landingPads =
+    onPad && zoom >= PAD_ZOOM && focusedContact === null
+      ? data.survey?.pads
+      : undefined;
   const firstSector = firingSectors[0];
   const distinctSectors = new Map<string, FiringSector>();
   for (const sector of firingSectors) {
@@ -314,7 +318,7 @@ export function Chart({
               transform: `translate(${width / 2 - own.x}px, ${height / 2 - own.y}px)`,
             }}
           >
-            <g stroke="#233936" strokeOpacity=".65">
+            <g className="nav-grid" stroke="#233936" strokeOpacity=".65">
               {grid.map((x) => (
                 <line
                   key={x}
@@ -599,10 +603,17 @@ export function Chart({
               const selected =
                 focusedContact === null &&
                 site.id === (data.inspected || data.selected);
+              const labelStart =
+                site.kind !== 'planet'
+                  ? 13
+                  : landingPads && site.id === data.selected
+                    ? PAD_PLANET_RADIUS + 6
+                    : 27;
               return (
                 <g
                   key={site.id}
                   transform={`translate(${p.x} ${p.y})`}
+                  data-destination={site.id === data.selected}
                   className={`SpaceNavigation__marker ${selected ? 'is-selected' : ''} ${hoveredTarget === `site:${site.id}` ? 'is-hovered' : ''}`}
                   role={selectSite ? 'button' : undefined}
                   tabIndex={selectSite ? 0 : undefined}
@@ -676,12 +687,12 @@ export function Chart({
                     strokeOpacity=".55"
                   >
                     <path
-                      d={`M${site.kind === 'planet' ? 27 : 13} -4l11-${siteIndex % 2 ? 13 : 25}h50`}
+                      d={`M${labelStart} -4l11-${siteIndex % 2 ? 13 : 25}h50`}
                     />
                   </g>
                   <text
                     className={`nav-object-label nav-chart-label ${selected ? 'nav-chart-label--selected' : ''}`}
-                    x={site.kind === 'planet' ? 39 : 25}
+                    x={labelStart + 12}
                     y={siteIndex % 2 ? -20 : -32}
                     pointerEvents="none"
                   >
@@ -703,20 +714,16 @@ export function Chart({
               );
             })}
             {onPad &&
-              zoom >= PAD_ZOOM &&
-              data.survey?.pads &&
+              landingPads &&
               data.routes
                 .filter(
-                  (site) =>
-                    site.kind === 'planet' &&
-                    site.id === data.selected &&
-                    focusedContact === null,
+                  (site) => site.kind === 'planet' && site.id === data.selected,
                 )
                 .map((site) => (
                   <LandingPads
                     key={site.id}
                     at={point(site.x, site.y)}
-                    pads={data.survey?.pads || []}
+                    pads={landingPads}
                     kind={
                       bodies.find(
                         (body) =>
@@ -933,7 +940,10 @@ export function Chart({
                 </circle>
               )}
               {!station && (
-                <g transform={`rotate(${data.course})`}>
+                <g
+                  className="nav-own-ship"
+                  transform={`rotate(${data.course})`}
+                >
                   <HullGlyph
                     outline={data.own_outline}
                     cellScale={tactical ? scale : undefined}

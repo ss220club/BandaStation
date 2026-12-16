@@ -16,6 +16,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { ShipConsoleHeader } from './common/ShipConsole';
 import {
   type CruiseTelemetry,
   cruisePhaseLabels,
@@ -33,7 +34,7 @@ type SystemTelemetry = {
 
 type ReactorData = {
   id?: string;
-  label?: string;
+  label?: string | null;
   electric?: BooleanLike;
   leaking?: BooleanLike;
   active: BooleanLike;
@@ -81,7 +82,7 @@ type ReactorData = {
 };
 
 type ShipData = {
-  quiet_phase?: 'entering' | 'quiet' | 'recovering';
+  quiet_phase?: 'entering' | 'quiet' | 'recovering' | null;
   quiet_available?: BooleanLike;
   quiet_seconds?: number;
   cruise?: CruiseTelemetry;
@@ -114,31 +115,47 @@ export const OvermapFusionCore = () => {
     reactors.find(({ id }) => id === selection) ??
     reactors[0] ??
     ('active' in data ? data : undefined);
-  if (!reactor) {
-    return (
-      <Window width={560} height={data.quiet_phase ? 200 : 140}>
-        <Window.Content>
-          <NoticeBox>Термоядерное ядро корабля не найдено</NoticeBox>
-          {!!data.quiet_phase && <QuietRunning />}
-        </Window.Content>
-      </Window>
-    );
-  }
   const reactorAct: ReactorAct = (action, params) =>
-    reactor.id
+    reactor?.id
       ? act(action, { ...params, reactor: reactor.id })
       : act(action, params);
 
-  const showShip = !!(data.cruise || data.ship_systems || data.quiet_available);
+  const showShip = !!(
+    data.cruise ||
+    data.ship_systems ||
+    (reactor && data.quiet_available)
+  );
   return (
-    <Window width={680} height={620}>
-      <Window.Content scrollable>
+    <Window width={720} height={reactor ? 740 : showShip ? 456 : 172}>
+      <Window.Content className="ShipConsole" scrollable>
+        <ShipConsoleHeader
+          code="PWR-01"
+          title="Управление ядром"
+          status={
+            reactor && (
+              <Box
+                color={
+                  reactor.tripped ||
+                  reactor.temperature >= reactor.trip_temperature
+                    ? 'bad'
+                    : reactor.temperature >= reactor.warning_temperature
+                      ? 'average'
+                      : reactor.active
+                        ? 'good'
+                        : 'label'
+                }
+              >
+                {reactor.thermal_status}
+              </Box>
+            )
+          }
+        />
         {reactors.length > 1 && (
-          <Tabs>
+          <Tabs scrollable>
             {reactors.map((entry) => (
               <Tabs.Tab
                 key={entry.id}
-                selected={entry.id === reactor.id}
+                selected={entry.id === reactor?.id}
                 onClick={() => selectReactor(entry.id)}
               >
                 {entry.label}
@@ -166,19 +183,25 @@ export const OvermapFusionCore = () => {
           </Tabs>
         )}
         {!!data.quiet_phase && <QuietRunning />}
-        <Reaction key={reactor.id} data={reactor} act={reactorAct} />
-        <Safety
-          key={reactor.id ? `safety-${reactor.id}` : undefined}
-          data={reactor}
-          act={reactorAct}
-        />
-        <Collapsible title="Электросеть и накопители">
-          <Grid data={reactor} />
-        </Collapsible>
+        {reactor ? (
+          <>
+            <Reaction key={reactor.id} data={reactor} act={reactorAct} />
+            <Safety
+              key={reactor.id ? `safety-${reactor.id}` : undefined}
+              data={reactor}
+              act={reactorAct}
+            />
+            <Collapsible title="Электросеть и накопители">
+              <Grid data={reactor} />
+            </Collapsible>
+          </>
+        ) : (
+          <NoticeBox>Ядро корабля не найдено</NoticeBox>
+        )}
         {showShip && (
-          <Collapsible title="Системы корабля">
-            {!data.quiet_phase && <QuietRunning />}
-            <Flight data={data} driveHeat={reactor.drive_heat_watts} />
+          <Collapsible title="Системы корабля" open={!reactor}>
+            {!!reactor && !data.quiet_phase && <QuietRunning />}
+            <Flight data={data} driveHeat={reactor?.drive_heat_watts} />
             <Circuits />
           </Collapsible>
         )}
@@ -223,6 +246,10 @@ function QuietRunning() {
 }
 
 function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
+  const startBlocked =
+    !data.active &&
+    !!data.interlock &&
+    data.temperature >= data.trip_temperature;
   return (
     <Section
       title={
@@ -232,7 +259,7 @@ function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
         <Button
           icon="power-off"
           color={data.active ? 'bad' : 'good'}
-          disabled={!!data.tripped}
+          disabled={!!data.tripped || startBlocked}
           onClick={() => act('power')}
         >
           {data.active ? 'Остановить' : 'Запустить'}
@@ -247,6 +274,11 @@ function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
       {!!data.tripped && (
         <NoticeBox danger>
           Повторный пуск при {data.restart_temperature} °C или ниже.
+        </NoticeBox>
+      )}
+      {startBlocked && !data.tripped && (
+        <NoticeBox>
+          Запуск возможен при температуре ниже {data.trip_temperature} °C.
         </NoticeBox>
       )}
       {!!data.overdrive && (
@@ -264,42 +296,41 @@ function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
           Аварийная защита отключена. При перегреве возможен взрыв.
         </NoticeBox>
       )}
-      <Stack align="baseline" justify="space-between" wrap>
-        <Stack.Item>
-          <Box bold fontSize={1.3}>
-            {data.thermal_status}
-          </Box>
-          <Box color={data.thrust_block_reason ? 'average' : 'good'}>
-            {data.thrust_block_reason ?? 'Ядро готово к тяге'}
-          </Box>
-        </Stack.Item>
-        <Stack.Item>
-          <LabeledList>
-            <LabeledList.Item
-              label={data.electric ? 'Потребление' : 'Выработка'}
-            >
-              <Box bold fontSize={1.3}>
-                {data.power} кВт
-              </Box>
-            </LabeledList.Item>
-          </LabeledList>
-        </Stack.Item>
-      </Stack>
-      <Box mt={1} mb={1}>
-        <Box mb={0.25}>Температура ядра</Box>
-        <ProgressBar
-          value={data.temperature}
-          maxValue={data.critical_temperature}
-          ranges={{
-            good: [data.working_temperature, data.warning_temperature],
-            average: [data.warning_temperature, data.trip_temperature],
-            bad: [data.trip_temperature, Infinity],
-          }}
-        >
-          {data.temperature} °C · отсечка {data.trip_temperature} °C
-        </ProgressBar>
+      <dl className="ShipEngineering__readings">
+        <div>
+          <dt>{data.electric ? 'Потребление:' : 'Выработка:'}</dt>
+          <dd>{data.power} кВт</dd>
+        </div>
+        <div>
+          <dt>Температура ядра</dt>
+          <dd data-warning={data.temperature >= data.warning_temperature}>
+            {data.temperature} °C
+          </dd>
+        </div>
+        <div>
+          <dt>Фактическая отдача</dt>
+          <dd data-warning={data.output > 100}>{data.output} %</dd>
+        </div>
+      </dl>
+      <Box mb={1} color={data.thrust_block_reason ? 'average' : 'good'}>
+        {data.thrust_block_reason ?? 'Ядро готово к тяге'}
       </Box>
       <LabeledList>
+        <LabeledList.Item label="Нагрев">
+          <ProgressBar
+            value={data.temperature}
+            maxValue={data.critical_temperature}
+            ranges={{
+              bad: [data.trip_temperature, Infinity],
+              average: [data.warning_temperature, data.trip_temperature],
+              good: [data.working_temperature, data.warning_temperature],
+            }}
+          >
+            {data.temperature} °C ·{' '}
+            {data.interlock ? 'отсечка' : 'порог защиты'}{' '}
+            {data.trip_temperature} °C
+          </ProgressBar>
+        </LabeledList.Item>
         <LabeledList.Item label="Регулирование">
           <Button
             selected={data.auto}
@@ -318,10 +349,11 @@ function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
           <Stack align="baseline">
             <Stack.Item grow>
               <Slider
-                value={Math.min(data.level, 100)}
+                value={data.level}
                 disabled={!!data.auto}
                 minValue={0}
-                maxValue={100}
+                maxValue={data.max_level}
+                color={data.level > 100 ? 'average' : undefined}
                 step={5}
                 unit="%"
                 onChange={(_, value) => act('level', { value })}
@@ -348,17 +380,6 @@ function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
         >
           {data.target} %
         </LabeledList.Item>
-        <LabeledList.Item label="Фактическая отдача">
-          <ProgressBar
-            value={data.output / data.max_level}
-            ranges={{
-              good: [-Infinity, 100 / data.max_level],
-              average: [100 / data.max_level, Infinity],
-            }}
-          >
-            {data.output} %
-          </ProgressBar>
-        </LabeledList.Item>
         <LabeledList.Item
           label={
             data.fuel_label ??
@@ -370,6 +391,7 @@ function Reaction({ data, act }: { data: ReactorData; act: ReactorAct }) {
             value={data.injection_limit}
             minValue={0}
             maxValue={data.injection_max}
+            width={8}
             step={0.1}
             unit="моль/с"
             onChange={(value) => act('injection', { value })}
@@ -463,8 +485,8 @@ function Flight({ data, driveHeat }: { data: ShipData; driveHeat?: number }) {
             : 'Недоступен'}
         </LabeledList.Item>
         <LabeledList.Item label="Нагрузка">
-          {data.applied_drive ?? 0} % штатной тяги · {driveHeat ?? 0} Вт доп.
-          нагрева ядра
+          {data.applied_drive ?? 0} % штатной тяги
+          {driveHeat != null && ` · ${driveHeat} Вт доп. нагрева ядра`}
         </LabeledList.Item>
         {[1, 2, 4].includes(cruise.phase) && (
           <LabeledList.Item
@@ -590,6 +612,7 @@ function Safety({ data, act }: { data: ReactorData; act: ReactorAct }) {
       title="Защита ядра"
       buttons={
         <Button.Confirm
+          key={Number(!!data.interlock)}
           icon="shield-halved"
           color={data.interlock ? 'good' : 'bad'}
           confirmContent={data.interlock ? 'Снять защиту?' : 'Включить защиту?'}

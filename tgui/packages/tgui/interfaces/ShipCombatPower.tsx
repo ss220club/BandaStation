@@ -4,7 +4,10 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { type StealthTelemetry, stealthStatusLabel } from './SpaceNavigation/types';
+import {
+  type StealthTelemetry,
+  stealthStatusLabel,
+} from './SpaceNavigation/types';
 
 const circuits = [
   { id: 'shields', name: 'Щиты', icon: 'shield-alt' },
@@ -53,10 +56,10 @@ type Telemetry = {
 export function ShipCombatPower() {
   const { data } = useBackend<Telemetry>();
   return (
-    <Window width={795} height={440}>
+    <Window width={795} height={478}>
       <Window.Content>
         {data.missing || !data.shares ? (
-          <main className="SpaceNavigation ShipCombatPower">
+          <main className="SpaceNavigation SpaceNavigation--bridge ShipCombatPower">
             <p className="SpaceNavigation__help" role="status">
               Распределитель боевого питания недоступен
             </p>
@@ -92,7 +95,9 @@ function CombatPower({ data }: { data: Telemetry }) {
       if (previous?.revision === data.revision) {
         // Keep the ratio stable across consecutive steps on the same slider.
         initialShares =
-          previous.edited === circuit ? previous.initialShares : previous.shares;
+          previous.edited === circuit
+            ? previous.initialShares
+            : previous.shares;
       }
       return {
         shares: compensateShares(initialShares, circuit, value),
@@ -104,11 +109,11 @@ function CombatPower({ data }: { data: Telemetry }) {
   }
 
   return (
-    <main className="SpaceNavigation ShipCombatPower">
+    <main className="SpaceNavigation SpaceNavigation--bridge ShipCombatPower">
       <header>
         <div className="SpaceNavigation__nameplate">
           <strong>{data.vessel || 'Боевое питание'}</strong>
-          <span>РАСПРЕДЕЛИТЕЛЬ БОЕВОГО ПИТАНИЯ</span>
+          <span>PWR-02 / РАСПРЕДЕЛИТЕЛЬ БОЕВОГО ПИТАНИЯ</span>
         </div>
         <div className="ShipCombatPower__input">
           <span>{data.online ? 'ДОСТУПНО ШИНЕ' : 'НЕТ ПОДАЧИ'}</span>
@@ -137,6 +142,7 @@ function CombatPower({ data }: { data: Telemetry }) {
                     type="range"
                     aria-label={`Доля мощности · ${name}`}
                     value={shares[id]}
+                    style={{ backgroundSize: `${shares[id]}% 6px, 100% 6px` }}
                     aria-valuetext={`${shares[id]}%`}
                     min={0}
                     max={100}
@@ -154,7 +160,7 @@ function CombatPower({ data }: { data: Telemetry }) {
             ))}
             <div className="ShipCombatPower__actions">
               <span role="status">
-                {total}% / {allocationLimit}%
+                Сумма долей · {total}% / {allocationLimit}%
               </span>
               <Button
                 icon="check"
@@ -208,10 +214,7 @@ function CombatPower({ data }: { data: Telemetry }) {
         </section>
 
         <div className="ShipCombatPower__readouts">
-          <section
-            className="SpaceNavigation__contacts"
-            aria-label="Щит"
-          >
+          <section className="SpaceNavigation__contacts" aria-label="Щит">
             <div className="SpaceNavigation__screen-label">
               <span>ЩИТ</span>
               <span data-raised={!!data.shield_raised}>
@@ -287,10 +290,7 @@ function compensateShares(shares: Shares, circuit: Circuit, value: number) {
 function StealthControl({ stealth }: { stealth: Telemetry['stealth'] }) {
   const { act } = useBackend();
   return (
-    <section
-      className="SpaceNavigation__contacts"
-      aria-label="Маскировка"
-    >
+    <section className="SpaceNavigation__contacts" aria-label="Маскировка">
       <div className="SpaceNavigation__screen-label">
         <span>МАСКИРОВКА</span>
         <span data-raised={stealth?.status === 'masked'}>

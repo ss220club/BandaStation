@@ -11,6 +11,7 @@ import { type BooleanLike, classes } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { ShipConsoleHeader } from './common/ShipConsole';
 
 const dockStatuses = {
   free: { label: 'Свободен', color: 'good' },
@@ -53,18 +54,23 @@ type LockdownStatus = {
 };
 
 type TrafficData = {
-  sector?: string;
-  target?: string;
+  sector?: string | null;
+  target?: string | null;
   epsilon_locked?: BooleanLike;
   docks: Dock[];
   requests: DockingRequest[];
-  lockdown?: LockdownStatus;
+  lockdown?: LockdownStatus | null;
 };
 
 function formatDeadline(seconds: number) {
   const minutes = Math.floor(seconds / 60);
   const remainder = String(seconds % 60).padStart(2, '0');
   return `${minutes}:${remainder}`;
+}
+
+function dockClassLabel(dockClass: string | null) {
+  if (!dockClass) return 'Штатный';
+  return dockClass === 'Ангар' ? dockClass : `Класс ${dockClass}`;
 }
 
 function RequestRow({
@@ -85,7 +91,10 @@ function RequestRow({
   const actionParams = { ship_id: request.ship_id, token: request.token };
 
   return (
-    <div className="StationTrafficControl__request">
+    <div
+      className="StationTrafficControl__request"
+      data-approved={!!request.approved}
+    >
       <Stack align="baseline">
         <Stack.Item grow minWidth={0}>
           <Box bold fontSize={1.125} className="StationTrafficControl__name">
@@ -98,10 +107,11 @@ function RequestRow({
         </Stack.Item>
         <Stack.Item>
           <Box
-            color={request.seconds_left <= 15 ? 'average' : 'label'}
+            color={request.seconds_left <= 15 ? 'bad' : 'average'}
             className="StationTrafficControl__time"
           >
-            Истекает через {formatDeadline(request.seconds_left)}
+            <Icon name="clock" mr={0.5} />
+            Осталось {formatDeadline(request.seconds_left)}
           </Box>
         </Stack.Item>
       </Stack>
@@ -126,7 +136,7 @@ function RequestRow({
                 {candidates.map((dock) => (
                   <option key={dock.id} value={dock.id}>
                     {dock.dock_class
-                      ? `${dock.name} · класс ${dock.dock_class}`
+                      ? `${dock.name} · ${dockClassLabel(dock.dock_class)}`
                       : dock.name}
                   </option>
                 ))}
@@ -165,7 +175,7 @@ function RequestRow({
           )}
           <button
             type="button"
-            className="Button Button--color--transparent"
+            className="Button Button--color--default"
             aria-label={
               request.approved
                 ? `Отозвать разрешение корабля «${request.ship}»`
@@ -206,12 +216,11 @@ function DockInventory({ docks }: { docks: Dock[] }) {
           <tr key={dock.id}>
             <td className="Table__cell">
               <Box bold>{dock.name}</Box>
-              <Box color="label">
-                {dock.dock_class ? `Класс ${dock.dock_class}` : 'Штатный'}
-              </Box>
+              <Box color="label">{dockClassLabel(dock.dock_class)}</Box>
             </td>
             <td className="Table__cell">
               <Box color={dockStatuses[dock.status].color}>
+                <Icon name="circle" mr={0.5} size={0.7} />
                 {dockStatuses[dock.status].label}
               </Box>
             </td>
@@ -226,8 +235,7 @@ function DockInventory({ docks }: { docks: Dock[] }) {
 function LockdownControl({ lockdown }: { lockdown: LockdownStatus }) {
   const { act } = useBackend<TrafficData>();
   const active = lockdown.closed > 0;
-  const canLift =
-    active && lockdown.can_lift !== 0 && lockdown.can_lift !== false;
+  const canLift = active && !!lockdown.can_lift;
 
   return (
     <Section title="Блокировка зоны стыковки">
@@ -263,16 +271,10 @@ function LockdownControl({ lockdown }: { lockdown: LockdownStatus }) {
 
 function EpsilonLockScreen() {
   return (
-    <Section fill className="StationTrafficControl__epsilonLock">
+    <Section className="StationTrafficControl__epsilonLock">
       <Stack fill vertical align="center" justify="center" textAlign="center">
         <Stack.Item>
-          <Icon
-            name="lock"
-            size={3}
-            color="bad"
-            mb={1.5}
-            aria-hidden="true"
-          />
+          <Icon name="lock" size={3} color="bad" mb={1.5} aria-hidden="true" />
         </Stack.Item>
         <Stack.Item className="StationTrafficControl__epsilonNoticeWrap">
           <NoticeBox danger>
@@ -284,8 +286,8 @@ function EpsilonLockScreen() {
             Управление стыковкой приостановлено
           </Box>
           <Box color="label" className="StationTrafficControl__epsilonText">
-            На время действия кода «Эпсилон» просмотр причалов, обработка
-            заявок и снятие блокировки с этой консоли ограничены
+            На время действия кода «Эпсилон» просмотр причалов, обработка заявок
+            и снятие блокировки с этой консоли ограничены
           </Box>
         </Stack.Item>
       </Stack>
@@ -308,37 +310,36 @@ export function StationTrafficControl() {
   const freeDocks = docks.filter((dock) => dock.status === 'free').length;
 
   return (
-    <Window title="Центр управления полётами" width={680} height={520}>
-      <Window.Content scrollable className="StationTrafficControl">
+    <Window
+      title="Центр управления полётами"
+      width={680}
+      height={lockdown?.total ? 560 : 520}
+    >
+      <Window.Content scrollable className="ShipConsole StationTrafficControl">
+        <ShipConsoleHeader
+          code="ATC-01"
+          title={
+            epsilon_locked || !sector ? 'Управление полётами' : target || sector
+          }
+          status={
+            !epsilon_locked && target && target !== sector ? sector : null
+          }
+        />
         {epsilon_locked ? (
           <EpsilonLockScreen />
         ) : !sector ? (
           <NoticeBox danger>Нет связи с диспетчерской сетью.</NoticeBox>
         ) : (
           <>
-            <Box mb={1.25} className="StationTrafficControl__name">
-              <Box bold fontSize={1.4}>
-                {target || sector}
-              </Box>
-              {target && target !== sector && <Box color="label">{sector}</Box>}
-            </Box>
             {!!lockdown?.total && <LockdownControl lockdown={lockdown} />}
             <Section
-              title={
-                <>
-                  Заявки на стыковку
-                  {!!pending.length && (
-                    <Box
-                      as="span"
-                      className="StationTrafficControl__sectionMeta"
-                      color="label"
-                      fontSize={0.9}
-                      ml={1.5}
-                    >
-                      {pending.length} в очереди
-                    </Box>
-                  )}
-                </>
+              title="Заявки на стыковку"
+              buttons={
+                !!requests.length && (
+                  <Box color={pending.length ? 'average' : 'label'}>
+                    В очереди {pending.length} · Разрешено {approved.length}
+                  </Box>
+                )
               }
             >
               {!requests.length ? (
@@ -354,21 +355,13 @@ export function StationTrafficControl() {
               )}
             </Section>
             <Section
-              title={
-                <>
-                  Причалы
-                  {!!docks.length && (
-                    <Box
-                      as="span"
-                      className="StationTrafficControl__sectionMeta"
-                      color={freeDocks ? 'good' : 'label'}
-                      fontSize={0.9}
-                      ml={1.5}
-                    >
-                      Свободно {freeDocks} из {docks.length}
-                    </Box>
-                  )}
-                </>
+              title="Причалы"
+              buttons={
+                !!docks.length && (
+                  <Box color={freeDocks ? 'good' : 'label'}>
+                    Свободно {freeDocks} из {docks.length}
+                  </Box>
+                )
               }
             >
               <DockInventory docks={docks} />

@@ -80,3 +80,31 @@ it('locks layout controls for mapped docks and shows only current reports', () =
   expect(screen.queryByText('Старая ошибка')).toBeNull();
   expect(screen.getByText('Подсветить на карте')).toBeDefined();
 });
+
+it('requires a new confirmation when the registered berth changes', () => {
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    const berth = {
+      ...draft,
+      can_configure: 0,
+      can_register: 0,
+      registered: 1,
+      layout_key: 'slot:1',
+    };
+    store.set(gameDataAtom, berth);
+    const view = render(<DockController />);
+    fireEvent.click(screen.getByText('Снять с регистрации'));
+    expect(screen.getByText('Закрыть новые заходы?')).toBeDefined();
+
+    store.set(gameDataAtom, { ...berth, layout_key: 'slot:2' });
+    view.rerender(<DockController />);
+    fireEvent.click(screen.getByText('Снять с регистрации'));
+    expect(sendAct).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Закрыть новые заходы?'));
+    expect(sendAct).toHaveBeenLastCalledWith('retire', {
+      layout_key: 'slot:2',
+    });
+  } finally {
+    sendAct.mockRestore();
+  }
+});

@@ -128,7 +128,7 @@ export function DroidRelay() {
 
   return (
     <Window width={420} height={496}>
-      <Window.Content fitted className="DroidRelay">
+      <Window.Content fitted className="DroidRelay ShipConsole">
         <header className="DroidRelay__header">
           <nav className="DroidRelay__nav" aria-label="Режим работы реле">
             <RelayButton

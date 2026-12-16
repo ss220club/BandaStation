@@ -4,13 +4,13 @@ import { Button, Icon } from 'tgui-core/components';
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { Annunciator } from './Annunciator';
-import { BluespaceJump } from './BluespaceJump';
+import { BluespaceJump, formatSeconds } from './BluespaceJump';
 import { Chart } from './Chart';
 import { Compartments } from './Compartments';
 import { Descent } from './Descent';
 import { navigationZoomLevels, ZoomKnob } from './DisplayArt';
 import { Docking } from './Docking';
-import { FuelGauges, ThrustDial } from './Fuel';
+import { AxisBar, FuelGauges, ThrustMeter } from './Fuel';
 import { Scanner } from './Scanner';
 import {
   contactName,
@@ -18,6 +18,7 @@ import {
   distanceLabel,
   type NavigationData,
   radarStatusLabel,
+  type Site,
   speedInLightSpeed,
   speedLabel,
   stealthStatusLabel,
@@ -25,6 +26,55 @@ import {
 import { useHelm } from './useHelm';
 
 const buttonRole = { role: 'button' };
+const siteIcons: Record<string, string> = {
+  planet: 'globe',
+  station: 'satellite',
+  jump: 'circle-notch',
+  signal: 'tower-broadcast',
+};
+
+function siteName(site: Site) {
+  return site.kind === 'signal' && !site.sos ? site.type : site.name;
+}
+
+function heading(degrees: number) {
+  return `${String(Math.round(degrees) % 360).padStart(3, '0')}°`;
+}
+
+function FlightInstruments({ data }: { data: NavigationData }) {
+  return (
+    <div className="SpaceNavigation__instruments">
+      <svg viewBox="-25 -25 50 50" width="48" height="48" aria-hidden="true">
+        <g fill="none" stroke="currentColor">
+          <circle r="21" opacity=".4" />
+          <circle
+            r="19"
+            strokeWidth="3"
+            pathLength="48"
+            strokeDasharray="1 1"
+          />
+          <path d="M0-24v9 M0 24v-9 M-24 0h9 M24 0h-9" strokeWidth="2" />
+        </g>
+        {!data.jumping && (
+          <g transform={`rotate(${data.course})`}>
+            <path d="M0-15 6 9 0 5-6 9Z" fill="var(--nav-amber)" />
+            <path d="M0-15 6 9 0 5Z" fill="#d69140" />
+          </g>
+        )}
+      </svg>
+      <div>
+        Курс
+        <strong>{data.jumping ? '—' : heading(data.course)}</strong>
+      </div>
+      <div>
+        Скорость
+        <strong>
+          {data.jumping ? '—' : speedLabel(data.speed, data.au_scale)}
+        </strong>
+      </div>
+    </div>
+  );
+}
 
 function DriveSwitch(props: {
   label: string;
@@ -196,6 +246,12 @@ function Navigation({ data }: { data: NavigationData }) {
     clearanceStatus += ` (${Math.ceil(stationDocking.expiresIn)} с)`;
   }
   const distance = (value: number) => distanceLabel(value, data.au_scale);
+  const destination = data.routes.find((site) => site.id === data.selected);
+  const destinationName = destination
+    ? siteName(destination)
+    : data.selected
+      ? 'Нет данных'
+      : 'Не выбрана';
   const speed = speedInLightSpeed(data.speed, data.au_scale);
   const speedScale = Math.max(10, Math.ceil(speed / 5) * 5);
   const courseRad = (data.course * Math.PI) / 180;
@@ -214,14 +270,15 @@ function Navigation({ data }: { data: NavigationData }) {
   };
 
   return (
-    <main className="SpaceNavigation">
+    <main className="SpaceNavigation SpaceNavigation--bridge SpaceNavigation--helm">
       <header>
         <div className="SpaceNavigation__nameplate">
           <strong title={data.vessel_name}>
             {data.vessel_name || 'НАВИГАЦИЯ'}
           </strong>
-          <span>НАВИГАЦИЯ / NAV–01</span>
+          <span>NAV–01 / НАВИГАЦИЯ</span>
         </div>
+        <FlightInstruments data={data} />
         <Annunciator data={data} />
         <ZoomKnob
           zoom={chartZoom}
@@ -274,7 +331,11 @@ function Navigation({ data }: { data: NavigationData }) {
           </div>
           <aside className="SpaceNavigation__contacts" aria-label="Объекты">
             <div className="SpaceNavigation__screen-label">
-              <span>ОБЗОР</span>
+              <span>
+                {panel === 'scanner'
+                  ? 'АНАЛИЗ ЦЕЛИ'
+                  : `ОБЗОР · ${overviewCount}`}
+              </span>
               {panel !== 'scanner' && overviewPages > 1 && (
                 <div className="SpaceNavigation__overview-pages">
                   <Button
@@ -299,7 +360,7 @@ function Navigation({ data }: { data: NavigationData }) {
             {panel === 'scanner' ? (
               <Scanner data={data} focusedContact={focusedContact} />
             ) : (
-              <div className="SpaceNavigation__routes">
+              <div className="SpaceNavigation__routes SpaceNavigation__directory">
                 {panel === 'objects' &&
                   data.routes
                     .slice(overviewStart, overviewStart + overviewPageSize)
@@ -307,12 +368,9 @@ function Navigation({ data }: { data: NavigationData }) {
                       <Button
                         key={site.id}
                         fluid
-                        color={site.sos ? 'red' : undefined}
-                        tooltip={
-                          site.kind === 'signal' && !site.sos
-                            ? site.type
-                            : site.name
-                        }
+                        data-destination={site.id === data.selected}
+                        className={site.sos ? 'is-distress' : undefined}
+                        tooltip={siteName(site)}
                         selected={
                           focusedContact === null &&
                           site.id === (data.inspected || data.selected)
@@ -324,11 +382,21 @@ function Navigation({ data }: { data: NavigationData }) {
                         onMouseLeave={() => setHoveredTarget(null)}
                         onClick={() => selectSite(site.id)}
                       >
-                        <span>
-                          {site.kind === 'signal' && !site.sos
-                            ? site.type
-                            : site.name}
-                        </span>
+                        <Icon
+                          name={
+                            site.sos
+                              ? 'triangle-exclamation'
+                              : siteIcons[site.kind]
+                          }
+                        />
+                        <strong>{siteName(site)}</strong>
+                        <small>
+                          {site.sos
+                            ? 'SOS'
+                            : site.kind === 'signal'
+                              ? 'Сигнал'
+                              : site.type}
+                        </small>
                         <span>{distance(site.distance)}</span>
                       </Button>
                     ))}
@@ -349,9 +417,11 @@ function Navigation({ data }: { data: NavigationData }) {
                           inspectContact(record.id, !!record.fauna)
                         }
                       >
-                        <span>
-                          К{record.id} · {contactName(record)}
-                        </span>
+                        <Icon
+                          name={record.fauna ? 'heart-pulse' : 'satellite-dish'}
+                        />
+                        <strong>{contactName(record)}</strong>
+                        <small>К{record.id}</small>
                         <span>
                           {distance(
                             Math.hypot(record.x - data.x, record.y - data.y),
@@ -380,7 +450,14 @@ function Navigation({ data }: { data: NavigationData }) {
           ) : (
             <>
               <div className="SpaceNavigation__screen-label">
-                <span>ОРБИТАЛЬНАЯ НАВИГАЦИЯ</span>
+                <span>
+                  <Icon name="location-crosshairs" /> {data.sector_name}
+                </span>
+                {!data.approach && !cruisePhase && (
+                  <span className="SpaceNavigation__map-hints">
+                    ПКМ · сдвиг / Колесо · масштаб
+                  </span>
+                )}
                 {!!cruisePhase && (
                   <span>
                     {cruisePhaseLabels[cruisePhase]}
@@ -429,11 +506,37 @@ function Navigation({ data }: { data: NavigationData }) {
                   )}
                 </div>
               )}
-              <div className="SpaceNavigation__legend">
-                <span title="Прогноз по измеренной скорости или приказу автоматики">
-                  <Icon name="location-arrow" /> +20 / 40 / 60 с
-                </span>
-              </div>
+              {!data.approach && (
+                <>
+                  <div className="SpaceNavigation__legend">
+                    <span title="Прогноз по измеренной скорости или приказу автоматики">
+                      <Icon name="location-arrow" /> Прогноз +20 / 40 / 60 с
+                    </span>
+                    <span>Масштаб {chartZoom}×</span>
+                  </div>
+                  <div className="SpaceNavigation__destination">
+                    <Icon name="crosshairs" />
+                    <div>
+                      {data.autopilot ? 'Цель автопилота' : 'Цель полёта'}
+                      <strong title={destinationName}>{destinationName}</strong>
+                    </div>
+                    <div>
+                      Дистанция
+                      <strong>
+                        {data.selected ? distance(data.distance) : '—'}
+                      </strong>
+                    </div>
+                    <div title="Время до входа в зону сближения при текущей относительной скорости">
+                      До сближения
+                      <strong>
+                        {data.selected && data.eta != null
+                          ? formatSeconds(data.eta)
+                          : '—'}
+                      </strong>
+                    </div>
+                  </div>
+                </>
+              )}
             </>
           )}
         </section>
@@ -500,13 +603,13 @@ function Navigation({ data }: { data: NavigationData }) {
           </div>
 
           {data.board && (
-            <div className="SpaceNavigation__engine-control">
+            <div className="SpaceNavigation__relay">
               {data.board.jumps.map((route) => (
                 <Button
                   key={route.id}
                   icon="meteor"
                   disabled={!route.available}
-                  tooltip="Блюспейс-переход"
+                  tooltip={`Блюспейс-переход · ${route.name}`}
                   onClick={() => act('jump', { value: route.id })}
                 >
                   {route.name}
@@ -525,43 +628,37 @@ function Navigation({ data }: { data: NavigationData }) {
             </div>
           )}
           <div className="SpaceNavigation__gauges">
-            <ThrustDial
+            <ThrustMeter
               label="Продольная тяга"
-              caption="ПРОД. ТЯГА"
               value={data.forward_thrust ?? 0}
               rating={data.afterburner ? 150 : 100}
             />
-            <ThrustDial
+            <ThrustMeter
               label="Поперечная тяга"
-              caption="ПОПЕР. ТЯГА"
               value={data.lateral_thrust ?? 0}
               rating={data.afterburner && data.flight_assist ? 150 : 100}
             />
-            {!!data.fuel && <FuelGauges gauges={data.fuel} />}
+            {!!data.fuel?.length && <FuelGauges gauges={data.fuel} />}
           </div>
           <div className="SpaceNavigation__flight-screen">
             <div className="SpaceNavigation__screen-label">
               <span>ПОЛЁТНЫЕ ДАННЫЕ</span>
-              <span>03</span>
+              <span>02</span>
             </div>
             <dl>
-              <dt>ПОЗ</dt>
-              <dd>
-                {distance(data.x)} / {distance(data.y)}
-              </dd>
-              <dt>КУРС / ЗАД</dt>
-              <dd>
-                {Math.round(data.course)}° / {Math.round(data.ordered_course)}°
-              </dd>
+              <dt>КООРДИНАТА X</dt>
+              <dd>{distance(data.x)}</dd>
+              <dt>КООРДИНАТА Y</dt>
+              <dd>{distance(data.y)}</dd>
+              <dt>ЗАДАННЫЙ КУРС</dt>
+              <dd>{heading(data.ordered_course)}</dd>
               <dt>ВРАЩЕНИЕ</dt>
               <dd>
                 {data.angular_velocity == null
                   ? '—'
                   : `${data.angular_velocity.toFixed(1)} °/с`}
               </dd>
-              <dt>ДИСТ</dt>
-              <dd>{data.selected ? distance(data.distance) : '—'}</dd>
-              <dt>ТОРМ. ПУТЬ</dt>
+              <dt>ТОРМОЗНОЙ ПУТЬ</dt>
               <dd>
                 {data.braking_distance === null
                   ? '—'
@@ -572,7 +669,7 @@ function Navigation({ data }: { data: NavigationData }) {
 
           <div className="SpaceNavigation__engraving">
             <span>МАНЁВРЫ</span>
-            <span>02</span>
+            <span>03</span>
           </div>
           <div className="SpaceNavigation__helm">
             <div
@@ -580,71 +677,44 @@ function Navigation({ data }: { data: NavigationData }) {
               role="group"
               aria-label="Скорость по осям"
             >
-              <div className="SpaceNavigation__axis-label" aria-hidden="true">
-                СКОР. ПО ОСЯМ
-              </div>
               <VelocityGauge
                 value={forwardVelocity}
                 scale={data.au_scale}
                 scaleMax={speedScale}
                 label="Продольная скорость"
-                caption="ПРОД."
-                positive={['↑', 'Вперёд']}
-                negative={['↓', 'Назад']}
+                caption="ПРОД. СКОРОСТЬ"
+                positive="Вперёд"
+                negative="Назад"
               />
               <VelocityGauge
                 value={rightVelocity}
                 scale={data.au_scale}
                 scaleMax={speedScale}
                 label="Поперечная скорость"
-                caption="ПОПЕР."
-                positive={['→', 'Вправо']}
-                negative={['←', 'Влево']}
+                caption="БОК. СКОРОСТЬ"
+                positive="Вправо"
+                negative="Влево"
               />
             </div>
-            <div className="SpaceNavigation__helm-buttons">
+            <div
+              className="SpaceNavigation__maneuvers"
+              role="group"
+              aria-label="Управление кораблём"
+            >
               <div
-                className="SpaceNavigation__maneuvers"
+                className="SpaceNavigation__lever is-vertical"
                 role="group"
-                aria-label="Управление кораблём"
+                aria-label="Рычаг продольной тяги"
+                {...helm.lever('forward')}
               >
-                <Button
-                  {...helm.hold('yawLeft')}
-                  tooltip="Рыскание влево · Q"
-                  selected={data.yaw === -1}
-                  aria-label="Рыскание влево"
-                >
-                  <Icon name="rotate-left" />
-                </Button>
                 <Button
                   {...helm.hold('forward')}
                   tooltip="Тяга вперёд · W / ↑"
                   selected={data.throttle > 0}
                   aria-label="Тяга вперёд"
                 >
-                  <Icon name="arrow-up" />
-                </Button>
-                <Button
-                  {...helm.hold('yawRight')}
-                  tooltip="Рыскание вправо · E"
-                  selected={data.yaw === 1}
-                  aria-label="Рыскание вправо"
-                >
-                  <Icon name="rotate-right" />
-                </Button>
-                <Button
-                  {...helm.hold('left')}
-                  tooltip={
-                    data.flight_assist
-                      ? 'Рыскание влево · A / ←'
-                      : 'Боковая тяга влево · A / ←'
-                  }
-                  selected={data.maneuver_direction === 8}
-                  aria-label={
-                    data.flight_assist ? 'Поворот влево' : 'Боковая тяга влево'
-                  }
-                >
-                  <Icon name="arrow-left" />
+                  <kbd>W</kbd>
+                  Вперёд
                 </Button>
                 <Button
                   {...helm.hold('reverse')}
@@ -658,7 +728,55 @@ function Navigation({ data }: { data: NavigationData }) {
                     data.flight_assist ? 'Торможение удержанием' : 'Тяга назад'
                   }
                 >
-                  <Icon name="arrow-down" />
+                  <kbd>S</kbd>
+                  {data.flight_assist ? 'Тормоз' : 'Назад'}
+                </Button>
+                <span className="SpaceNavigation__grip" aria-hidden="true" />
+              </div>
+              <div className="SpaceNavigation__yaw">
+                <Button
+                  {...helm.hold('yawLeft')}
+                  tooltip="Рыскание влево · Q"
+                  selected={data.yaw === -1}
+                  aria-label="Рыскание влево"
+                >
+                  <kbd>Q</kbd>
+                  <Icon name="rotate-left" />
+                </Button>
+                <Button
+                  {...helm.hold('yawRight')}
+                  tooltip="Рыскание вправо · E"
+                  selected={data.yaw === 1}
+                  aria-label="Рыскание вправо"
+                >
+                  <kbd>E</kbd>
+                  <Icon name="rotate-right" />
+                </Button>
+              </div>
+              <div className="SpaceNavigation__lever-label">
+                {data.flight_assist ? 'Поворот' : 'Боковая тяга'}
+              </div>
+              <div
+                className="SpaceNavigation__lever is-horizontal"
+                role="group"
+                aria-label={
+                  data.flight_assist ? 'Рычаг поворота' : 'Рычаг боковой тяги'
+                }
+                {...helm.lever('side')}
+              >
+                <Button
+                  {...helm.hold('left')}
+                  tooltip={
+                    data.flight_assist
+                      ? 'Рыскание влево · A / ←'
+                      : 'Боковая тяга влево · A / ←'
+                  }
+                  selected={data.maneuver_direction === 8}
+                  aria-label={
+                    data.flight_assist ? 'Поворот влево' : 'Боковая тяга влево'
+                  }
+                >
+                  <kbd>A</kbd>
                 </Button>
                 <Button
                   {...helm.hold('right')}
@@ -674,9 +792,12 @@ function Navigation({ data }: { data: NavigationData }) {
                       : 'Боковая тяга вправо'
                   }
                 >
-                  <Icon name="arrow-right" />
+                  <kbd>D</kbd>
                 </Button>
+                <span className="SpaceNavigation__grip" aria-hidden="true" />
               </div>
+            </div>
+            <div className="SpaceNavigation__helm-buttons">
               <Button
                 fluid
                 disabled={
@@ -693,7 +814,7 @@ function Navigation({ data }: { data: NavigationData }) {
                 selected={!!data.autopilot}
                 onClick={() => act('autopilot')}
               >
-                <span className="SpaceNavigation__key-label">АП</span>
+                <span className="SpaceNavigation__key-label">АВТОПИЛОТ</span>
               </Button>
               <div className="SpaceNavigation__brakes">
                 <Button
@@ -974,12 +1095,11 @@ function VelocityGauge({
   scaleMax: number;
   label: string;
   caption: string;
-  positive: [string, string];
-  negative: [string, string];
+  positive: string;
+  negative: string;
 }) {
   const lightSpeed = Math.sign(value) * speedInLightSpeed(value, scale);
   const magnitude = Math.abs(lightSpeed);
-  const share = Math.min(1, magnitude / scaleMax);
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
   const reading = speedLabel(value, scale);
   const [digits, unit] = reading.split(' ');
@@ -989,11 +1109,12 @@ function VelocityGauge({
       : magnitude >= 100
         ? magnitude.toFixed(0)
         : digits;
-  const direction = value > 0 ? positive[1] : value < 0 ? negative[1] : '';
+  const direction = value > 0 ? positive : value < 0 ? negative : '';
   const description = `${sign}${reading} ${direction}`.trim();
   return (
     <figure
       className="SpaceNavigation__thrust-gauge"
+      data-negative={value < 0}
       role="meter"
       aria-label={label}
       aria-valuemin={-scaleMax}
@@ -1003,28 +1124,11 @@ function VelocityGauge({
       title={`${label} · ${description}`}
     >
       <figcaption>{caption}</figcaption>
-      <span className="direction" aria-hidden="true" title={positive[1]}>
-        {positive[0]}
-      </span>
-      <span className="face" aria-hidden="true">
-        <span className="ticks" />
-        {value !== 0 && (
-          <span
-            className={value > 0 ? 'fill positive' : 'fill negative'}
-            style={{ height: `${share * 50}%` }}
-          />
-        )}
-      </span>
-      <span className="direction" aria-hidden="true" title={negative[1]}>
-        {negative[0]}
-      </span>
       <output aria-hidden="true">
-        <span>
-          {sign}
-          {displayValue}
-        </span>
-        <span>{unit}</span>
+        {sign}
+        {displayValue} {unit}
       </output>
+      <AxisBar fraction={lightSpeed / scaleMax} />
     </figure>
   );
 }
