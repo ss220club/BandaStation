@@ -229,7 +229,7 @@
 			to_chat(user, span_warning("Вам не удалось вылить содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)]!"))
 			return TRUE
 		var/and_bright_shade = !shade_color ? "" : " и обрести чуть более яркий оттенок"
-		user.visible_message(span_notice("[user] выливает содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."), span_notice("Вы выливаете содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."))
+		user.visible_message(span_notice("[user] выливает содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя это принять первоначальную форму[and_bright_shade]."), span_notice("Вы выливаете содержимое [item.declent_ru(GENITIVE)] на [src.declent_ru(ACCUSATIVE)], заставляя принять первоначальную форму[and_bright_shade]."))
 		var/amount = item.reagents.get_reagent_amount(/datum/reagent/medicine/mannitol)
 		var/healto = max(0, damage - amount * 2)
 		item.reagents.remove_all(ROUND_UP(item.reagents.total_volume / amount * (damage - healto) * 0.5)) //only removes however much solution is needed while also taking into account how much of the solution is mannitol
@@ -261,7 +261,7 @@
 		else
 			return span_info("Вы чувствуете, что в нём всё ещё теплится искра жизни.")
 	else
-		return span_info("Этот полностью лишён жизни.")
+		return span_info("Полностью лишён жизни.")
 
 /obj/item/organ/brain/get_status_appendix(scanpower, add_tooltips)
 	var/list/trauma_text
@@ -528,7 +528,7 @@
 
 /obj/item/organ/brain/lustrous
 	name = "lustrous brain"
-	desc = "Это ваш мозг с блюспейс пылью. Даже не пробуй."
+	desc = "Это ваш мозг с блюспейс пылью. Даже не пробуйте."
 	icon_state = "random_fly_4"
 	can_smoothen_out = FALSE
 	shade_color = null
@@ -763,7 +763,7 @@
 
 /obj/item/organ/brain/pod
 	name = "pod nucleus"
-	desc = "Мозг подперсоны. Больше похож на растительный, чем человеческий мозг."
+	desc = "Мозг подперсоны. Больше похож на растительный, чем на человеческий мозг."
 	foodtype_flags = PODPERSON_ORGAN_FOODTYPES
 	color = COLOR_LIME
 	shade_color = "lime"
