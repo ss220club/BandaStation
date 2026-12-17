@@ -74,7 +74,7 @@ GLOBAL_LIST_EMPTY(telecomms_blacklist)
 		return
 	var/list/blacklist_data = list()
 	var/list/name_keys = GLOB.telecomms_blacklist.Copy()
-	for(var/name_key as anything in name_keys)
+	for(var/name_key in name_keys)
 		var/datum/telecomms_blacklist_entry/entry = GLOB.telecomms_blacklist[name_key]
 		var/time_left_seconds = -1
 		if(entry.expiration_timer_id)
