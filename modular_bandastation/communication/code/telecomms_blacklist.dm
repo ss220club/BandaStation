@@ -44,6 +44,16 @@ GLOBAL_LIST_EMPTY(telecomms_blacklist)
 	return TRUE
 
 /proc/telecomms_blacklist_blocks_speech(datum/signal/subspace/vocal/signal)
+	var/is_station_channel = FALSE
+	for(var/channel_name in GLOB.default_radio_channels)
+		if(GLOB.default_radio_channels[channel_name] != signal.frequency)
+			continue
+		is_station_channel = TRUE
+		break
+	if(!is_station_channel)
+		return FALSE
+	if("[signal.frequency]" in GLOB.reserved_radio_frequencies)
+		return FALSE
 	var/speaker_name = signal.data["name"]
 	if(!length(speaker_name))
 		return FALSE
@@ -77,6 +87,10 @@ GLOBAL_LIST_EMPTY(telecomms_blacklist)
 	.["telecomms_blacklist"] = blacklist_data
 
 /obj/machinery/computer/message_monitor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(action in list("view_telecomms_blacklist", "add_telecomms_blacklist", "remove_telecomms_blacklist"))
+		if(!is_on_station())
+			error_message = "Чёрный список связи доступен только на станции."
+			return TRUE
 	if(action == "view_telecomms_blacklist")
 		error_message = ""
 		success_message = ""
