@@ -74,6 +74,12 @@ GLOBAL_LIST_EMPTY(antagonists)
 	GLOB.antagonists += src
 
 /datum/antagonist/Destroy()
+	// BANDASTATION ADDITION START - Release the active intercept when its antagonist is removed.
+	var/datum/objective/comms_intercept/intercept = GLOB.comms_intercept
+	if(intercept && (intercept in objectives))
+		objectives -= intercept
+		qdel(intercept)
+	// BANDASTATION ADDITION END
 	GLOB.antagonists -= src
 	if(owner)
 		LAZYREMOVE(owner.antag_datums, src)

@@ -315,6 +315,11 @@
 		if (!selected_type)
 			return
 
+		// BANDASTATION ADDITION START - Only one comms intercept can run at a time.
+		if(selected_type == /datum/objective/comms_intercept && GLOB.comms_intercept && GLOB.comms_intercept != old_objective)
+			to_chat(usr, span_warning("В раунде уже есть активная цель перехвата эфира."))
+			return
+		// BANDASTATION ADDITION END
 		if(!old_objective)
 			//Add new one
 			new_objective = new selected_type
@@ -335,6 +340,8 @@
 				new_objective.admin_edit(usr)
 				target_antag.objectives -= old_objective
 				target_antag.objectives.Insert(objective_pos, new_objective)
+				if(istype(old_objective, /datum/objective/comms_intercept)) // BANDASTATION ADDITION - Release the active intercept so it can be assigned again.
+					qdel(old_objective)
 			// BANDASTATION EDIT: notify operations when an administrator replaces an objective.
 			SEND_SIGNAL(target_antag, COMSIG_ANTAGONIST_OBJECTIVES_CHANGED)
 			message_admins("[key_name_admin(usr)] edited [current]'s objective to [new_objective.explanation_text]")
@@ -355,6 +362,8 @@
 		//qdel(objective) Needs cleaning objective destroys
 		message_admins("[key_name_admin(usr)] removed an objective for [current]: [objective.explanation_text]")
 		log_admin("[key_name(usr)] removed an objective for [current]: [objective.explanation_text]")
+		if(istype(objective, /datum/objective/comms_intercept)) // BANDASTATION ADDITION - Release the active intercept so it can be assigned again.
+			qdel(objective)
 
 	else if(href_list["obj_completed"])
 		var/datum/objective/objective
