@@ -29,7 +29,7 @@
 	var/list/turfs_dark    = RANGE_TURFS(dark_square_radius, H)
 
 	replace_glowshrooms(turfs_shrooms)
-	break_apcs_in_dark(turfs_shrooms)
+	break_apcs_in_dark(turfs_dark)
 	weaken_shaded_mobs(turfs_dark, blind_duration)
 	disable_lights_in_area(turfs_dark)
 	damage_synthetics(turfs_dark)
@@ -75,10 +75,10 @@
 	A.extinguish()
 	A.on_saboteur(src, 30 SECONDS)
 
-/datum/action/cooldown/shadowling/veil/proc/break_apcs_in_dark(list/turfs)
+/datum/action/cooldown/shadowling/veil/proc/break_apcs_in_area(list/turfs)
+	if(!islist(turfs))
+		return
 	for(var/turf/T in turfs)
-		if(!_is_dark(T))
-			continue
 		for(var/obj/machinery/power/apc/A in T)
 			if(QDELETED(A))
 				continue
