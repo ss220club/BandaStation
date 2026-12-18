@@ -1,0 +1,58 @@
+{
+	"tajvisor_a": [
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_a_base",
+			"blend_mode": "overlay",
+			"color_ids": ["#CEBB8F"]
+		},
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_a_tint",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
+	],
+	"tajvisor_c": [
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_c_base",
+			"blend_mode": "overlay",
+			"color_ids": ["#CEBB8F"]
+		},
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_c_tint",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
+	],
+	"tajvisor_f": [
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_f_base",
+			"blend_mode": "overlay",
+			"color_ids": ["#CEBB8F"]
+		},
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_f_tint",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
+	],
+	"tajvisor_g": [
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_g_base",
+			"blend_mode": "overlay",
+			"color_ids": ["#CEBB8F"]
+		},
+		{
+			"type": "icon_state",
+			"icon_state": "tajvisor_g_tint",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
+	]
+}

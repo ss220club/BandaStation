@@ -119,8 +119,11 @@
 
 /obj/machinery/firealarm/update_name(updates)
 	. = ..()
+	// BANDASTATION EDIT START - Translation
 	var/area/current_area = get_area(src)
-	name = "[declent_ru(NOMINATIVE)] [id_tag] [current_area.declent_ru(GENITIVE)]"
+	var/fire_alarm_name = declent_ru_initial(initial(name), NOMINATIVE, initial(name))
+	name = "[fire_alarm_name] [id_tag] [current_area.declent_ru(GENITIVE)]"
+	// BANDASTATION EDIT END - Translation
 
 /obj/machinery/firealarm/on_exit_area(datum/source, area/area_to_unregister)
 	//we cannot unregister from an area we never registered to in the first place

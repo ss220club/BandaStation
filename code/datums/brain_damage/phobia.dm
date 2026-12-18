@@ -24,7 +24,7 @@
 
 	gain_text = span_warning("Вы начинаете находить [phobia_type] очень нервирующим...")
 	lose_text = span_notice("Вы больше не боитесь [phobia_type].")
-	scan_desc += " of [phobia_type]"
+	scan_desc += " [phobia_type]"
 	return ..()
 
 /datum/brain_trauma/mild/phobia/on_gain()
