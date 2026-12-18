@@ -78,6 +78,7 @@
 
 	T.shadowling_strip_quirks()
 	T.reset_robotic_limbs()
+	hive.lesser_shadowling_original_species[T] = T.dna.species.type
 	T.set_species(/datum/species/shadow/shadowling)
 
 	for(var/datum/action/cooldown/ability in T.actions)

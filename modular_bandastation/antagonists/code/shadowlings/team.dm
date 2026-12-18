@@ -8,6 +8,7 @@
 	var/list/lings = list()
 	var/list/thralls = list()
 	var/list/ling_roles = list()
+	var/list/lesser_shadowling_original_species = list()
 	var/last_sync_thrall_count = 0
 
 /datum/team/shadow_hive/New()
@@ -25,6 +26,7 @@
 	for(var/mob/living/T as anything in thralls)
 		if(!QDELETED(T))
 			UnregisterSignal(T, COMSIG_QDELETING)
+	lesser_shadowling_original_species.Cut()
 	lings.Cut()
 	thralls.Cut()
 	ling_roles.Cut()
@@ -79,6 +81,9 @@
 /datum/team/shadow_hive/proc/leave_member(mob/living/carbon/human/H)
 	if(!istype(H))
 		return
+	var/was_lesser_shadowling = (ling_roles[H] == SHADOWLING_ROLE_LESSER)
+	if(was_lesser_shadowling)
+		revert_lesser_shadowling(H)
 	lings -= H
 	thralls -= H
 	ling_roles -= H
@@ -92,6 +97,7 @@
 	lings -= source
 	thralls -= source
 	ling_roles -= source
+	lesser_shadowling_original_species -= source
 	UnregisterSignal(source, COMSIG_QDELETING)
 	if(source?.mind && (source.mind in members))
 		members -= source.mind
@@ -286,3 +292,16 @@
 
 	asc_thralls_needed = max(1, floor((baseline * SHADOWLING_ASCEND_DEFAULT_PERCENT) / 100))
 	return asc_thralls_needed
+
+/datum/team/shadow_hive/proc/revert_lesser_shadowling(mob/living/carbon/human/H)
+	if(!istype(H))
+		return FALSE
+	var/original_species = lesser_shadowling_original_species[H]
+	if(!original_species)
+		return FALSE
+	H.set_species(original_species)
+	// Make sure the species change actually succeeded.
+	if(H.dna.species.type != original_species)
+		return FALSE
+	lesser_shadowling_original_species -= H
+	return TRUE
