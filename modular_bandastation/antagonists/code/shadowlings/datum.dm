@@ -171,10 +171,15 @@
 	explanation_text = "Возвыситься, приняв высшую форму Тенеморфа."
 
 /datum/objective/shadowling/ascend/check_completion()
-	if(!owner || !owner.current)
+	var/datum/team/shadow_hive/hive = get_shadow_hive()
+	if(!hive)
 		return FALSE
-	var/mob/living/carbon/human/H = owner.current
-	return istype(H.dna?.species, /datum/species/shadow/shadowling/ascended)
+	for(var/mob/living/carbon/human/H as anything in hive.lings)
+		if(QDELETED(H) || !H.dna?.species)
+			continue
+		if(istype(H.dna.species, /datum/species/shadow/shadowling/ascended))
+			return TRUE
+	return FALSE
 
 
 /datum/antagonist/shadowling/roundend_report()
