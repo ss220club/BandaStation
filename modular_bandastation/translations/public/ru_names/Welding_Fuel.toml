@@ -1,0 +1,8 @@
+["Welding Fuel"]
+nominative = "сварочное топливо"
+genitive = "сварочного топлива"
+dative = "сварочному топливу"
+accusative = "сварочное топливо"
+instrumental = "сварочным топливом"
+prepositional = "сварочном топливе"
+gender = "neuter"
