@@ -203,7 +203,7 @@
 	desc = "Пронзающие когти тени."
 	icon_state = "claw_left"
 	sharpness = SHARP_POINTY
-	attack_verb_continuous = list("slashes", "scratches", "laceratee")
+	attack_verb_continuous = list("slashes", "scratches", "lacerates")
 	attack_verb_simple = list("slash", "scratch",  "lacerate")
 
 // MARK: Bodyparts

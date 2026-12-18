@@ -29,7 +29,7 @@
 	var/list/turfs_dark    = RANGE_TURFS(dark_square_radius, H)
 
 	replace_glowshrooms(turfs_shrooms)
-	break_apcs_in_dark(turfs_dark)
+	break_apcs_in_area(turfs_dark)
 	weaken_shaded_mobs(turfs_dark, blind_duration)
 	disable_lights_in_area(turfs_dark)
 	damage_synthetics(turfs_dark)
