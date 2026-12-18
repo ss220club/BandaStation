@@ -5,10 +5,6 @@
 	player_speed_modifier = -2.5
 	web_speed = 0.1
 
-/mob/living/basic/spider/giant/ambush/Initialize(mapload)
-	. = ..()
-	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web)
-
 /mob/living/basic/spider/giant/guard
 	maxHealth = 200
 	health = 200
@@ -22,9 +18,6 @@
 	speed = 2
 	player_speed_modifier = -2.2
 
-/mob/living/basic/spider/giant/hunter/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_VENTCRAWLER_ALWAYS, INNATE_TRAIT)
 
 /mob/living/basic/spider/giant/scout
 	maxHealth = 80
@@ -65,10 +58,6 @@
 /mob/living/basic/spider/giant/tarantula
 	speed = 4
 	player_speed_modifier = -2.5
-
-/mob/living/basic/spider/giant/tarantula/Initialize(mapload)
-	. = ..()
-	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web)
 
 /mob/living/basic/spider/giant/viper
 	maxHealth = 70
