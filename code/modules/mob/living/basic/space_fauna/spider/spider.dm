@@ -81,7 +81,7 @@
 	AddElement(/datum/element/cliff_walking)
 	AddComponent(/datum/component/health_scaling_effects, min_health_slowdown = 1.5)
 	AddElement(/datum/element/basic_allergenic_attack, allergen = BUGS, allergen_chance = 20, histamine_add = 5)
-	AddComponent(/datum/component/swarming, 20, 20) // BANDASTATION ADDITION: Spiders can swarm
+	AddComponent(/datum/component/swarming, 16, 16) // BANDASTATION ADDITION: Spiders can swarm
 
 	if(poison_per_bite)
 		AddElement(/datum/element/venomous, poison_type, poison_per_bite, injection_flags = bite_injection_flags)
@@ -103,7 +103,7 @@
 	AddComponent(/datum/component/tameable, food_types = food_types, tame_chance = 20, bonus_tame_chance = 10)
 
 // BANDASTATION ADDITION START: Spiders can swarm
-/mob/living/basic/spider/CanPass(atom/movable/mover, turf/target)
+/mob/living/basic/spider/CanPass(atom/movable/mover, border_dir)
 	if(istype(mover, /mob/living/basic/spider))
 		return TRUE
 	return ..()
