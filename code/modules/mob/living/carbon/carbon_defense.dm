@@ -334,6 +334,7 @@
 		to_chat(src, span_notice("[capitalize(helper.declent_ru(NOMINATIVE))] гладит вас по голове, чтобы поднять ваше настроение!"))
 
 		share_blood_on_touch(helper, ITEM_SLOT_HEAD|ITEM_SLOT_MASK)
+		add_mood_event("head_patted", /datum/mood_event/conditional/head_patted, helper) // BANDASTATION EDIT - Head pat mood
 		if(HAS_TRAIT(src, TRAIT_BADTOUCH))
 			to_chat(helper, span_warning("[capitalize(declent_ru(NOMINATIVE))] выглядит заметно расстроенно, когда вы гладите [ru_p_them()] по голове."))
 
@@ -344,8 +345,7 @@
 		to_chat(src, span_notice("[capitalize(helper.declent_ru(NOMINATIVE))] дергает вас за хвост!"))
 		if(HAS_TRAIT(src, TRAIT_BADTOUCH)) //How dare they!
 			to_chat(helper, span_warning("[capitalize(declent_ru(NOMINATIVE))] издает ворчащий звук, когда вы дергаете за [ru_p_them()] хвост!"))
-		else
-			add_mood_event("tailpulled", /datum/mood_event/tailpulled)
+		add_mood_event("tailpulled", /datum/mood_event/conditional/tail_pulled, helper) // BANDASTATION EDIT - Select a tail-pull reaction
 
 	else if ((helper.zone_selected == BODY_ZONE_PRECISE_GROIN) && (istype(get_item_by_slot(ITEM_SLOT_HEAD), /obj/item/clothing/head/costume/kitty) || istype(get_item_by_slot(ITEM_SLOT_HEAD), /obj/item/clothing/head/collectable/kitty)))
 		var/obj/item/clothing/head/faketail = get_item_by_slot(ITEM_SLOT_HEAD) // Should probably be COMSIG_CARBON_PRE_MISC_HELP
