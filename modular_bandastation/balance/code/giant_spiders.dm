@@ -16,14 +16,14 @@
 	health = 100
 	poison_per_bite = 8
 	speed = 2
-	player_speed_modifier = -2.3
+	player_speed_modifier = -2.4
 
 
 /mob/living/basic/spider/giant/scout
 	maxHealth = 80
 	health = 80
 	speed = 2
-	player_speed_modifier = -2.4
+	player_speed_modifier = -2.5
 
 /mob/living/basic/spider/giant/nurse
 	maxHealth = 85
@@ -64,7 +64,7 @@
 	health = 70
 	poison_per_bite = 8
 	speed = 2
-	player_speed_modifier = -2.6
+	player_speed_modifier = -2.5
 
 /mob/living/basic/spider/giant/midwife
 	maxHealth = 280
