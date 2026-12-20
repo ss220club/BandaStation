@@ -112,30 +112,72 @@
 		affected_turf.levelupdate()
 
 /datum/map_template/proc/load_new_z(secret = FALSE)
+	// Use a copy so loading doesn't modify the cached template.
+	var/datum/parsed_map/parsed = cached_map ? cached_map.copy() : new(file(mappath))
+	var/list/source_bounds = parsed.parsed_bounds
+
+	if(!source_bounds)
+		return FALSE
+
+	// Calculate the number of Z-levels in the original map.
+	var/min_z = source_bounds[MAP_MINZ]
+	var/max_z = source_bounds[MAP_MAXZ]
+	var/level_count = max_z - min_z + 1
+
+	if(level_count < 1)
+		return FALSE
+
 	var/x = round((world.maxx - width) * 0.5) + 1
 	var/y = round((world.maxy - height) * 0.5) + 1
 
-	var/datum/space_level/level = SSmapping.add_new_zlevel(name, secret ? ZTRAITS_AWAY_SECRET : ZTRAITS_AWAY, contain_turfs = FALSE)
-	var/datum/parsed_map/parsed = load_map(
-		file(mappath),
+	// Prepare base traits for every level.
+	var/list/base_traits = secret ? ZTRAITS_AWAY_SECRET : ZTRAITS_AWAY
+	var/datum/space_level/first_level
+
+	// Register all levels before loading the map.
+	for(var/level_index in 1 to level_count)
+		var/list/level_traits = base_traits.Copy()
+
+		if(level_index < level_count)
+			level_traits[ZTRAIT_UP] = TRUE
+		if(level_index > 1)
+			level_traits[ZTRAIT_DOWN] = TRUE
+
+		var/level_name = level_index == 1 ? name : "[name] [level_index]"
+		var/datum/space_level/new_level = SSmapping.add_new_zlevel(
+			level_name,
+			level_traits,
+			contain_turfs = FALSE,
+		)
+		if(level_index == 1)
+			first_level = new_level
+
+	// Map the original minimum Z coordinate to the first registered level.
+	var/z_offset = first_level.z_value - min_z + 1
+	var/successful = parsed.load(
 		x,
 		y,
-		level.z_value,
+		z_offset,
 		no_changeturf = (SSatoms.initialized == INITIALIZATION_INSSATOMS),
 		place_on_top = should_place_on_top,
 		new_z = TRUE,
 	)
-	var/list/bounds = parsed.bounds
-	if(!bounds)
+
+	if(!successful || !parsed.bounds)
 		return FALSE
 
+	var/list/bounds = parsed.bounds
 	require_area_resort()
-	//initialize things that are normally initialized after map load
-	initTemplateBounds(bounds)
-	smooth_zlevel(world.maxz)
-	log_game("Z-level [name] loaded at [x],[y],[world.maxz]")
 
-	return level
+	// Initialize all loaded levels.
+	initTemplateBounds(bounds)
+
+	// Smooth every level, not just the highest one.
+	for(var/z_index in bounds[MAP_MINZ] to bounds[MAP_MAXZ])
+		smooth_zlevel(z_index)
+	log_game("[name] loaded at [x],[y], Z=[bounds[MAP_MINZ]]-[bounds[MAP_MAXZ]]")
+
+	return first_level
 
 /datum/map_template/proc/load(turf/T, centered = FALSE)
 	if(centered)

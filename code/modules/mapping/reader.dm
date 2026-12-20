@@ -244,7 +244,7 @@
 			gridSet.zcrd = curr_z
 
 			bounds[MAP_MINX] = min(bounds[MAP_MINX], curr_x)
-			bounds[MAP_MINZ] = min(bounds[MAP_MINZ], curr_y)
+			bounds[MAP_MINZ] = min(bounds[MAP_MINZ], curr_z) // ПРЕДВАРИТЕЛЬНО
 			bounds[MAP_MAXZ] = max(bounds[MAP_MAXZ], curr_z)
 
 			var/list/gridLines = splittext(regexOutput[6], "\n")
@@ -334,6 +334,7 @@
 	// We make the assumption that if the inner procs runtime, we WANT to do cleanup on them, but we should stil tell our parents we failed
 	// Since well, we did
 	var/sucessful = FALSE
+	log_game("Away Mission reader: map_format=[map_format], crop_map=[crop_map], z_offset=[z_offset], new_z=[new_z]")
 	switch(map_format)
 		if(MAP_TGM)
 			sucessful = _tgm_load(x_offset, y_offset, z_offset, crop_map, no_changeturf, x_lower, x_upper, y_lower, y_upper, z_lower, z_upper, place_on_top, new_z)
@@ -372,6 +373,7 @@
 // In the dmm format, each gridset contains 255 lines, each line representing one row of tiles, containing 255 * line length characters, with one gridset per z
 // You can think of dmm as storing maps in rows, whereas tgm stores them in columns
 /datum/parsed_map/proc/_tgm_load(x_offset, y_offset, z_offset, crop_map, no_changeturf, x_lower, x_upper, y_lower, y_upper, z_lower, z_upper, place_on_top, new_z)
+	log_game("Away Mission reader: entered _tgm_load()")
 	// setup
 	var/list/modelCache = build_cache(no_changeturf)
 	var/space_key = modelCache[SPACE_KEY]
@@ -524,6 +526,7 @@
 /// Doesn't take advantage of any tgm optimizations, which makes it slower but also more general
 /// Use this if for some reason your map format is messy
 /datum/parsed_map/proc/_dmm_load(x_offset, y_offset, z_offset, crop_map, no_changeturf, x_lower, x_upper, y_lower, y_upper, z_lower, z_upper, place_on_top, new_z)
+	log_game("Away Mission reader: entered _dmm_load()")
 	// setup
 	var/list/modelCache = build_cache(no_changeturf)
 	var/space_key = modelCache[SPACE_KEY]
@@ -574,10 +577,12 @@
 		var/no_afterchange = no_changeturf
 		if(zexpansion)
 			if(crop_map)
+				log_game("DMM Z expansion skipped because crop_map is TRUE")
 				continue
 			else
 				while (zcrd > world.maxz) //create a new z_level if needed
 					world.incrementMaxZ()
+				log_game("DMM Z expansion completed: world.maxz=[world.maxz]")
 			if(!no_changeturf)
 				WARNING("Z-level expansion occurred without no_changeturf set, this may cause problems when /turf/AfterChange is called")
 				no_afterchange = TRUE
