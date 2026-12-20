@@ -3,7 +3,7 @@
 	health = 150
 	speed = 3
 	player_speed_modifier = -2.5
-	web_speed = 0.1
+	web_speed = 0.25
 
 /mob/living/basic/spider/giant/guard
 	maxHealth = 200
@@ -71,4 +71,4 @@
 	health = 280
 	speed = 3
 	player_speed_modifier = -2.9
-	web_speed = 0.10
+	web_speed = 0.25
