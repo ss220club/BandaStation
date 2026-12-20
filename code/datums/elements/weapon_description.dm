@@ -74,9 +74,9 @@
 	// Doesn't show the base notes for items that have the override notes variable set to true
 	if(!source.override_notes)
 		if (source.get_sharpness() & SHARP_EDGED)
-			readout += "It's sharp and could cause bleeding wounds."
+			readout += "Имеет острые края и может вызвать кровоточащие раны."
 		if (source.get_sharpness() & SHARP_POINTY)
-			readout += "It's pointy and could cause piercing wounds."
+			readout += "Имеет острый наконечник и может вызвать проникающие раны."
 		// Make sure not to divide by 0 on accident
 		if(source.force > 0)
 			readout += "Примерно нужно ударов, чтобы обезвредить врага: [span_warning("[HITS_TO_CRIT(source.force)]")]"

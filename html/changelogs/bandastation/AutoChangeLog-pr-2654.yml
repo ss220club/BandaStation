@@ -1,4 +1,0 @@
-author: "Voyaker-coder"
-delete-after: True
-changes:
-  - bugfix: "Исправлено некорректное поведение освещения у динамических источников света (фонарики)"
