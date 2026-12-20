@@ -16,7 +16,7 @@
 	health = 100
 	poison_per_bite = 8
 	speed = 2
-	player_speed_modifier = -2.2
+	player_speed_modifier = -2.3
 
 
 /mob/living/basic/spider/giant/scout
@@ -62,9 +62,9 @@
 /mob/living/basic/spider/giant/viper
 	maxHealth = 70
 	health = 70
-	poison_per_bite = 15
+	poison_per_bite = 8
 	speed = 2
-	player_speed_modifier = -2.8
+	player_speed_modifier = -2.6
 
 /mob/living/basic/spider/giant/midwife
 	maxHealth = 280
