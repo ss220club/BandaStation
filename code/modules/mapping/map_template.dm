@@ -111,7 +111,7 @@
 		affected_turf.air_update_turf(TRUE, TRUE)
 		affected_turf.levelupdate()
 
-/datum/map_template/proc/load_new_z(secret = FALSE)
+/datum/map_template/proc/load_new_z(secret = FALSE, x_offset = null, y_offset = null, list/base_traits_override = null)
 	// Use a copy so loading doesn't modify the cached template.
 	var/datum/parsed_map/parsed = cached_map ? cached_map.copy() : new(file(mappath))
 	var/list/source_bounds = parsed.parsed_bounds
@@ -127,11 +127,11 @@
 	if(level_count < 1)
 		return FALSE
 
-	var/x = round((world.maxx - width) * 0.5) + 1
-	var/y = round((world.maxy - height) * 0.5) + 1
+	var/x = isnull(x_offset) ? round((world.maxx - width) * 0.5) + 1 : x_offset
+	var/y = isnull(y_offset) ? round((world.maxy - height) * 0.5) + 1 : y_offset
 
 	// Prepare base traits for every level.
-	var/list/base_traits = secret ? ZTRAITS_AWAY_SECRET : ZTRAITS_AWAY
+	var/list/base_traits = base_traits_override ? base_traits_override.Copy() : (secret ? ZTRAITS_AWAY_SECRET : ZTRAITS_AWAY)
 	var/datum/space_level/first_level
 
 	// Register all levels before loading the map.
