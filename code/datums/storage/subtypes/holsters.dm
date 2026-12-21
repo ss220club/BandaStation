@@ -23,6 +23,7 @@
 		/obj/item/gun/ballistic/rifle/boltaction, //fits if you make it an obrez
 		/obj/item/gun/energy/laser/captain,
 		/obj/item/gun/energy/e_gun/hos,
+		/obj/item/gun/ballistic/automatic/laser/pistol, /// BANDASTATION ADDITION - HoS
 		/obj/item/gun/energy/eg_14, /// BANDASTATION ADDITION - Blueshield
 	))
 
@@ -41,6 +42,7 @@
 		/obj/item/gun/energy/laser/captain,
 		/obj/item/gun/energy/laser/pistol,
 		/obj/item/gun/energy/e_gun/hos,
+		/obj/item/gun/ballistic/automatic/laser/pistol, /// BANDASTATION ADDITION - HoS
 		/obj/item/gun/energy/eg_14, /// BANDASTATION ADDITION - Blueshield
 		/obj/item/gun/energy/disabler/smoothbore,
 		/obj/item/gun/energy/pulse/pistol,
@@ -71,6 +73,7 @@
 		/obj/item/gun/energy/laser/pistol,
 		/obj/item/gun/energy/e_gun/hos,
 		/obj/item/gun/ballistic/rifle/boltaction, //fits if you make it an obrez
+		/obj/item/gun/ballistic/automatic/laser/pistol, /// BANDASTATION ADDITION - HoS
 		/obj/item/gun/energy/eg_14, /// BANDASTATION ADDITION - Blueshield
 	)
 
@@ -99,6 +102,7 @@
 		/obj/item/gun/energy/laser/captain,
 		/obj/item/gun/energy/laser/pistol,
 		/obj/item/gun/energy/e_gun/hos,
+		/obj/item/gun/ballistic/automatic/laser/pistol, /// BANDASTATION ADDITION - HoS
 		/obj/item/gun/energy/eg_14, /// BANDASTATION ADDITION - Blueshield
 	)
 
@@ -117,6 +121,7 @@
 		/obj/item/gun/ballistic/automatic/cm5/compact,
 		/obj/item/gun/ballistic/automatic/proto/unrestricted,
 		/obj/item/gun/ballistic/automatic/mini_uzi,
+		/obj/item/gun/ballistic/automatic/laser/pistol, /// BANDASTATION ADDITION - HoS
 		/obj/item/gun/energy/disabler,
 		/obj/item/gun/energy/laser/pistol,
 		/obj/item/gun/energy/laser/thermal,
