@@ -149,6 +149,8 @@
 			level_traits,
 			contain_turfs = FALSE,
 		)
+		if(!new_level)
+			return FALSE
 		if(level_index == 1)
 			first_level = new_level
 
