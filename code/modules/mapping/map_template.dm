@@ -111,9 +111,11 @@
 		affected_turf.air_update_turf(TRUE, TRUE)
 		affected_turf.levelupdate()
 
-/datum/map_template/proc/load_new_z(secret = FALSE, x_offset = null, y_offset = null, list/base_traits_override = null)
+/datum/map_template/proc/load_new_z(secret = FALSE, x_offset = null, y_offset = null, list/base_traits_override = null, datum/parsed_map/preparsed_map = null)
 	// Use a copy so loading doesn't modify the cached template.
-	var/datum/parsed_map/parsed = cached_map ? cached_map.copy() : new(file(mappath))
+	var/datum/parsed_map/parsed = preparsed_map \
+	? preparsed_map.copy() \
+	: (cached_map ? cached_map.copy() : new(file(mappath)))
 	var/list/source_bounds = parsed.parsed_bounds
 
 	if(!source_bounds)
@@ -181,7 +183,7 @@
 
 	return first_level
 
-/datum/map_template/proc/load(turf/T, centered = FALSE)
+/datum/map_template/proc/load(turf/T, centered = FALSE, datum/parsed_map/preparsed_map = null)
 	if(centered)
 		T = locate(T.x - round(width/2) , T.y - round(height/2) , T.z)
 	if(!T)
@@ -203,7 +205,7 @@
 
 	// Accept cached maps, but don't save them automatically - we don't want
 	// ruins clogging up memory for the whole round.
-	var/datum/parsed_map/parsed = cached_map || new(file(mappath))
+	var/datum/parsed_map/parsed = preparsed_map || cached_map || new(file(mappath))
 	cached_map = keep_cached_map ? parsed : null
 	var/no_changeturf = (SSatoms.initialized == INITIALIZATION_INSSATOMS)
 

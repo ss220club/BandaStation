@@ -78,12 +78,13 @@
 			x_offset = x_offset,
 			y_offset = y_offset,
 			base_traits_override = ruin_traits,
+			preparsed_map = parsed,
 		)
 		if(!first_level)
 			return
 		landmark_turf = locate(central_turf.x, central_turf.y, first_level.z_value)
 	else
-		if(!load(central_turf, centered = TRUE))
+		if(!load(central_turf, centered = TRUE, preparsed_map = parsed))
 			return
 		landmark_turf = central_turf
 	if(!landmark_turf)
