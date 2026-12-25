@@ -176,7 +176,7 @@
 		balloon_alert(src, "ДНК не обнаружено!")
 		return FALSE
 	to_chat(src, span_bolddanger(("UE-строка [holder]: [holder.dna.unique_enzymes]")))
-	to_chat(src, span_notice("ДНК [holder.dna.unique_enzymes == master_dna ? "совпадает с" : "не соответствует"] сохраненной ДНК мастера."))
+	to_chat(src, span_notice("ДНК [holder.dna.unique_enzymes == master_dna ? "совпадает" : "не соответствует"] с сохраненной ДНК мастера."))
 	return TRUE
 
 /**
