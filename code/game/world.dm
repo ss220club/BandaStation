@@ -391,7 +391,6 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 /world/Del()
 	QDEL_NULL(Tracy)
 	QDEL_NULL(Debugger)
-	rustg_close_async_http_client() // BANDSATION ADDITION - Rust Utils
 	. = ..()
 
 /world/proc/update_status()

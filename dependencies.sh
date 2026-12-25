@@ -7,9 +7,9 @@
 export BYOND_MAJOR=516
 export BYOND_MINOR=1685
 
-#rust_g git tag
-export RUST_G_VERSION=7.0.0
-export RUST_UTILS_VERSION=0.2.1
+# rust-g repository and release tag
+export RUST_G_REPO="ss220club/rust-g"
+export RUST_G_VERSION="7.0.0-SS220.1.0"
 
 # Bun version
 export BUN_VERSION=1.3.5
