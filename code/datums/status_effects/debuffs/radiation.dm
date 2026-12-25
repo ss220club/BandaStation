@@ -123,7 +123,7 @@
 		if(!owner.IsParalyzed())
 			owner.emote("collapse")
 		owner.Paralyze(0.3 SECONDS)
-		to_chat(owner, span_danger("You feel weak."))
+		to_chat(owner, span_danger("Вы чувствуете слабость."))
 
 	if(time_since_irradiated > 2 MINUTES && SPT_PROB(0.5, seconds_per_tick))
 		var/mob/living/carbon/get_sick = owner
@@ -131,7 +131,7 @@
 
 	if(time_since_irradiated > 2 MINUTES && SPT_PROB(0.5, seconds_per_tick) && owner.can_mutate())
 		var/mob/living/carbon/get_mutated = owner
-		to_chat(owner, span_danger("You mutate!"))
+		to_chat(owner, span_danger("Вы мутируете!"))
 		get_mutated.easy_random_mutate(NEGATIVE | MINOR_NEGATIVE)
 		get_mutated.emote("gasp")
 		get_mutated.domutcheck()
@@ -139,7 +139,7 @@
 	if(time_since_irradiated > 1 MINUTES && SPT_PROB(7.5, seconds_per_tick))
 		var/obj/item/bodypart/head/head = owner.get_bodypart(BODY_ZONE_HEAD)
 		if(!isnull(head) && head.hairstyle != "Bald" && (head.head_flags & (HEAD_HAIR|HEAD_FACIAL_HAIR)))
-			to_chat(owner, span_danger("Your hair starts to fall out in clumps..."))
+			to_chat(owner, span_danger("Ваши волосы начинают выпадать клочьями..."))
 			addtimer(CALLBACK(src, PROC_REF(go_bald)), 5 SECONDS, TIMER_DELETE_ME)
 
 /datum/status_effect/irradiated/proc/go_bald()
@@ -177,7 +177,7 @@
 
 	var/title = "Субъект облучён"
 	var/explanation = "Введите антирадиационный препарат или антитоксин, \
-		такие как [/datum/reagent/medicine/potass_iodide::name] или [/datum/reagent/medicine/pen_acid::name], \
+		например [/datum/reagent/medicine/potass_iodide::name] или [/datum/reagent/medicine/pen_acid::name], \
 		либо проведите прямую дезактивацию в душе или аналогичным способом."
 
 	if(HAS_TRAIT(owner, TRAIT_NO_RADIATION_EFFECTS))
