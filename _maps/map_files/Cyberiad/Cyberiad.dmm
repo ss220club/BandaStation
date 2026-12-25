@@ -16675,10 +16675,10 @@
 "dYY" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/cable,
-/obj/machinery/light/directional/west,
 /obj/structure/chair{
 	dir = 4
 	},
+/obj/machinery/light/small/directional/west,
 /turf/open/floor/plating,
 /area/station/medical/abandoned)
 "dZf" = (
@@ -31811,7 +31811,6 @@
 "hFF" = (
 /obj/effect/decal/cleanable/ash/large,
 /obj/effect/decal/cleanable/blood/old,
-/obj/machinery/light/small/directional/north,
 /turf/open/floor/plating,
 /area/station/medical/abandoned)
 "hFK" = (
@@ -35845,12 +35844,12 @@
 /turf/open/floor/iron,
 /area/station/hallway/primary/central/fore)
 "iHs" = (
-/obj/machinery/light/directional/north,
 /obj/structure/showcase/machinery/oldpod{
 	desc = "An old NT branded sleeper, decommissioned after the lead acetate incident. None of the functional machinery remains inside.";
 	name = "decommissioned sleeper"
 	},
 /obj/effect/decal/cleanable/greenglow,
+/obj/machinery/light/small/directional/north,
 /turf/open/floor/iron/white,
 /area/station/medical/abandoned)
 "iHv" = (
