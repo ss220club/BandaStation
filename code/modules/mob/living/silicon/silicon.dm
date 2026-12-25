@@ -150,6 +150,10 @@
 	return
 
 /mob/living/silicon/proc/queueAlarm(message, type, incoming = FALSE)
+	// BANDASTATION ADD START - Станционные тревоги ИИ доступны только в ядре.
+	if(!can_receive_station_alarms())
+		return
+	// BANDASTATION ADD END
 	var/in_cooldown = (length(alarms_to_show) || length(alarms_to_clear))
 	if(incoming)
 		alarms_to_show += message
@@ -164,10 +168,11 @@
 	addtimer(CALLBACK(src, PROC_REF(show_alarms)), 3 SECONDS)
 
 /mob/living/silicon/proc/show_alarms()
-	if(length(alarms_to_show) < 5)
+	var/show_notifications = can_receive_station_alarms() // BANDASTATION ADD - Проверяем, не выгрузили ли ИИ до отправки сообщений.
+	if(show_notifications && length(alarms_to_show) < 5) // BANDASTATION EDIT - Доступ к тревогам.
 		for(var/msg in alarms_to_show)
 			to_chat(src, msg)
-	else if(length(alarms_to_show))
+	else if(show_notifications && length(alarms_to_show)) // BANDASTATION EDIT - Доступ к тревогам.
 
 		var/msg = "--- "
 		for(var/alarm_type in alarm_types_show)
@@ -176,11 +181,11 @@
 		msg += "<A href=byond://?src=[REF(src)];showalerts=1'>\[Show Alerts\]</a>"
 		to_chat(src, msg)
 
-	if(length(alarms_to_clear) < 3)
+	if(show_notifications && length(alarms_to_clear) < 3) // BANDASTATION EDIT - Доступ к тревогам.
 		for(var/msg in alarms_to_clear)
 			to_chat(src, msg)
 
-	else if(length(alarms_to_clear))
+	else if(show_notifications && length(alarms_to_clear)) // BANDASTATION EDIT - Доступ к тревогам.
 		var/msg = "--- "
 
 		for(var/alarm_type in alarm_types_clear)

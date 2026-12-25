@@ -274,6 +274,10 @@
 			"layout" = user.client.prefs.read_preference(src_object.layout_prefs_used),
 		),
 		"refreshing" = refreshing,
+		// BANDASTATION ADD START - Перенос ИИ: общий запуск и палитра NT/OS.
+		"neural_startup" = neural_os_startup(),
+		"neural_palette" = neural_palette_data(),
+		// BANDASTATION ADD END - Перенос ИИ
 		"window" = list(
 			"key" = window_key,
 			"size" = window_size,
@@ -397,6 +401,11 @@
 /datum/tgui/proc/on_act_message(act_type, payload, state)
 	if(QDELETED(src) || QDELETED(src_object))
 		return
+	// BANDASTATION ADD START - Оформление NT/OS хранится отдельно от открытых программ.
+	if(act_type == "set_neural_palette")
+		set_neural_palette(payload)
+		return
+	// BANDASTATION ADD END
 	if(src_object.ui_act(act_type, payload, src, state))
 		SStgui.update_uis(src_object)
 
