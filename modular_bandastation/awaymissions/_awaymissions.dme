@@ -1,0 +1,6 @@
+#include "_awaymissions.dm"
+#include "wild_west.dm"
+
+#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)
+#include "wild_west_tests.dm"
+#endif
