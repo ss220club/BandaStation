@@ -164,29 +164,29 @@
 	SIGNAL_HANDLER
 
 	var/small_icon = icon2html(geiger_counter, user)
-	to_chat(user, span_bolddanger("[small_icon] Subject is irradiated: \
-		Contamination traces back to roughly [DisplayTimeText(world.time - beginning_of_irradiation, 5)] ago"))
-	to_chat(user, span_bolddanger("[small_icon] Radiation levels: [owner.get_tox_loss()]"))
+	to_chat(user, span_bolddanger("[small_icon] Субъект облучён: \
+		Загрязнение началось примерно [DisplayTimeText(world.time - beginning_of_irradiation, 5)] назад"))
+	to_chat(user, span_bolddanger("[small_icon] Уровень радиации: [owner.get_tox_loss()]"))
 	if(can_propogate)
-		to_chat(user, span_bolddanger("[small_icon] Danger: Radiation levels high, subject may contaminate others."))
+		to_chat(user, span_bolddanger("[small_icon] Опасно: уровень радиации высок, носитель может заражать других."))
 
 	return COMSIG_GEIGER_COUNTER_SCAN_SUCCESSFUL
 
 /datum/status_effect/irradiated/proc/on_healthscan(datum/source, list/render_list, advanced, mob/user, mode, tochat)
 	SIGNAL_HANDLER
 
-	var/title = "Subject is irradiated"
-	var/explanation = "Supply anti-radiation or anti-toxin, \
-		such as [/datum/reagent/medicine/potass_iodide::name] or [/datum/reagent/medicine/pen_acid::name], \
-		or decontaminate directly via shower or similar means."
+	var/title = "Субъект облучён"
+	var/explanation = "Введите антирадиационный препарат или антитоксин, \
+		такие как [/datum/reagent/medicine/potass_iodide::name] или [/datum/reagent/medicine/pen_acid::name], \
+		либо проведите прямую дезактивацию в душе или аналогичным способом."
 
 	if(HAS_TRAIT(owner, TRAIT_NO_RADIATION_EFFECTS))
-		title += ", but unaffected"
+		title += ", без последствий"
 	if(HAS_TRAIT(owner, TRAIT_ONLY_DIRECT_IRRADIATION_REMOVAL))
-		title += "- requires direct decontamination"
-		explanation = "Can only be decontaminated directly via shower or similar means."
+		title += " - требуется прямая дезактивация"
+		explanation = "Можно дезактивировать только напрямую в душе или аналогичным способом."
 	if(ishuman(source))
-		explanation += " Ensure internal organs have been treated to prevent re-contamination."
+		explanation += " Убедитесь, что внутренние органы были обработаны для предотвращения повторного заражения."
 
 	render_list += "<span class='ml-1'><font color='#29b90f'>"
 	render_list += conditional_tooltip("[title].", explanation, tochat)
@@ -206,7 +206,7 @@
 	if(clean_counter <= 0)
 		qdel(src)
 	else if(!QDELING(owner))
-		to_chat(owner, span_notice("You suddenly feel a bit better."))
+		to_chat(owner, span_notice("Вы внезапно чувствуете себя немного лучше."))
 
 /// If we swap back to the main method of cleansing irradiation, convert "clean counter" back to tox damage
 /datum/status_effect/irradiated/proc/no_tox_radiation_lost(...)
@@ -216,9 +216,9 @@
 	if(owner.get_tox_loss() <= 0)
 		qdel(src)
 	else if(!QDELING(owner))
-		to_chat(owner, span_bolddanger("You suddenly feel very weak!"))
+		to_chat(owner, span_bolddanger("Вы внезапно чувствуете сильную слабость!"))
 
 /atom/movable/screen/alert/status_effect/irradiated
-	name = "Irradiated"
-	desc = "You're irradiated! Heal your toxins quick, and stand under a shower to halt the incoming damage."
+	name = "Облучение"
+	desc = "Вы облучены! Быстро вылечите токсины и встаньте под душ, чтобы остановить урон."
 	icon_state = ALERT_IRRADIATED

@@ -488,11 +488,11 @@ INITIALIZE_IMMEDIATE(/obj/item/organ)
 			shown_text = "Mildly"
 
 		if(organ_flags & ORGAN_FAILING)
-			return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""]<b>[shown_text]</b> Irradiated[colored ? "</font>" : ""]", \
-				"Replace or clean surgically. Otherwise irreparable.", add_tooltips)
+			return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""]облучён на <b>[shown_text]</b>[colored ? "</font>" : ""]", \
+				"Замените или очистите хирургически. В остальном не поддаётся восстановлению.", add_tooltips)
 
-		return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""][shown_text] Irradiated[colored ? "</font>" : ""]", \
-			"Replace or clean surgically, or use specialty medication, such as [/datum/reagent/medicine/potass_iodide::name] or [/datum/reagent/medicine/pen_acid::name].", add_tooltips)
+		return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""]облучён на [shown_text][colored ? "</font>" : ""]", \
+			"Замените или очистите хирургически, либо используйте специальные препараты, такие как [/datum/reagent/medicine/potass_iodide::name] или [/datum/reagent/medicine/pen_acid::name].", add_tooltips)
 
 	var/tech_text = ""
 	if(owner.has_reagent(/datum/reagent/inverse/technetium))
