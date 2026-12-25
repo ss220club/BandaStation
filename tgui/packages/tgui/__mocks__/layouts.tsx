@@ -28,5 +28,6 @@ Window.Content = Content;
 mock.module('../layouts', () => ({
   Window,
   Layout: Window,
+  NtosWindow: Window,
   Pane: Window,
 }));

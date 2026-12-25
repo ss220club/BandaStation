@@ -43,6 +43,7 @@
 #include "emote_panel/_emote_panel.dme"
 #include "ert/_ert.dme"
 #include "examine_panel/_examine_panel.dme"
+#include "fines_pro/_fines_pro.dme"
 #include "food_and_drinks/_food_and_drinks.dme"
 #include "galactic_map/_galactic_map.dme"
 #include "gunhud/_gunhud.dme"
