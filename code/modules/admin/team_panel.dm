@@ -66,8 +66,15 @@
 	if(!GLOB.admin_objective_list)
 		generate_admin_objective_list()
 
-	var/selected_type = input("Select objective type:", "Objective type") as null|anything in GLOB.admin_objective_list
-	selected_type = GLOB.admin_objective_list[selected_type]
+	// BANDASTATION EDIT START - Comms intercept requires a single owner.
+	var/list/team_objectives = GLOB.admin_objective_list.Copy()
+	for(var/objective_name in team_objectives)
+		if(team_objectives[objective_name] == /datum/objective/comms_intercept)
+			team_objectives -= objective_name
+			break
+	var/selected_type = input("Select objective type:", "Objective type") as null|anything in team_objectives
+	selected_type = team_objectives[selected_type]
+	// BANDASTATION EDIT END
 	if (!selected_type)
 		return
 
