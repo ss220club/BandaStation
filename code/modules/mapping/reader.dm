@@ -244,7 +244,7 @@
 			gridSet.zcrd = curr_z
 
 			bounds[MAP_MINX] = min(bounds[MAP_MINX], curr_x)
-			bounds[MAP_MINZ] = min(bounds[MAP_MINZ], curr_y)
+			bounds[MAP_MINZ] = min(bounds[MAP_MINZ], curr_z)
 			bounds[MAP_MAXZ] = max(bounds[MAP_MAXZ], curr_z)
 
 			var/list/gridLines = splittext(regexOutput[6], "\n")
@@ -334,6 +334,7 @@
 	// We make the assumption that if the inner procs runtime, we WANT to do cleanup on them, but we should stil tell our parents we failed
 	// Since well, we did
 	var/sucessful = FALSE
+	log_game("Away Mission reader: map_format=[map_format], crop_map=[crop_map], z_offset=[z_offset], new_z=[new_z]") // BANDASTATION ADD: Add multi-level support for Away Missions
 	switch(map_format)
 		if(MAP_TGM)
 			sucessful = _tgm_load(x_offset, y_offset, z_offset, crop_map, no_changeturf, x_lower, x_upper, y_lower, y_upper, z_lower, z_upper, place_on_top, new_z)

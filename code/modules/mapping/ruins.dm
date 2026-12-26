@@ -48,6 +48,14 @@
 ///Loads a specified ruin that was previously reserved.
 /datum/map_template/ruin/proc/load_reserved(turf/central_turf, clear_below)
 	var/list/affected_turfs = get_affected_turfs(central_turf, 1)
+	var/datum/parsed_map/parsed = cached_map || new(file(mappath))
+	var/list/source_bounds = parsed.parsed_bounds
+
+	if(!source_bounds)
+		return
+
+	var/level_count = source_bounds[MAP_MAXZ] - source_bounds[MAP_MINZ] + 1
+	var/turf/landmark_turf
 
 	if(clear_below)
 		var/static/list/clear_below_typecache = typecacheof(list(
@@ -60,10 +68,30 @@
 				if(clear_below_typecache[thing.type])
 					qdel(thing)
 
-	load(central_turf, centered = TRUE)
+	if(istype(src, /datum/map_template/ruin/space) && level_count > 1)
+		var/x_offset = central_turf.x - round(width/2)
+		var/y_offset = central_turf.y - round(height/2)
+		var/list/ruin_traits = ZTRAITS_SPACE
+		ruin_traits = ruin_traits.Copy()
+		ruin_traits -= ZTRAIT_SPACE_RUINS
+		var/datum/space_level/first_level = load_new_z(
+			x_offset = x_offset,
+			y_offset = y_offset,
+			base_traits_override = ruin_traits,
+			preparsed_map = parsed,
+		)
+		if(!first_level)
+			return
+		landmark_turf = locate(central_turf.x, central_turf.y, first_level.z_value)
+	else
+		if(!load(central_turf, centered = TRUE, preparsed_map = parsed))
+			return
+		landmark_turf = central_turf
+	if(!landmark_turf)
+		return
 	loaded++
 
-	new /obj/effect/landmark/ruin(central_turf, src)
+	new /obj/effect/landmark/ruin(landmark_turf, src)
 
 /**
  * Loads the ruins for a given z level.
