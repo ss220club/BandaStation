@@ -5,6 +5,12 @@
 #define SUBCLASS_ANCIENT /datum/vampire_subclass/ancient
 
 #define BLOOD_DRAIN_LIMIT 200 // the amount of blood a vampire can drain from a person.
+// BANDASTATION EDIT START: Vampire bite amnesia effect
+#define VAMPIRE_BITE_AMNESIA_BLOOD_THRESHOLD 30 // the amount of blood a vampire must drain from a person to trigger the amnesia effect.
+#define VAMPIRE_BITE_CLOUDING_DURATION (6 SECONDS) // the duration of the clouding effect during a vampire bite.
+#define VAMPIRE_BITE_TEMPORARY_BLINDNESS_DURATION (2 SECONDS)
+#define VAMPIRE_BITE_UNCONSCIOUS_DURATION (15 SECONDS)
+// BANDASTATION EDIT END: Vampire bite amnesia effect
 #define FULLPOWER_DRAINED_REQUIREMENT 8 // the number of people you need to suck to become full powered.
 #define FULLPOWER_BLOODTOTAL_REQUIREMENT 1000 // the amount of blood you need to suck to get full power.
 

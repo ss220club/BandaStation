@@ -56,7 +56,7 @@
 	. = ..()
 	ADD_TRAIT(src, TRAIT_STRONG_GRABBER, INNATE_TRAIT)
 
-	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/slow_web)
+	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web) //BANDASTATION EDIT: Midround antagonists buff
 
 /**
  * ### Guard Spider
@@ -108,6 +108,8 @@
 
 /mob/living/basic/spider/giant/hunter/Initialize(mapload)
 	. = ..()
+	ADD_TRAIT(src, TRAIT_VENTCRAWLER_ALWAYS, INNATE_TRAIT) //BANDASTATION ADD: Midround antagonists buff
+
 	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/fast_web)
 
 /**
@@ -370,7 +372,7 @@
 	charge = new /datum/action/cooldown/mob_cooldown/charge/basic_charge()
 	charge.Grant(src)
 
-	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/slow_web)
+	AddElement(/datum/element/web_walker, /datum/movespeed_modifier/average_web) //BANDASTATION EDIT: Midround antagonists buff
 
 /mob/living/basic/spider/giant/tarantula/Destroy()
 	QDEL_NULL(charge)
