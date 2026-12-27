@@ -1,0 +1,5 @@
+author: "Xrmanser"
+delete-after: True
+changes:
+  - rscadd: "Добавлено возможность покупки перезаряжаемых магазинов для X-02 Laser Pistol"
+  - qol: "Обращение с оружием X-02 Laser Pistol стало удобнее"
