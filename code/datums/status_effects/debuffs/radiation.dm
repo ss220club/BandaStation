@@ -165,7 +165,7 @@
 
 	var/small_icon = icon2html(geiger_counter, user)
 	to_chat(user, span_bolddanger("[small_icon] Субъект облучён: \
-		Загрязнение началось примерно [DisplayTimeText(world.time - beginning_of_irradiation, 5)] назад"))
+		Заражение началось примерно [DisplayTimeText(world.time - beginning_of_irradiation, 5)] назад"))
 	to_chat(user, span_bolddanger("[small_icon] Уровень радиации: [owner.get_tox_loss()]"))
 	if(can_propogate)
 		to_chat(user, span_bolddanger("[small_icon] Опасно: уровень радиации высок, носитель может заражать других."))
@@ -178,12 +178,12 @@
 	var/title = "Субъект облучён"
 	var/explanation = "Введите антирадиационный препарат или антитоксин, \
 		например [/datum/reagent/medicine/potass_iodide::name] или [/datum/reagent/medicine/pen_acid::name], \
-		либо проведите прямую дезактивацию в душе или аналогичным способом."
+		либо проведите обеззараживание с помощью душа или аналогичных средств."
 
 	if(HAS_TRAIT(owner, TRAIT_NO_RADIATION_EFFECTS))
 		title += ", без последствий"
 	if(HAS_TRAIT(owner, TRAIT_ONLY_DIRECT_IRRADIATION_REMOVAL))
-		title += " - требуется прямая дезактивация"
+		title += " - требуется обеззараживание"
 		explanation = "Можно дезактивировать только напрямую в душе или аналогичным способом."
 	if(ishuman(source))
 		explanation += " Убедитесь, что внутренние органы были обработаны для предотвращения повторного заражения."
