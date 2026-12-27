@@ -165,7 +165,7 @@
 
 	var/small_icon = icon2html(geiger_counter, user)
 	to_chat(user, span_bolddanger("[small_icon] Субъект облучён: \
-		Загрязнение началось примерно [DisplayTimeText(world.time - beginning_of_irradiation, 5)] назад"))
+		Заражение началось примерно [DisplayTimeText(world.time - beginning_of_irradiation, 5)] назад"))
 	to_chat(user, span_bolddanger("[small_icon] Уровень радиации: [owner.get_tox_loss()]"))
 	if(can_propogate)
 		to_chat(user, span_bolddanger("[small_icon] Опасно: уровень радиации высок, носитель может заражать других."))
