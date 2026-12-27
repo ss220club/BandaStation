@@ -205,8 +205,17 @@
 
 	// Accept cached maps, but don't save them automatically - we don't want
 	// ruins clogging up memory for the whole round.
-	var/datum/parsed_map/parsed = preparsed_map || cached_map || new(file(mappath))
-	cached_map = keep_cached_map ? parsed : null
+	var/datum/parsed_map/parsed //BANDASTATION ADD BEGIN: Support Multi-Z on Ruins
+
+	if(preparsed_map)
+		parsed = preparsed_map.copy()
+	else if(cached_map)
+		parsed = cached_map.copy()
+	else
+		parsed = new(file(mappath))
+
+	cached_map = keep_cached_map ? (preparsed_map || cached_map || parsed) : null //BANDASTATION ADD END
+
 	var/no_changeturf = (SSatoms.initialized == INITIALIZATION_INSSATOMS)
 
 	var/list/turf_blacklist = list()
