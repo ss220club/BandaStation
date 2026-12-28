@@ -58,10 +58,14 @@
 	if(!base_color)
 		return null
 	var/list/rgb_list = rgb2num(base_color)
+	if(!rgb_list || length(rgb_list) < 3)
+		return null
 	return rgb(255 - rgb_list[1], 255 - rgb_list[2], 255 - rgb_list[3])
 
 /datum/bodypart_overlay/mutant/wings/functional/plant/get_image(obj/item/bodypart/limb, layer_index, layer_real)
 	var/mutable_appearance/main_wing = ..()
+	if(!main_wing)
+		return null
 	main_wing.color = dye_color || draw_color
 
 	var/mutable_appearance/icon_holder = mutable_appearance(layer = layer_real)
@@ -87,7 +91,7 @@
 
 /obj/item/organ/wings/angel/plant
 	name = "plant wings"
-	desc = "Крылья из листьев и цветков, выросшие после зелья полёта."
+	desc = "Крылья из листьев и цветков."
 	dna_block = null
 	restyle_flags = NONE
 	bodypart_overlay = /datum/bodypart_overlay/mutant/wings/functional/plant
@@ -112,9 +116,9 @@
 /obj/item/organ/wings/angel/plant/proc/prompt_flower_color(mob/living/carbon/human/user)
 	if(flower_color_prompted || QDELETED(src) || QDELETED(user))
 		return
-	flower_color_prompted = TRUE
 	if(!user.client)
 		return
+	flower_color_prompted = TRUE
 
 	var/default_color = get_default_flower_color(user)
 	var/picked = tgui_color_picker(user, "Выберите цвет цветков на крыльях.", "Цветки крыльев", default_color)
@@ -129,7 +133,7 @@
 
 /obj/item/organ/wings/angel/plant/proc/set_flower_color(new_color)
 	var/datum/bodypart_overlay/mutant/wings/functional/plant/plant_overlay = bodypart_overlay
-	if(isnull(plant_overlay))
+	if(!isdatum(plant_overlay))
 		return FALSE
 	plant_overlay.flower_color = new_color
 	if(owner)
