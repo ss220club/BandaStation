@@ -32,6 +32,11 @@ export NAVMAP_PATHFINDER_VERSION=1.0.14-SS220.1.0
 export NAVMAP_PATHFINDER_SHA256=6bc8ecb7e64020aad6cffcd2518d524b9905bd5cdbdd04f1771bae7aba62c2d0
 # BANDASTATION EDIT END
 
+# BANDASTATION ADDITION START - PR diff coverage (auxtools)
+#auxtools git tag (without leading v)
+export AUXTOOLS_VERSION=4.1.0
+# BANDASTATION ADDITION END
+
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic
 

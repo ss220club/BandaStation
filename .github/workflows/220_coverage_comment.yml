@@ -1,0 +1,38 @@
+name: Post PR Coverage Comment
+
+on:
+  workflow_run:
+    workflows: ["CI Suite"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+jobs:
+  comment:
+    name: Update PR coverage comment
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout comment script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/ci/220_code_coverage/post_comment.js
+
+      - name: Download coverage report
+        uses: actions/download-artifact@v8
+        with:
+          name: pr-coverage-report
+          path: coverage-out
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Post PR coverage comment
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const postCoverageComment = require('${{ github.workspace }}/tools/ci/220_code_coverage/post_comment.js');
+            await postCoverageComment({ github, context });
