@@ -13,6 +13,7 @@
  * paper and getting rid of that crashing bug
  */
 /obj/item/paper
+	var/paper_interface = "PaperSheet" // BANDASTATION ADDITION - Allow paper subtypes to select their reader.
 	name = "paper"
 	gender = NEUTER
 	icon = 'icons/obj/service/bureaucracy.dmi'
@@ -435,7 +436,7 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 		if(writing_info)
 			add_writer(user, writing_info, update = FALSE)
 
-		ui = new(user, src, "PaperSheet", name)
+		ui = new(user, src, paper_interface, name) // BANDASTATION EDIT - Use the paper subtype reader.
 		if(!ui.open())
 			ui_close(user)
 			return
