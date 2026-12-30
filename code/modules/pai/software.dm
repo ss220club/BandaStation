@@ -204,7 +204,7 @@
 		if(PAI_SCAN_TARGET)
 			var/mob/living/carbon/target = get_holder()
 			if(isnull(target))
-				balloon_alert(src, "не переносится!")
+				balloon_alert(src, "не переносится в руках!")
 				return FALSE
 			healthscan(src, target)
 			return TRUE
