@@ -185,7 +185,7 @@
 	desc = "Блины с картофелем и грибами. Мягкая картофельная начинка пропитана грибным ароматом."
 	icon_state = "blini_potato_mushroom"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/nutriment/vitamin = 7, /datum/reagent/consumable/nutriment/protein = 2)
-	foodtypes = GRAIN|VEGETABLES
+	foodtypes = GRAIN|VEGETABLES|MUSHROOM
 	tastes = list("тонкий блин" = 2, "картофель и грибы" = 1)
 
 /obj/item/food/slavic/pancakes/beetroot
@@ -275,6 +275,7 @@
 	desc = "Мясные блины с грибной начинкой и насыщенным ароматом жареных грибов."
 	icon_state = "meat_blini_mushroom"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 10, /datum/reagent/consumable/nutriment/vitamin = 5, /datum/reagent/consumable/nutriment/protein = 9)
+	foodtypes = MEAT|MUSHROOM
 	tastes = list("жареное мясо" = 2, "жареные грибы" = 1)
 
 /obj/item/food/slavic/pancakes/meat_based/kebab
@@ -290,7 +291,7 @@
 	desc = "Мясной блин с яйцом и грибами. Мягкая начинка дополнена выраженным грибным вкусом."
 	icon_state = "meat_blini_egg"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/nutriment/vitamin = 4, /datum/reagent/consumable/nutriment/protein = 10)
-	foodtypes = VEGETABLES|MEAT|EGG
+	foodtypes = MEAT|EGG|MUSHROOM
 	tastes = list("жареное мясо" = 2, "яйцо и грибы" = 1)
 	custom_materials = list(/datum/material/meat = MEATDISH_MATERIAL_AMOUNT)
 
@@ -796,7 +797,7 @@
 	desc = "Слоёный пирог из мясных блинов со стейком, грибами, луком и кетчупом."
 	icon_state = "meat_blini_pie"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 10, /datum/reagent/consumable/nutriment/vitamin = 6, /datum/reagent/consumable/sugar = 3, /datum/reagent/consumable/nutriment/protein = 14)
-	foodtypes = MEAT|VEGETABLES|SUGAR
+	foodtypes = MEAT|VEGETABLES|SUGAR|MUSHROOM
 	crafting_complexity = FOOD_COMPLEXITY_4
 	tastes = list("жареное мясо" = 2, "грибы и лук" = 1, "томатный соус" = 1)
 	custom_materials = list(/datum/material/meat = MEATDISH_MATERIAL_AMOUNT * 3)
