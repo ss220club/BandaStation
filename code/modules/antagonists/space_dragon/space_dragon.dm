@@ -144,7 +144,7 @@
 		to_chat(owner.current, span_boldwarning("У вас осталась минута, чтобы открыть разрыв! Скорее!"))
 		return
 	if(riftTimer >= maxRiftTimer)
-		to_chat(owner.current, span_boldwarning("Вы не успели огкрыть разрыв! Бездна затягивает вас обратно!"))
+		to_chat(owner.current, span_boldwarning("Вы не успели открыть разрыв! Бездна затягивает вас обратно!"))
 		destroy_rifts()
 		SEND_SOUND(owner.current, sound('sound/effects/magic/demon_dies.ogg'))
 		owner.current.death(/* gibbed = */ TRUE)
@@ -185,7 +185,7 @@
 	var/datum/objective/summon_carp/main_objective = locate() in objectives
 	main_objective?.completed = TRUE
 	priority_announce("Огромное количество форм жизни надвигается в сторону [station_name()] с невероятной скоростью. \
-		Оставшемуся экипажу необходимо эвакуироваться как можно скорее.", "[command_name()]: Отдел Изучения Дикой Природы", has_important_message = TRUE)
+		Оставшемуся экипажу необходимо эвакуироваться как можно скорее.", "[command_name()]: Отдел изучения дикой природы", has_important_message = TRUE)
 	sound_to_playing_players('sound/mobs/non-humanoids/space_dragon/space_dragon_roar.ogg', volume = 75)
 	for(var/obj/structure/carp_rift/rift as anything in rift_list)
 		rift.carp_stored = 999999

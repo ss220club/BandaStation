@@ -153,6 +153,11 @@
 	item_path = /obj/item/clothing/suit/toggle/etamin_jacket
 	donator_level = DONATOR_TIER_1
 
+/datum/loadout_item/suits/woodcutter_shirt
+	name = "Клетчатая рубашка лесоруба"
+	item_path = /obj/item/clothing/suit/woodcutter_shirt
+	donator_level = DONATOR_TIER_1
+
 // MARK: Tier 2
 /datum/loadout_item/suits/shark_suit
 	name = "Костюм акулы"

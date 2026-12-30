@@ -39,26 +39,26 @@
 	icon_greyscale = 'icons/bandastation/mob/species/vulpkanin/bodyparts.dmi'
 	limb_id = SPECIES_VULPKANIN
 
-/obj/item/bodypart/leg/left/digitigrade/vulpkanin
-	icon_greyscale = 'icons/bandastation/mob/species/vulpkanin/bodyparts.dmi'
+/obj/item/bodypart/leg/left/vulpkanin/digitigrade
 	limb_id = BODYPART_ID_DIGITIGRADE
 	species_id = SPECIES_VULPKANIN
 	bodyshape = BODYSHAPE_HUMANOID
 	footprint_sprite = FOOTPRINT_SPRITE_CLAWS
 	footstep_type = FOOTSTEP_MOB_CLAW
+	butcher_replacement = /obj/item/bodypart/leg/left/skeleton/nonfunctional/digitigrade
 
-/obj/item/bodypart/leg/left/digitigrade/vulpkanin/Initialize(mapload)
+/obj/item/bodypart/leg/left/vulpkanin/digitigrade/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/digitigrade_limb, SPECIES_VULPKANIN, initial(limb_id))
+	AddComponent(/datum/component/digitigrade_limb, BODYPART_ID_DIGITIGRADE, SPECIES_VULPKANIN, always_on = TRUE)
 
-/obj/item/bodypart/leg/right/digitigrade/vulpkanin
-	icon_greyscale = 'icons/bandastation/mob/species/vulpkanin/bodyparts.dmi'
+/obj/item/bodypart/leg/right/vulpkanin/digitigrade
 	limb_id = BODYPART_ID_DIGITIGRADE
 	species_id = SPECIES_VULPKANIN
 	bodyshape = BODYSHAPE_HUMANOID
 	footprint_sprite = FOOTPRINT_SPRITE_CLAWS
 	footstep_type = FOOTSTEP_MOB_CLAW
+	butcher_replacement = /obj/item/bodypart/leg/right/skeleton/nonfunctional/digitigrade
 
-/obj/item/bodypart/leg/right/digitigrade/vulpkanin/Initialize(mapload)
+/obj/item/bodypart/leg/right/vulpkanin/digitigrade/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/digitigrade_limb, SPECIES_VULPKANIN, initial(limb_id))
+	AddComponent(/datum/component/digitigrade_limb, BODYPART_ID_DIGITIGRADE, SPECIES_VULPKANIN, always_on = TRUE)

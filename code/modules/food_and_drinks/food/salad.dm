@@ -6,6 +6,8 @@
 	trash_type = /obj/item/reagent_containers/cup/bowl
 	bite_consumption = 3
 	w_class = WEIGHT_CLASS_NORMAL
+	pickup_sound = /datum/sound_effect/bowl_pickup
+	drop_sound = /datum/sound_effect/bowl_drop
 	food_reagents = list(/datum/reagent/consumable/nutriment = 7, /datum/reagent/consumable/nutriment/vitamin = 2)
 	tastes = list("leaves" = 1)
 	foodtypes = VEGETABLES
@@ -133,7 +135,7 @@
 		/datum/reagent/consumable/nutriment/vitamin = 6,
 	)
 	tastes = list("rice" = 1, "cheese" = 1)
-	foodtypes = GRAIN|DAIRY|VEGETABLES
+	foodtypes = GRAIN|DAIRY|MUSHROOM // BANDASTATION ADDITION
 	venue_value = FOOD_PRICE_EXOTIC
 	crafting_complexity = FOOD_COMPLEXITY_3
 
@@ -189,6 +191,8 @@
 	fill_icon_thresholds = list(0)
 	fill_icon_state = "fullbowl"
 	fill_icon = 'icons/obj/food/soupsalad.dmi'
+	pickup_sound = /datum/sound_effect/bowl_pickup
+	drop_sound = /datum/sound_effect/bowl_drop
 
 	volume = SOUP_SERVING_SIZE + 5
 	gulp_size = 3

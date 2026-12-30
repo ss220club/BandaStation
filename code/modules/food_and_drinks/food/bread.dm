@@ -22,7 +22,7 @@
 
 /obj/item/food/bread/make_processable()
 	if (slice_type)
-		AddElement(/datum/element/processable, TOOL_KNIFE, slice_type, yield, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = SFX_KNIFE_SLICE)
+		AddElement(/datum/element/processable, TOOL_KNIFE, slice_type, yield, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = /datum/sound_effect/knife_slice)
 		AddElement(/datum/element/processable, TOOL_SAW, slice_type, yield, 4 SECONDS, table_required = TRUE, screentip_verb = "Slice")
 
 // Abstract parent object for sliced bread items. Should not be made obtainable in game.
@@ -82,7 +82,7 @@
 		/datum/reagent/consumable/mold = 10,
 	)
 	tastes = list("decaying fungus" = 1)
-	foodtypes = GROSS
+	foodtypes = GROSS | MUSHROOM // BANDASTATION ADDITION
 	preserved_food = TRUE
 	crafting_complexity = FOOD_COMPLEXITY_2
 

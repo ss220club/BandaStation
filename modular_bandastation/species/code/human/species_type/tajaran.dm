@@ -10,7 +10,6 @@
 	changesource_flags = MIRROR_BADMIN | WABBAJACK | MIRROR_MAGIC | MIRROR_PRIDE | ERT_SPAWN | RACE_SWAP | SLIME_EXTRACT
 
 	species_language_holder = /datum/language_holder/tajaran
-	digitigrade_customization = DIGITIGRADE_FORCED
 
 	mutantbrain = /obj/item/organ/brain/tajaran
 	mutantheart = /obj/item/organ/heart/tajaran
@@ -35,8 +34,8 @@
 		BODY_ZONE_CHEST = /obj/item/bodypart/chest/tajaran,
 		BODY_ZONE_L_ARM = /obj/item/bodypart/arm/left/tajaran,
 		BODY_ZONE_R_ARM = /obj/item/bodypart/arm/right/tajaran,
-		BODY_ZONE_L_LEG = /obj/item/bodypart/leg/left/digitigrade/tajaran,
-		BODY_ZONE_R_LEG = /obj/item/bodypart/leg/right/digitigrade/tajaran,
+		BODY_ZONE_L_LEG = /obj/item/bodypart/leg/left/tajaran/digitigrade,
+		BODY_ZONE_R_LEG = /obj/item/bodypart/leg/right/tajaran/digitigrade,
 	)
 
 	coldmod = 0.7

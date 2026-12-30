@@ -255,3 +255,63 @@
 
 /obj/item/clothing/under/dress/skirt/turtleskirt
 	female_version = /datum/female_uniform/turtleneck
+
+/obj/item/clothing/under/black_scarlet_dress
+	name = "black and scarlet dress"
+	desc = "Длинное чёрное платье с бордовыми рукавами, белым воротником и нагрудником."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/under/under.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/under/under.dmi'
+	icon_state = "black_scarlet_dress"
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+	can_adjust = FALSE
+
+/obj/item/clothing/under/black_strap_dress
+	name = "black strappy dress"
+	desc = "Приталенное чёрное платье на тонких бретелях с асимметричным подолом."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/under/under.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/under/under.dmi'
+	icon_state = "black_strap_dress"
+	body_parts_covered = CHEST|GROIN
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+
+/obj/item/clothing/under/anime_dress
+	name = "anime dress"
+	desc = "Розовое платье с пышными белыми рукавами, оборками и бантом на талии."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/under/under.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/under/under.dmi'
+	icon_state = "anime_dress"
+	body_parts_covered = CHEST|GROIN|ARMS
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+
+/obj/item/clothing/under/gothic_dress
+	name = "gothic dress"
+	desc = "Длинное чёрное платье с приталенным лифом и сетчатыми вставками по бокам."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/under/under.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/under/under.dmi'
+	icon_state = "gothic_dress"
+	body_parts_covered = CHEST|GROIN|LEGS
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+
+/obj/item/clothing/under/woodcutter_uniform
+	name = "woodcutter outfit"
+	desc = "Тёмная футболка и коричневые рабочие штаны."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/under/under.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/under/under.dmi'
+	icon_state = "woodcutter_uniform"
+	body_parts_covered = CHEST|GROIN|LEGS
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'
+
+/obj/item/clothing/under/black_tracksuit
+	name = "black tracksuit"
+	desc = "Чёрная олимпийка и спортивные штаны с белыми полосами."
+	icon = 'modular_bandastation/objects/icons/obj/clothing/under/under.dmi'
+	worn_icon = 'modular_bandastation/objects/icons/mob/clothing/under/under.dmi'
+	icon_state = "black_tracksuit"
+	body_parts_covered = CHEST|GROIN|LEGS|ARMS
+	lefthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_left_hand.dmi'
+	righthand_file = 'modular_bandastation/objects/icons/mob/inhands/clothing_right_hand.dmi'

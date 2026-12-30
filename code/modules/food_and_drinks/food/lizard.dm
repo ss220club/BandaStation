@@ -71,7 +71,7 @@
 	custom_materials = list(/datum/material/meat = MEATSLAB_MATERIAL_AMOUNT)
 
 /obj/item/food/headcheese/make_processable()
-	AddElement(/datum/element/processable, TOOL_KNIFE, /obj/item/food/headcheese_slice, 5, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = SFX_KNIFE_SLICE)
+	AddElement(/datum/element/processable, TOOL_KNIFE, /obj/item/food/headcheese_slice, 5, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = /datum/sound_effect/knife_slice)
 
 /obj/item/food/headcheese_slice
 	name = "headcheese slice"
@@ -307,7 +307,7 @@
 		/datum/reagent/consumable/nutriment/vitamin = 4,
 	)
 	tastes = list("marvelous mushrooms" = 1, "sublime shrooms" = 1)
-	foodtypes = VEGETABLES
+	foodtypes = MUSHROOM  // BANDASTATION ADDITION
 	w_class = WEIGHT_CLASS_SMALL
 	crafting_complexity = FOOD_COMPLEXITY_3
 
@@ -426,7 +426,7 @@
 		/datum/reagent/consumable/nutriment/vitamin = 10,
 	)
 	tastes = list("savouriness" = 1, "nuttiness" = 1, "gnocchi" = 1)
-	foodtypes = VEGETABLES|NUTS
+	foodtypes = VEGETABLES|NUTS|MUSHROOM  // BANDASTATION ADDITION
 	crafting_complexity = FOOD_COMPLEXITY_4
 
 //Dough Dishes
@@ -448,7 +448,7 @@
 	AddComponent(/datum/component/bakeable, bread_type, rand(15 SECONDS, 25 SECONDS), TRUE, TRUE)
 
 /obj/item/food/rootdough/make_processable()
-	AddElement(/datum/element/processable, TOOL_ROLLINGPIN, flat_type, 1, 3 SECONDS, table_required = TRUE, screentip_verb = "Flatten", sound_to_play = SFX_ROLLING_PIN_ROLLING)
+	AddElement(/datum/element/processable, TOOL_ROLLINGPIN, flat_type, 1, 3 SECONDS, table_required = TRUE, screentip_verb = "Flatten", sound_to_play = /datum/sound_effect/rolling_pin_rolling)
 
 /obj/item/food/rootdough/egg
 	desc = "A root based dough, made with nuts, tubers and eggs. Used in a wide range of Tiziran cooking."
@@ -469,7 +469,7 @@
 	var/grill_type = /obj/item/food/root_flatbread
 
 /obj/item/food/flatrootdough/make_processable()
-	AddElement(/datum/element/processable, TOOL_KNIFE, process_type, 3, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = SFX_KNIFE_SLICE)
+	AddElement(/datum/element/processable, TOOL_KNIFE, process_type, 3, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = /datum/sound_effect/knife_slice)
 
 /obj/item/food/flatrootdough/make_grillable()
 	AddComponent(/datum/component/grillable, grill_type, rand(15 SECONDS, 25 SECONDS), TRUE, TRUE)
@@ -496,7 +496,7 @@
 	foodtypes = parent_type::foodtypes | MEAT
 
 /obj/item/food/rootdoughslice/make_processable()
-	AddElement(/datum/element/processable, TOOL_KNIFE, /obj/item/food/spaghetti/nizaya, 1, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = SFX_KNIFE_SLICE)
+	AddElement(/datum/element/processable, TOOL_KNIFE, /obj/item/food/spaghetti/nizaya, 1, 3 SECONDS, table_required = TRUE, screentip_verb = "Slice", sound_to_play = /datum/sound_effect/knife_slice)
 
 /obj/item/food/rootdoughslice/make_bakeable()
 	AddComponent(/datum/component/bakeable, /obj/item/food/rootroll, rand(15 SECONDS, 25 SECONDS), TRUE, TRUE)
@@ -683,7 +683,7 @@
 		/datum/reagent/consumable/nutriment/vitamin = 5,
 	)
 	tastes =  list("bread" = 1, "mushroom" = 1, "tomatoes" = 1)
-	foodtypes = VEGETABLES | NUTS
+	foodtypes = VEGETABLES | NUTS | MUSHROOM  // BANDASTATION ADDITION
 	crafting_complexity = FOOD_COMPLEXITY_4
 
 /obj/item/food/pizza/flatbread/nutty
@@ -814,7 +814,7 @@
 		/datum/reagent/consumable/caramel = 4,
 	)
 	tastes = list("savouriness" = 1, "sweetness" = 1)
-	foodtypes = SUGAR | VEGETABLES
+	foodtypes = SUGAR | MUSHROOM  // BANDASTATION ADDITION
 	crafting_complexity = FOOD_COMPLEXITY_2
 
 //Misc Dishes
@@ -853,7 +853,7 @@
 		/datum/reagent/consumable/nutriment/vitamin = 2,
 	)
 	tastes = list("savouriness" = 1, "nuttiness" = 1)
-	foodtypes = VEGETABLES
+	foodtypes = VEGETABLES | MUSHROOM  // BANDASTATION ADDITION
 	w_class = WEIGHT_CLASS_SMALL
 	crafting_complexity = FOOD_COMPLEXITY_1
 

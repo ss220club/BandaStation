@@ -121,8 +121,6 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_BRAINLESS_CARBON "brainless_carbon"
 #define TRAIT_BADDNA "baddna"
 #define TRAIT_CLUMSY "clumsy"
-/// Trait that means you are capable of holding items in some form
-#define TRAIT_CAN_HOLD_ITEMS "can_hold_items"
 /// Trait that means you're capable of throwing things
 #define TRAIT_CAN_THROW_ITEMS "can_throw_items"
 /// Trait which lets you clamber over a barrier
@@ -790,6 +788,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_KNOW_ROBO_WIRES "know_robo_wires"
 #define TRAIT_ADVANCED_RCD_KNOWLEDGE "advanced_rcd_knowledge" //BANDASTATION ADD - Engineer Skillchip RCD
 #define TRAIT_KNOW_ENGI_WIRES "know_engi_wires"
+#define TRAIT_KNOW_ATMOS_WIRES "know_atmos_wires"
 #define TRAIT_ENTRAILS_READER "entrails_reader"
 #define TRAIT_SABRAGE_PRO "sabrage_pro"
 /// this skillchip trait lets you wash brains in washing machines to heal them
@@ -1020,8 +1019,6 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_BORG_GIVE "give_borg_item"
 
 //---- Heretic Traits
-/// Hides the heretic overlay that outs them as the heretic
-#define TRAIT_HERETIC_AURA_HIDDEN "heretic_aura_hidden"
 /// This rod was infused by a heretic, making it awesome and improving influence gain
 #define TRAIT_ROD_MANSUS_INFUSED "rod_infused"
 /// Designates a heart as a living heart for a heretic.
@@ -1317,6 +1314,10 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 /// ID cards with this trait have special appraisal text.
 #define TRAIT_TASTEFULLY_THICK_ID_CARD "impressive_very_nice"
 
+/// When applied to objects, ID cards placed in the object's contents will act as if they are worn or held, granting the mob the card's access.
+/// This is not applied recursively, i.e. an ID card in an item with this trait in another item with this trait does not work.
+#define TRAIT_PASS_ID_ACCESS_IN_CONTENTS "pass_id_access_in_contents"
+
 ///The entity has Silicon 'access', so is either a silicon, has an access wand, or is an admin ghost AI.
 ///This is put on the mob, it is used on the client for Admins but they are the exception as they use `isAdminGhostAI`.
 #define TRAIT_SILICON_ACCESS "silicon_access_trait"
@@ -1333,14 +1334,17 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 
 // Radiation defines
 
-/// Marks that this object is irradiated
+/// Marks that this object is irradiated.
 #define TRAIT_IRRADIATED "irradiated"
-
-/// Immune to being irradiated
+/// Immune to the irradiated effect entirely. Can't even be given the status effect, can't even spread it.
+/// Automatically applies [TRAIT_NO_RADIATION_EFFECTS], even if redundant, for the ease of use (consumers only need to check the latter for most purposes).
 #define TRAIT_RADIMMUNE "rad_immunity"
-
-/// Harmful radiation effects, the toxin damage and the burns, will not occur while this trait is active
-#define TRAIT_HALT_RADIATION_EFFECTS "halt_radiation_effects"
+/// Applies [TRAIT_NO_RADIATION_EFFECTS] and [TRAIT_ONLY_DIRECT_IRRADIATION_REMOVAL]. Basically a two-in-one trait for easy use.
+#define TRAIT_UNBOTHERED_BY_RADIATION "unbothered_by_radiation"
+	/// Irradiation affecting this entity is not tied to toxin damage - instead only being cleansed after sufficient decontamination.
+	#define TRAIT_ONLY_DIRECT_IRRADIATION_REMOVAL "no_tox_radiation"
+	/// Harmful radiation effects (toxin damage and the burns) will not occur while this trait is active, but the entity can still be irradiated.
+	#define TRAIT_NO_RADIATION_EFFECTS "no_radiation_effects"
 
 /// This clothing protects the user from radiation.
 /// This should not be used on clothing_traits, but should be applied to the clothing itself.

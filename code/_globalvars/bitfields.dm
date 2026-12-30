@@ -268,6 +268,7 @@ DEFINE_BITFIELD(item_flags, list(
 	"HIDESUITSTORAGE" = HIDESUITSTORAGE, \
 	"HIDEMUTWINGS" = HIDEMUTWINGS, \
 	"HIDEANTENNAE" = HIDEANTENNAE, \
+	"HIDETAIL" = HIDETAIL, \
 )
 
 /// Item obscured flags
@@ -651,6 +652,7 @@ DEFINE_BITFIELD(liked_foodtypes, list(
 	"BUGS" = BUGS,
 	"GORE" = GORE,
 	"STONE" = STONE,
+	"MUSHROOM" = MUSHROOM,  // BANDASTATION ADDITION
 ))
 
 DEFINE_BITFIELD(disliked_foodtypes, list(
@@ -675,6 +677,7 @@ DEFINE_BITFIELD(disliked_foodtypes, list(
 	"BUGS" = BUGS,
 	"GORE" = GORE,
 	"STONE" = STONE,
+	"MUSHROOM" = MUSHROOM,  // BANDASTATION ADDITION
 ))
 
 DEFINE_BITFIELD(toxic_foodtypes, list(
@@ -699,6 +702,7 @@ DEFINE_BITFIELD(toxic_foodtypes, list(
 	"BUGS" = BUGS,
 	"GORE" = GORE,
 	"STONE" = STONE,
+	"MUSHROOM" = MUSHROOM,  // BANDASTATION ADDITION
 ))
 
 DEFINE_BITFIELD(sharpness, list(

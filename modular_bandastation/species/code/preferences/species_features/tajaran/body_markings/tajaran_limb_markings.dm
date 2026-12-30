@@ -13,8 +13,8 @@
 	var/static/list/limb_types = list(
 		/obj/item/bodypart/arm/left/tajaran,
 		/obj/item/bodypart/arm/right/tajaran,
-		/obj/item/bodypart/leg/left/digitigrade/tajaran,
-		/obj/item/bodypart/leg/right/digitigrade/tajaran,
+		/obj/item/bodypart/leg/left/tajaran/digitigrade,
+		/obj/item/bodypart/leg/right/tajaran/digitigrade,
 	)
 
 	var/static/datum/universal_icon/body

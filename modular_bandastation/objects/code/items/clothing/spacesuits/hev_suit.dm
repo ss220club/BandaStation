@@ -12,7 +12,7 @@
 	inhand_icon_state = "hev"
 	resistance_flags = FIRE_PROOF | ACID_PROOF | FREEZE_PROOF
 	body_parts_covered = CHEST|GROIN|ARMS|LEGS|FEET
-	flags_inv = HIDEGLOVES|HIDESHOES|HIDEJUMPSUIT
+	flags_inv = HIDEGLOVES|HIDESHOES|HIDEJUMPSUIT|HIDETAIL
 	armor_type = /datum/armor/armor_heavy
 	allowed = list(
 		/obj/item/tank/internals/emergency_oxygen,
