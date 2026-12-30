@@ -120,7 +120,7 @@
 			return FALSE
 
 		if(current_turf.get_lumcount() >= SHADOWLING_DIM_THRESHOLD)
-			to_chat(H, span_warning("Яркий свет рассеивает тьму — возвышение сорвано!"))
+			to_chat(H, span_warning("Яркий свет рассеивает тьму - возвышение сорвано!"))
 			_end_levitate(H)
 			if(circle)
 				circle.stop_and_fade()
@@ -134,7 +134,7 @@
 			to_chat(H, span_notice("Тьма сгущается, силы всё ближе..."))
 
 		if(!do_after(H, step_time, H))
-			to_chat(H, span_warning("Вы теряете концентрацию — Возвышение прервано."))
+			to_chat(H, span_warning("Вы теряете концентрацию - возвышение прервано."))
 			_end_levitate(H)
 			if(circle)
 				circle.stop_and_fade()
