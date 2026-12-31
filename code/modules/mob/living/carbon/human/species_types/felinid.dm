@@ -14,6 +14,7 @@
 	inherent_traits = list(
 		TRAIT_HATED_BY_DOGS,
 		TRAIT_USES_SKINTONES,
+		TRAIT_FELINID_SOCIAL_DISCOMFORT, // BANDASTATION EDIT - Felinid social mood
 	)
 	changesource_flags = MIRROR_BADMIN | WABBAJACK | MIRROR_PRIDE | MIRROR_MAGIC | RACE_SWAP | ERT_SPAWN | SLIME_EXTRACT
 	species_language_holder = /datum/language_holder/felinid
