@@ -118,6 +118,11 @@
 /// This is the meat function for making radios hear vocal transmissions.
 /datum/signal/subspace/vocal/broadcast()
 	set waitfor = FALSE
+	// BANDASTATION EDIT START - Telecomms name blacklist hook
+	if(telecomms_blacklist_blocks_speech(src))
+		QDEL_IN(virt, 5 SECONDS)
+		return
+	// BANDASTATION EDIT END - Telecomms name blacklist hook
 
 	// Perform final composition steps on the message.
 	var/message = copytext_char(data["message"], 1, MAX_BROADCAST_LEN)
