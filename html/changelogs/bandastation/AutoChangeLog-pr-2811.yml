@@ -1,0 +1,4 @@
+author: "KROBOCTOK"
+delete-after: True
+changes:
+  - bugfix: "Исправлена некорректная работа анестезии при проведении хирургических операций."
