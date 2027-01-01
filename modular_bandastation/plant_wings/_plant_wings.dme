@@ -1,0 +1,3 @@
+// Module: крылья растения для под-человека.
+
+#include "code/plant_wings.dm"
