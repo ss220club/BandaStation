@@ -21,6 +21,7 @@
 #include "automapper/_automapper.dme"
 #include "automatic_crew_transfer/_automatic_crew_transfer.dme"
 #include "autowiki/_autowiki.dme"
+#include "awaymissions/_awaymissions.dme"
 #include "balance/_balance.dme"
 #include "bar_hookahs/_bar_hookahs.dme"
 #include "barsigns/_barsigns.dme"
