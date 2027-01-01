@@ -12,6 +12,11 @@
 
 	. = ..()
 
+	// BANDASTATION ADD START - Перенос ИИ: обновление приборов после отключения.
+	var/datum/hud/ai/ai_hud = hud_used
+	ai_hud?.update_neural_status()
+	// BANDASTATION ADD END - Перенос ИИ
+
 	cut_overlays()
 
 	var/base = display_icon_override || "ai"

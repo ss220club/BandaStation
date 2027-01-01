@@ -53,6 +53,10 @@
 
 	if(LAZYACCESS(modifiers, SHIFT_CLICK))
 		if(LAZYACCESS(modifiers, CTRL_CLICK))
+			// BANDASTATION ADDITION START - Перенос ИИ: опрос для команды Ctrl+Shift отдельно от осмотра.
+			if(!poll_neural_interface(A))
+				return
+			// BANDASTATION ADDITION END - Перенос ИИ: опрос для команды Ctrl+Shift отдельно от осмотра.
 			CtrlShiftClickOn(A)
 			return
 		if(LAZYACCESS(modifiers, MIDDLE_CLICK))
@@ -63,6 +67,10 @@
 	if(LAZYACCESS(modifiers, ALT_CLICK)) // alt and alt-gr (rightalt)
 		ai_base_click_alt(A)
 		return
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команд отдельно от осмотра, указания и просмотра предметов.
+	if(!LAZYACCESS(modifiers, MIDDLE_CLICK) && !poll_neural_interface(A))
+		return
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команд отдельно от осмотра, указания и просмотра предметов.
 	if(LAZYACCESS(modifiers, CTRL_CLICK))
 		CtrlClickOn(A)
 		return
@@ -143,6 +151,10 @@
 
 	if(!isturf(target) && can_perform_action(target, (target.interaction_flags_click | SILENT_ADJACENCY)))
 		// Signal intercept
+		// BANDASTATION ADDITION START - Перенос ИИ: обработчик Alt-click может открыть управление машиной.
+		if(target._listen_lookup?[COMSIG_CLICK_ALT] && !poll_neural_interface(target))
+			return
+		// BANDASTATION ADDITION END - Перенос ИИ: обработчик Alt-click может открыть управление машиной.
 		if(SEND_SIGNAL(target, COMSIG_CLICK_ALT, src) & CLICK_ACTION_ANY)
 			return
 
@@ -184,6 +196,10 @@
 /obj/machinery/door/airlock/ai_click_alt(mob/living/silicon/ai/user)
 	if(obj_flags & EMAGGED)
 		return NONE
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команды шлюза отдельно от просмотра предметов.
+	if(!user.poll_neural_interface(src) || (obj_flags & EMAGGED))
+		return CLICK_ACTION_BLOCKING
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команды шлюза отдельно от просмотра предметов.
 
 	if(!secondsElectrified)
 		shock_perm(user)
@@ -194,6 +210,10 @@
 /obj/machinery/door/airlock/AIShiftClick(mob/living/silicon/ai/user)  // Opens and closes doors!
 	if(obj_flags & EMAGGED)
 		return FALSE
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команды шлюза отдельно от осмотра.
+	if(!user.poll_neural_interface(src) || (obj_flags & EMAGGED))
+		return TRUE
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команды шлюза отдельно от осмотра.
 
 	user_toggle_open(user)
 	add_hiddenprint(user)
@@ -239,6 +259,10 @@
 	if(!can_use(user, loud = TRUE))
 		return FALSE
 
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команды ЛКП отдельно от осмотра.
+	if(!user.poll_neural_interface(src))
+		return TRUE
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команды ЛКП отдельно от осмотра.
 	if(!is_operational || failure_timer)
 		return FALSE
 
@@ -257,6 +281,10 @@
 	if(!can_use(user, loud = TRUE))
 		return NONE
 
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команды ЛКП отдельно от просмотра предметов.
+	if(!user.poll_neural_interface(src))
+		return CLICK_ACTION_BLOCKING
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команды ЛКП отдельно от просмотра предметов.
 	if(!is_operational || failure_timer)
 		return CLICK_ACTION_BLOCKING
 
@@ -345,6 +373,10 @@
 /obj/machinery/turretid/ai_click_alt(mob/living/silicon/ai/user) //toggles lethal on turrets
 	if(is_ai_locked(user))
 		return CLICK_ACTION_BLOCKING
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команды турелей отдельно от просмотра предметов.
+	if(!user.poll_neural_interface(src) || is_ai_locked(user))
+		return CLICK_ACTION_BLOCKING
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команды турелей отдельно от просмотра предметов.
 	toggle_lethal(user)
 	return CLICK_ACTION_SUCCESS
 
@@ -355,6 +387,10 @@
 
 /* Holopads */
 /obj/machinery/holopad/ai_click_alt(mob/living/silicon/ai/user)
+	// BANDASTATION ADDITION START - Перенос ИИ: опрос команды голопада отдельно от просмотра предметов.
+	if(!user.poll_neural_interface(src))
+		return CLICK_ACTION_BLOCKING
+	// BANDASTATION ADDITION END - Перенос ИИ: опрос команды голопада отдельно от просмотра предметов.
 	if (user)
 		balloon_alert(user, "disrupted all active calls")
 		add_hiddenprint(user)

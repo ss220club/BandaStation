@@ -49,6 +49,10 @@ SUBSYSTEM_DEF(area_spawn)
 	var/list/failed_area_spawns = list()
 
 /datum/controller/subsystem/area_spawn/Initialize()
+	#ifdef NAVMAP_BAKE_GENERATION
+	// Случайное размещение зависит от раунда. При запуске станции новые объекты пометят свои клетки для пересчёта.
+	return SS_INIT_SUCCESS
+	#endif
 	for(var/iterating_type in subtypesof(/datum/area_spawn))
 		var/datum/area_spawn/iterating_area_spawn = new iterating_type
 		iterating_area_spawn.try_spawn()

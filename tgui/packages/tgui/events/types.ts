@@ -29,6 +29,16 @@ type User = {
 };
 
 export type Config = {
+  // BANDASTATION ADD START - Перенос ИИ
+  neural_startup?: string | null;
+  neural_palette?: {
+    id: 'blue' | 'green' | 'graphite' | 'amber' | 'violet';
+    core: string;
+    cpu: string;
+    ram: string;
+    import_legacy?: BinaryIO;
+  } | null;
+  // BANDASTATION ADD END - Перенос ИИ
   client: Client;
   interface: IFace;
   refreshing: BinaryIO;

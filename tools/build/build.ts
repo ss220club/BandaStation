@@ -239,6 +239,7 @@ export const NavmapBakeCompileTarget = new Juke.Target({
     'html/**',
     'icons/**',
     'interface/**',
+    'modular_bandastation/**',
     'sound/**',
     'tgui/public/tgui.html',
     `${DME_NAME}.dme`,
